@@ -1,0 +1,121 @@
+import type { CSSProperties } from "react";
+import type { Metadata } from "next";
+import { Barlow_Condensed, Plus_Jakarta_Sans } from "next/font/google";
+import { notFound } from "next/navigation";
+import { PublicFooter } from "@/components/public/public-footer";
+import { PublicNavbar } from "@/components/public/public-navbar";
+import { SponsorsSection } from "@/components/public/sponsors-section";
+import { SuspendedClubView } from "@/components/public/suspended-club-view";
+import {
+  getPublicAdminHref,
+  getPublicClubBySlug,
+  getPublicClubContact,
+  getPublicClubNavigationData,
+  getPublicClubSponsors,
+} from "@/lib/public-club";
+import { getClubTheme, pickClubIconUrl } from "@/lib/public-helpers";
+
+export const dynamic = "force-dynamic";
+
+const barlowCondensed = Barlow_Condensed({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-club-display",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-club-sans",
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const club = await getPublicClubBySlug(slug);
+  if (!club) {
+    return { title: "Club no encontrado | Clubify" };
+  }
+
+  const label = club.short_name || club.name;
+  const iconUrl = pickClubIconUrl(club);
+
+  return {
+    title: {
+      default: `${label} — Sitio Oficial`,
+      template: `%s | ${label}`,
+    },
+    description: `Sitio web oficial de ${club.name}.`,
+    icons: iconUrl
+      ? {
+          icon: [{ url: iconUrl }],
+          apple: [{ url: iconUrl }],
+        }
+      : undefined,
+    openGraph: {
+      title: `${label} — Sitio Oficial`,
+      description: `Sitio web oficial de ${club.name}.`,
+      images: iconUrl ? [{ url: iconUrl }] : undefined,
+    },
+  };
+}
+
+export default async function PublicClubLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const club = await getPublicClubBySlug(slug);
+  if (!club) notFound();
+
+  const fontVars = `${barlowCondensed.variable} ${plusJakartaSans.variable}`;
+
+  // Bloqueo absoluto para clubes suspendidos (incluyendo usuarios logueados).
+  if (club.status === "SUSPENDIDO") {
+    return <SuspendedClubView club={club} fontClassName={fontVars} />;
+  }
+
+  const theme = getClubTheme(club.primary_color, club.secondary_color);
+  const [{ categories, sponsors }, contact, navData, adminHref] =
+    await Promise.all([
+      getPublicClubSponsors(club.id),
+      getPublicClubContact(club.id),
+      getPublicClubNavigationData(club.id),
+      getPublicAdminHref(club.id),
+    ]);
+
+  const themeVars = {
+    "--club-primary": theme.primary,
+    "--club-secondary": theme.secondary,
+    "--club-primary-fg": theme.primaryFg,
+    "--club-secondary-fg": theme.secondaryFg,
+    "--club-primary-soft": theme.primarySoft,
+    "--club-primary-border": theme.primaryBorder,
+    "--club-accent-ink": theme.accentInk,
+    "--club-surface-dark": theme.surfaceDark,
+    "--club-duotone-tint": theme.duotoneTint,
+  } as CSSProperties;
+
+  return (
+    <div
+      style={themeVars}
+      className={`club-public-root ${fontVars} flex min-h-screen flex-col overflow-x-clip bg-[#f8fafc] text-slate-900`}
+    >
+      <PublicNavbar
+        club={club}
+        theme={theme}
+        disciplines={navData.disciplines}
+        categories={navData.categories}
+      />
+      <main className="flex-1">{children}</main>
+      <SponsorsSection categories={categories} sponsors={sponsors} />
+      <PublicFooter club={club} contact={contact} adminHref={adminHref} />
+    </div>
+  );
+}

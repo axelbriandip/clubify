@@ -1,0 +1,992 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import {
+  getWritableClubContext,
+  isValidUuid,
+  type ClubAccessContext,
+} from "@/lib/auth-guard";
+import {
+  DISCIPLINE_ROLE_COLUMNS,
+  type CareerHistoryItem,
+  type DisciplineRole,
+  type MemberType,
+} from "@/lib/clubs";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
+import { removeManagedAssets } from "@/lib/storage";
+import {
+  parseDisciplineForm,
+  parseDisciplineRoleForm,
+  parseSquadCategoryForm,
+  parseSquadMemberForm,
+  translateError,
+  type ActionResult,
+  type RoleSelection,
+} from "@/lib/validation";
+
+function refreshPlanteles(clubId: string) {
+  revalidatePath(`/admin/club/${clubId}`, "layout");
+}
+
+async function normalizeOrder(
+  ctx: ClubAccessContext,
+  table: "disciplines" | "categories" | "discipline_roles",
+  rows: { id: string; display_order: number }[]
+) {
+  for (let i = 0; i < rows.length; i++) {
+    const expected = i + 1;
+    if (rows[i].display_order !== expected) {
+      await ctx.supabase
+        .from(table)
+        .update({ display_order: expected })
+        .eq("id", rows[i].id);
+    }
+  }
+}
+
+async function listDisciplines(ctx: ClubAccessContext, clubId: string) {
+  const { data } = await ctx.supabase
+    .from("disciplines")
+    .select("id, name, display_order")
+    .eq("club_id", clubId)
+    .order("display_order", { ascending: true })
+    .order("id", { ascending: true })
+    .returns<{ id: string; name: string; display_order: number }[]>();
+  return data ?? [];
+}
+
+async function listCategoriesInDiscipline(
+  ctx: ClubAccessContext,
+  clubId: string,
+  disciplineId: string
+) {
+  const { data } = await ctx.supabase
+    .from("categories")
+    .select("id, name, display_order")
+    .eq("club_id", clubId)
+    .eq("discipline_id", disciplineId)
+    .order("display_order", { ascending: true })
+    .order("id", { ascending: true })
+    .returns<{ id: string; name: string; display_order: number }[]>();
+  return data ?? [];
+}
+
+// ---------------------------------------------------------------------
+// Disciplinas
+// ---------------------------------------------------------------------
+
+export async function createDiscipline(
+  clubId: string,
+  formData: FormData
+): Promise<ActionResult<{ id: string }>> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  const parsed = parseDisciplineForm(formData);
+  if (!parsed.ok) return parsed;
+
+  const current = await listDisciplines(ctx, clubId);
+  const limit = PLAN_LIMITS[ctx.club.plan_type].disciplines;
+  if (limit !== null && current.length >= limit) {
+    return {
+      ok: false,
+      error: `Alcanzaste el límite de ${limit} disciplinas del Plan Básico. Pasá al Plan Pro para crear disciplinas ilimitadas.`,
+    };
+  }
+
+  const needle = parsed.data.name.trim().toLowerCase();
+  if (current.some((d) => d.name.trim().toLowerCase() === needle)) {
+    return { ok: false, error: "Ya existe una disciplina con ese nombre." };
+  }
+
+  const { data, error } = await ctx.supabase
+    .from("disciplines")
+    .insert({
+      club_id: clubId,
+      name: parsed.data.name,
+      display_order: current.length + 1,
+    })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false, error: translateError(error) };
+
+  await normalizeOrder(ctx, "disciplines", current);
+  refreshPlanteles(clubId);
+  return { ok: true, message: "Disciplina creada.", data: { id: data.id } };
+}
+
+export async function updateDiscipline(
+  clubId: string,
+  disciplineId: string,
+  formData: FormData
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(disciplineId)) {
+    return { ok: false, error: "Identificador de disciplina inválido." };
+  }
+
+  const parsed = parseDisciplineForm(formData);
+  if (!parsed.ok) return parsed;
+
+  const current = await listDisciplines(ctx, clubId);
+  const needle = parsed.data.name.trim().toLowerCase();
+  if (
+    current.some(
+      (d) => d.id !== disciplineId && d.name.trim().toLowerCase() === needle
+    )
+  ) {
+    return { ok: false, error: "Ya existe una disciplina con ese nombre." };
+  }
+
+  const { error } = await ctx.supabase
+    .from("disciplines")
+    .update({ name: parsed.data.name })
+    .eq("id", disciplineId)
+    .eq("club_id", clubId);
+  if (error) return { ok: false, error: translateError(error) };
+
+  refreshPlanteles(clubId);
+  return { ok: true, message: "Disciplina actualizada." };
+}
+
+export async function deleteDiscipline(
+  clubId: string,
+  disciplineId: string
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(disciplineId)) {
+    return { ok: false, error: "Identificador de disciplina inválido." };
+  }
+
+  const { count } = await ctx.supabase
+    .from("categories")
+    .select("id", { count: "exact", head: true })
+    .eq("club_id", clubId)
+    .eq("discipline_id", disciplineId);
+
+  if (count && count > 0) {
+    return {
+      ok: false,
+      error: `No podés eliminar esta disciplina porque tiene ${count} ${count === 1 ? "categoría asociada" : "categorías asociadas"}.`,
+    };
+  }
+
+  const { error } = await ctx.supabase
+    .from("disciplines")
+    .delete()
+    .eq("id", disciplineId)
+    .eq("club_id", clubId);
+  if (error) return { ok: false, error: translateError(error) };
+
+  const remaining = await listDisciplines(ctx, clubId);
+  await normalizeOrder(ctx, "disciplines", remaining);
+
+  refreshPlanteles(clubId);
+  return { ok: true, message: "Disciplina eliminada." };
+}
+
+export async function moveDiscipline(
+  clubId: string,
+  disciplineId: string,
+  direction: "up" | "down"
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(disciplineId)) {
+    return { ok: false, error: "Identificador inválido." };
+  }
+
+  const current = await listDisciplines(ctx, clubId);
+  const idx = current.findIndex((d) => d.id === disciplineId);
+  if (idx === -1) return { ok: false, error: "La disciplina no existe." };
+
+  const target = direction === "up" ? idx - 1 : idx + 1;
+  if (target < 0 || target >= current.length) return { ok: true };
+
+  const reordered = [...current];
+  const [moved] = reordered.splice(idx, 1);
+  reordered.splice(target, 0, moved);
+
+  await normalizeOrder(ctx, "disciplines", reordered);
+  refreshPlanteles(clubId);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------
+// Categorías por Disciplina
+// ---------------------------------------------------------------------
+
+export async function createSquadCategory(
+  clubId: string,
+  formData: FormData
+): Promise<ActionResult<{ id: string }>> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  const parsed = parseSquadCategoryForm(formData);
+  if (!parsed.ok) return parsed;
+
+  const { data: discipline } = await ctx.supabase
+    .from("disciplines")
+    .select("id")
+    .eq("id", parsed.data.discipline_id)
+    .eq("club_id", clubId)
+    .maybeSingle();
+  if (!discipline) {
+    return {
+      ok: false,
+      error: "La disciplina seleccionada no pertenece a este club.",
+    };
+  }
+
+  const current = await listCategoriesInDiscipline(
+    ctx,
+    clubId,
+    parsed.data.discipline_id
+  );
+  const limit = PLAN_LIMITS[ctx.club.plan_type].categoriesPerDiscipline;
+  if (limit !== null && current.length >= limit) {
+    return {
+      ok: false,
+      error: `Alcanzaste el límite de ${limit} categorías por disciplina del Plan Básico. Pasá al Plan Pro para crear categorías ilimitadas.`,
+    };
+  }
+
+  const needle = parsed.data.name.trim().toLowerCase();
+  if (current.some((c) => c.name.trim().toLowerCase() === needle)) {
+    return {
+      ok: false,
+      error: "Ya existe una categoría con ese nombre en esta disciplina.",
+    };
+  }
+
+  const { data, error } = await ctx.supabase
+    .from("categories")
+    .insert({
+      club_id: clubId,
+      discipline_id: parsed.data.discipline_id,
+      name: parsed.data.name,
+      display_order: current.length + 1,
+    })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false, error: translateError(error) };
+
+  await normalizeOrder(ctx, "categories", current);
+  refreshPlanteles(clubId);
+  return { ok: true, message: "Categoría creada.", data: { id: data.id } };
+}
+
+export async function updateSquadCategory(
+  clubId: string,
+  categoryId: string,
+  formData: FormData
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(categoryId)) {
+    return { ok: false, error: "Identificador de categoría inválido." };
+  }
+
+  const { data: existing } = await ctx.supabase
+    .from("categories")
+    .select("id, discipline_id")
+    .eq("id", categoryId)
+    .eq("club_id", clubId)
+    .maybeSingle<{ id: string; discipline_id: string }>();
+  if (!existing) return { ok: false, error: "La categoría no existe." };
+
+  const parsed = parseSquadCategoryForm(formData);
+  if (!parsed.ok) return parsed;
+
+  const inDisc = await listCategoriesInDiscipline(
+    ctx,
+    clubId,
+    existing.discipline_id
+  );
+  const needle = parsed.data.name.trim().toLowerCase();
+  if (
+    inDisc.some(
+      (c) => c.id !== categoryId && c.name.trim().toLowerCase() === needle
+    )
+  ) {
+    return {
+      ok: false,
+      error: "Ya existe una categoría con ese nombre en esta disciplina.",
+    };
+  }
+
+  const { error } = await ctx.supabase
+    .from("categories")
+    .update({ name: parsed.data.name })
+    .eq("id", categoryId)
+    .eq("club_id", clubId);
+  if (error) return { ok: false, error: translateError(error) };
+
+  refreshPlanteles(clubId);
+  return { ok: true, message: "Categoría actualizada." };
+}
+
+export async function deleteSquadCategory(
+  clubId: string,
+  categoryId: string
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(categoryId)) {
+    return { ok: false, error: "Identificador de categoría inválido." };
+  }
+
+  const { data: existing } = await ctx.supabase
+    .from("categories")
+    .select("id, discipline_id")
+    .eq("id", categoryId)
+    .eq("club_id", clubId)
+    .maybeSingle<{ id: string; discipline_id: string }>();
+  if (!existing) return { ok: false, error: "La categoría no existe." };
+
+  const { count } = await ctx.supabase
+    .from("squad_members")
+    .select("id", { count: "exact", head: true })
+    .eq("club_id", clubId)
+    .eq("category_id", categoryId);
+
+  if (count && count > 0) {
+    return {
+      ok: false,
+      error: `No podés eliminar esta categoría porque tiene ${count} ${count === 1 ? "integrante asignado" : "integrantes asignados"}.`,
+    };
+  }
+
+  const { error } = await ctx.supabase
+    .from("categories")
+    .delete()
+    .eq("id", categoryId)
+    .eq("club_id", clubId);
+  if (error) return { ok: false, error: translateError(error) };
+
+  const remaining = await listCategoriesInDiscipline(
+    ctx,
+    clubId,
+    existing.discipline_id
+  );
+  await normalizeOrder(ctx, "categories", remaining);
+
+  refreshPlanteles(clubId);
+  return { ok: true, message: "Categoría eliminada." };
+}
+
+export async function moveSquadCategory(
+  clubId: string,
+  categoryId: string,
+  direction: "up" | "down"
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(categoryId)) {
+    return { ok: false, error: "Identificador inválido." };
+  }
+
+  const { data: existing } = await ctx.supabase
+    .from("categories")
+    .select("id, discipline_id")
+    .eq("id", categoryId)
+    .eq("club_id", clubId)
+    .maybeSingle<{ id: string; discipline_id: string }>();
+  if (!existing) return { ok: false, error: "La categoría no existe." };
+
+  const current = await listCategoriesInDiscipline(
+    ctx,
+    clubId,
+    existing.discipline_id
+  );
+  const idx = current.findIndex((c) => c.id === categoryId);
+  if (idx === -1) return { ok: false, error: "La categoría no existe." };
+
+  const target = direction === "up" ? idx - 1 : idx + 1;
+  if (target < 0 || target >= current.length) return { ok: true };
+
+  const reordered = [...current];
+  const [moved] = reordered.splice(idx, 1);
+  reordered.splice(target, 0, moved);
+
+  await normalizeOrder(ctx, "categories", reordered);
+  refreshPlanteles(clubId);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------
+// Posiciones y Cargos por Disciplina (discipline_roles)
+// ---------------------------------------------------------------------
+
+async function listRolesForDisciplineType(
+  ctx: ClubAccessContext,
+  clubId: string,
+  disciplineId: string,
+  memberType: MemberType
+) {
+  const { data } = await ctx.supabase
+    .from("discipline_roles")
+    .select("id, name, display_order")
+    .eq("club_id", clubId)
+    .eq("discipline_id", disciplineId)
+    .eq("member_type", memberType)
+    .order("display_order", { ascending: true })
+    .order("id", { ascending: true })
+    .returns<{ id: string; name: string; display_order: number }[]>();
+  return data ?? [];
+}
+
+export async function createDisciplineRole(
+  clubId: string,
+  formData: FormData
+): Promise<ActionResult<DisciplineRole>> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  const parsed = parseDisciplineRoleForm(formData);
+  if (!parsed.ok) return parsed;
+
+  const { data: discipline } = await ctx.supabase
+    .from("disciplines")
+    .select("id")
+    .eq("id", parsed.data.discipline_id)
+    .eq("club_id", clubId)
+    .maybeSingle();
+  if (!discipline) {
+    return {
+      ok: false,
+      error: "La disciplina seleccionada no pertenece a este club.",
+    };
+  }
+
+  const current = await listRolesForDisciplineType(
+    ctx,
+    clubId,
+    parsed.data.discipline_id,
+    parsed.data.member_type
+  );
+
+  const needle = parsed.data.name.trim().toLowerCase();
+  if (current.some((r) => r.name.trim().toLowerCase() === needle)) {
+    return {
+      ok: false,
+      error:
+        parsed.data.member_type === "PLAYER"
+          ? "Ya existe una posición con ese nombre en esta disciplina."
+          : "Ya existe un cargo con ese nombre en esta disciplina.",
+    };
+  }
+
+  const { data, error } = await ctx.supabase
+    .from("discipline_roles")
+    .insert({
+      club_id: clubId,
+      discipline_id: parsed.data.discipline_id,
+      member_type: parsed.data.member_type,
+      name: parsed.data.name,
+      display_order: current.length + 1,
+    })
+    .select(DISCIPLINE_ROLE_COLUMNS)
+    .single<DisciplineRole>();
+  if (error || !data) return { ok: false, error: translateError(error) };
+
+  await normalizeOrder(ctx, "discipline_roles", current);
+  refreshPlanteles(clubId);
+  return {
+    ok: true,
+    message:
+      parsed.data.member_type === "PLAYER"
+        ? "Posición agregada."
+        : "Cargo agregado.",
+    data,
+  };
+}
+
+export async function updateDisciplineRole(
+  clubId: string,
+  roleId: string,
+  formData: FormData
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(roleId)) {
+    return { ok: false, error: "Identificador inválido." };
+  }
+
+  const { data: existing } = await ctx.supabase
+    .from("discipline_roles")
+    .select("id, discipline_id, member_type")
+    .eq("id", roleId)
+    .eq("club_id", clubId)
+    .maybeSingle<{ id: string; discipline_id: string; member_type: MemberType }>();
+  if (!existing) return { ok: false, error: "El registro no existe." };
+
+  const formClone = new FormData();
+  formClone.set("discipline_id", existing.discipline_id);
+  formClone.set("member_type", existing.member_type);
+  formClone.set("name", String(formData.get("name") ?? ""));
+
+  const parsed = parseDisciplineRoleForm(formClone);
+  if (!parsed.ok) return parsed;
+
+  const current = await listRolesForDisciplineType(
+    ctx,
+    clubId,
+    existing.discipline_id,
+    existing.member_type
+  );
+  const needle = parsed.data.name.trim().toLowerCase();
+  if (
+    current.some(
+      (r) => r.id !== roleId && r.name.trim().toLowerCase() === needle
+    )
+  ) {
+    return {
+      ok: false,
+      error:
+        existing.member_type === "PLAYER"
+          ? "Ya existe una posición con ese nombre en esta disciplina."
+          : "Ya existe un cargo con ese nombre en esta disciplina.",
+    };
+  }
+
+  const { error } = await ctx.supabase
+    .from("discipline_roles")
+    .update({ name: parsed.data.name })
+    .eq("id", roleId)
+    .eq("club_id", clubId);
+  if (error) return { ok: false, error: translateError(error) };
+
+  // Sincroniza el snapshot `position_or_role` en los integrantes vinculados.
+  await ctx.supabase
+    .from("squad_members")
+    .update({ position_or_role: parsed.data.name })
+    .eq("club_id", clubId)
+    .eq("role_id", roleId);
+
+  refreshPlanteles(clubId);
+  return { ok: true, message: "Nombre actualizado." };
+}
+
+export async function deleteDisciplineRole(
+  clubId: string,
+  roleId: string
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(roleId)) {
+    return { ok: false, error: "Identificador inválido." };
+  }
+
+  const { data: existing } = await ctx.supabase
+    .from("discipline_roles")
+    .select("id, discipline_id, member_type")
+    .eq("id", roleId)
+    .eq("club_id", clubId)
+    .maybeSingle<{ id: string; discipline_id: string; member_type: MemberType }>();
+  if (!existing) return { ok: false, error: "El registro no existe." };
+
+  const { count } = await ctx.supabase
+    .from("squad_members")
+    .select("id", { count: "exact", head: true })
+    .eq("club_id", clubId)
+    .eq("role_id", roleId);
+
+  if (count && count > 0) {
+    const label = existing.member_type === "PLAYER" ? "esta posición" : "este cargo";
+    return {
+      ok: false,
+      error: `No podés eliminar ${label} porque está asignado a ${count} ${count === 1 ? "integrante" : "integrantes"}.`,
+    };
+  }
+
+  const { error } = await ctx.supabase
+    .from("discipline_roles")
+    .delete()
+    .eq("id", roleId)
+    .eq("club_id", clubId);
+  if (error) return { ok: false, error: translateError(error) };
+
+  const remaining = await listRolesForDisciplineType(
+    ctx,
+    clubId,
+    existing.discipline_id,
+    existing.member_type
+  );
+  await normalizeOrder(ctx, "discipline_roles", remaining);
+
+  refreshPlanteles(clubId);
+  return {
+    ok: true,
+    message:
+      existing.member_type === "PLAYER"
+        ? "Posición eliminada."
+        : "Cargo eliminado.",
+  };
+}
+
+export async function moveDisciplineRole(
+  clubId: string,
+  roleId: string,
+  direction: "up" | "down"
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(roleId)) {
+    return { ok: false, error: "Identificador inválido." };
+  }
+
+  const { data: existing } = await ctx.supabase
+    .from("discipline_roles")
+    .select("id, discipline_id, member_type")
+    .eq("id", roleId)
+    .eq("club_id", clubId)
+    .maybeSingle<{ id: string; discipline_id: string; member_type: MemberType }>();
+  if (!existing) return { ok: false, error: "El registro no existe." };
+
+  const current = await listRolesForDisciplineType(
+    ctx,
+    clubId,
+    existing.discipline_id,
+    existing.member_type
+  );
+  const idx = current.findIndex((r) => r.id === roleId);
+  if (idx === -1) return { ok: false, error: "El registro no existe." };
+
+  const target = direction === "up" ? idx - 1 : idx + 1;
+  if (target < 0 || target >= current.length) return { ok: true };
+
+  const reordered = [...current];
+  const [moved] = reordered.splice(idx, 1);
+  reordered.splice(target, 0, moved);
+
+  await normalizeOrder(ctx, "discipline_roles", reordered);
+  refreshPlanteles(clubId);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------
+// Integrantes (Jugadores y Cuerpo Técnico)
+// ---------------------------------------------------------------------
+
+async function resolveMemberRole(
+  ctx: ClubAccessContext,
+  clubId: string,
+  disciplineId: string,
+  memberType: MemberType,
+  selection: RoleSelection,
+  legacyContext?: {
+    sameDisciplineAndType: boolean;
+    previousPositionOrRole: string | null;
+  }
+): Promise<
+  | { ok: true; role_id: string | null; position_or_role: string | null }
+  | { ok: false; error: string }
+> {
+  if (selection.kind === "none") {
+    return { ok: true, role_id: null, position_or_role: null };
+  }
+
+  if (selection.kind === "legacy") {
+    if (legacyContext?.sameDisciplineAndType) {
+      return {
+        ok: true,
+        role_id: null,
+        position_or_role: legacyContext.previousPositionOrRole,
+      };
+    }
+    return { ok: true, role_id: null, position_or_role: null };
+  }
+
+  const { data: role } = await ctx.supabase
+    .from("discipline_roles")
+    .select("id, discipline_id, member_type, name")
+    .eq("id", selection.roleId)
+    .eq("club_id", clubId)
+    .maybeSingle<{
+      id: string;
+      discipline_id: string;
+      member_type: MemberType;
+      name: string;
+    }>();
+
+  if (!role) {
+    return {
+      ok: false,
+      error: "La posición o cargo seleccionado no pertenece a este club.",
+    };
+  }
+  if (role.discipline_id !== disciplineId) {
+    return {
+      ok: false,
+      error:
+        "La posición o cargo seleccionado no pertenece a la disciplina de esta categoría.",
+    };
+  }
+  if (role.member_type !== memberType) {
+    return {
+      ok: false,
+      error:
+        "La posición o cargo seleccionado no corresponde al tipo de integrante.",
+    };
+  }
+
+  return { ok: true, role_id: role.id, position_or_role: role.name };
+}
+
+export async function createSquadMember(
+  clubId: string,
+  formData: FormData
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  const allowProFields = PLAN_LIMITS[ctx.club.plan_type].playerDetailPage;
+  const parsed = parseSquadMemberForm(formData, {
+    allowProFields,
+    isUpdate: false,
+  });
+  if (!parsed.ok) return parsed;
+
+  const { data: category } = await ctx.supabase
+    .from("categories")
+    .select("id, discipline_id")
+    .eq("id", parsed.data.category_id)
+    .eq("club_id", clubId)
+    .maybeSingle<{ id: string; discipline_id: string }>();
+  if (!category) {
+    return {
+      ok: false,
+      error: "La categoría seleccionada no pertenece a este club.",
+    };
+  }
+
+  const roleRes = await resolveMemberRole(
+    ctx,
+    clubId,
+    category.discipline_id,
+    parsed.data.member_type,
+    parsed.data.role
+  );
+  if (!roleRes.ok) return roleRes;
+
+  const { proFields, role: _ignoredRole, ...base } = parsed.data;
+  void _ignoredRole;
+
+  const { error } = await ctx.supabase.from("squad_members").insert({
+    club_id: clubId,
+    ...base,
+    role_id: roleRes.role_id,
+    position_or_role: roleRes.position_or_role,
+    ...(proFields ?? {
+      birth_city: null,
+      birth_country: null,
+      dominant_side: null,
+      biography: null,
+      career_history: [],
+    }),
+  });
+  if (error) return { ok: false, error: translateError(error) };
+
+  refreshPlanteles(clubId);
+  return { ok: true, message: "Integrante agregado." };
+}
+
+export async function updateSquadMember(
+  clubId: string,
+  memberId: string,
+  formData: FormData
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(memberId)) {
+    return { ok: false, error: "Identificador de integrante inválido." };
+  }
+
+  const allowProFields = PLAN_LIMITS[ctx.club.plan_type].playerDetailPage;
+  const parsed = parseSquadMemberForm(formData, {
+    allowProFields,
+    isUpdate: true,
+  });
+  if (!parsed.ok) return parsed;
+
+  const { data: existing } = await ctx.supabase
+    .from("squad_members")
+    .select(
+      "id, category_id, member_type, position_or_role, photo_url, career_history"
+    )
+    .eq("id", memberId)
+    .eq("club_id", clubId)
+    .maybeSingle<{
+      id: string;
+      category_id: string;
+      member_type: MemberType;
+      position_or_role: string | null;
+      photo_url: string | null;
+      career_history: CareerHistoryItem[];
+    }>();
+  if (!existing) return { ok: false, error: "El integrante no existe." };
+
+  const [{ data: category }, { data: prevCategory }] = await Promise.all([
+    ctx.supabase
+      .from("categories")
+      .select("id, discipline_id")
+      .eq("id", parsed.data.category_id)
+      .eq("club_id", clubId)
+      .maybeSingle<{ id: string; discipline_id: string }>(),
+    ctx.supabase
+      .from("categories")
+      .select("discipline_id")
+      .eq("id", existing.category_id)
+      .eq("club_id", clubId)
+      .maybeSingle<{ discipline_id: string }>(),
+  ]);
+
+  if (!category) {
+    return {
+      ok: false,
+      error: "La categoría seleccionada no pertenece a este club.",
+    };
+  }
+
+  const sameDisciplineAndType =
+    prevCategory?.discipline_id === category.discipline_id &&
+    existing.member_type === parsed.data.member_type;
+
+  const roleRes = await resolveMemberRole(
+    ctx,
+    clubId,
+    category.discipline_id,
+    parsed.data.member_type,
+    parsed.data.role,
+    {
+      sameDisciplineAndType,
+      previousPositionOrRole: existing.position_or_role,
+    }
+  );
+  if (!roleRes.ok) return roleRes;
+
+  const { proFields, role: _ignoredRole, ...base } = parsed.data;
+  void _ignoredRole;
+
+  // En BASICO (`proFields === undefined`) omitimos columnas PRO para no borrar datos históricos.
+  const baseWithRole = {
+    ...base,
+    role_id: roleRes.role_id,
+    position_or_role: roleRes.position_or_role,
+  };
+  const updatePayload = proFields
+    ? { ...baseWithRole, ...proFields }
+    : baseWithRole;
+
+  const { error } = await ctx.supabase
+    .from("squad_members")
+    .update(updatePayload)
+    .eq("id", memberId)
+    .eq("club_id", clubId);
+  if (error) return { ok: false, error: translateError(error) };
+
+  if (existing.photo_url && existing.photo_url !== base.photo_url) {
+    await removeManagedAssets(
+      ctx.supabase,
+      [existing.photo_url],
+      clubId,
+      "squad"
+    );
+  }
+
+  if (allowProFields && proFields) {
+    const keptCareerLogos = new Set(
+      proFields.career_history
+        .map((c) => c.logo_url)
+        .filter((u): u is string => Boolean(u))
+    );
+    const oldCareerLogos = (existing.career_history ?? [])
+      .map((c) => c.logo_url)
+      .filter((u): u is string => Boolean(u))
+      .filter((u) => !keptCareerLogos.has(u));
+
+    if (oldCareerLogos.length > 0) {
+      await removeManagedAssets(
+        ctx.supabase,
+        oldCareerLogos,
+        clubId,
+        "squad-career"
+      );
+    }
+  }
+
+  refreshPlanteles(clubId);
+  return { ok: true, message: "Integrante actualizado." };
+}
+
+export async function deleteSquadMember(
+  clubId: string,
+  memberId: string
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(memberId)) {
+    return { ok: false, error: "Identificador de integrante inválido." };
+  }
+
+  const { data: existing } = await ctx.supabase
+    .from("squad_members")
+    .select("id, photo_url, career_history")
+    .eq("id", memberId)
+    .eq("club_id", clubId)
+    .maybeSingle<{
+      id: string;
+      photo_url: string | null;
+      career_history: CareerHistoryItem[];
+    }>();
+  if (!existing) return { ok: false, error: "El integrante no existe." };
+
+  const { error } = await ctx.supabase
+    .from("squad_members")
+    .delete()
+    .eq("id", memberId)
+    .eq("club_id", clubId);
+  if (error) return { ok: false, error: translateError(error) };
+
+  const careerLogos = (existing.career_history ?? [])
+    .map((c) => c.logo_url)
+    .filter((u): u is string => Boolean(u));
+
+  await Promise.all([
+    removeManagedAssets(ctx.supabase, [existing.photo_url], clubId, "squad"),
+    removeManagedAssets(ctx.supabase, careerLogos, clubId, "squad-career"),
+  ]);
+
+  refreshPlanteles(clubId);
+  return { ok: true, message: "Integrante eliminado." };
+}

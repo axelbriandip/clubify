@@ -1,0 +1,239 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/client";
+import {
+  CLUB_ASSETS_BUCKET,
+  buildAssetPath,
+  removeManagedAssets,
+  validateImageFile,
+  type AssetModule,
+} from "@/lib/storage";
+import { cn } from "@/lib/utils";
+
+export type PreviewTone = "neutral" | "dark" | "light";
+
+const TONE_CLASSES: Record<PreviewTone, string> = {
+  neutral: "bg-muted/60 border-border",
+  dark: "bg-[#0f172a] border-slate-800",
+  light: "bg-white dark:bg-slate-100 border-border dark:border-slate-300/60",
+};
+
+export function ImageUpload({
+  clubId,
+  module,
+  name,
+  value,
+  defaultValue = null,
+  savedUrl,
+  onChange,
+  onSessionUpload,
+  label,
+  hint,
+  previewTone = "neutral",
+  aspect = "square",
+  disabled = false,
+}: {
+  clubId: string;
+  module: AssetModule;
+  name?: string;
+  value?: string | null;
+  defaultValue?: string | null;
+  /** URL actualmente persistida en DB (evita borrarla como temporal tras guardar sin recargar). */
+  savedUrl?: string | null;
+  onChange?: (url: string | null) => void;
+  /** Notifica cada URL nueva subida en la sesión del form para rollback si se cancela sin guardar. */
+  onSessionUpload?: (url: string) => void;
+  label?: string;
+  hint?: string;
+  previewTone?: PreviewTone;
+  aspect?: "square" | "wide";
+  disabled?: boolean;
+}) {
+  const inputId = useId();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const isControlled = value !== undefined;
+  const [internal, setInternal] = useState<string | null>(defaultValue);
+  const [uploading, setUploading] = useState(false);
+
+  // URL guardada inicialmente (para nunca borrarla hasta que la Server Action guarde en DB)
+  const effectiveSaved = savedUrl !== undefined ? savedUrl : (isControlled ? value ?? null : defaultValue ?? null);
+  const savedUrlRef = useRef<string | null>(effectiveSaved);
+  const pendingUploadsRef = useRef<Set<string>>(new Set());
+
+  const currentUrl = isControlled ? (value ?? null) : internal;
+
+  useEffect(() => {
+    if (savedUrl !== undefined) {
+      savedUrlRef.current = savedUrl ?? null;
+      if (savedUrl) pendingUploadsRef.current.delete(savedUrl);
+    }
+  }, [savedUrl]);
+
+  useEffect(() => {
+    if (!isControlled) setInternal(defaultValue ?? null);
+  }, [defaultValue, isControlled]);
+
+  function commitUrl(next: string | null) {
+    if (!isControlled) setInternal(next);
+    onChange?.(next);
+  }
+
+  async function handleFile(file: File | undefined) {
+    if (!file || disabled || uploading) return;
+
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const supabase = createClient();
+      const path = buildAssetPath(clubId, module, file.name, file.type);
+
+      const { error: uploadError } = await supabase.storage
+        .from(CLUB_ASSETS_BUCKET)
+        .upload(path, file, {
+          contentType: file.type,
+          upsert: false,
+        });
+
+      if (uploadError) {
+        toast.error(
+          uploadError.message || "No se pudo subir la imagen. Intentá de nuevo."
+        );
+        return;
+      }
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from(CLUB_ASSETS_BUCKET).getPublicUrl(path);
+
+      // Si había otra subida temporal en esta misma sesión sin guardar en DB, la limpiamos.
+      if (
+        currentUrl &&
+        currentUrl !== savedUrlRef.current &&
+        pendingUploadsRef.current.has(currentUrl)
+      ) {
+        await removeManagedAssets(supabase, [currentUrl], clubId, module);
+        pendingUploadsRef.current.delete(currentUrl);
+      }
+
+      pendingUploadsRef.current.add(publicUrl);
+      onSessionUpload?.(publicUrl);
+      commitUrl(publicUrl);
+      toast.success("Imagen subida. Guardá los cambios para aplicarla.");
+    } catch {
+      toast.error("Ocurrió un error al subir la imagen.");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  async function handleRemove() {
+    if (disabled || uploading || !currentUrl) return;
+    if (
+      currentUrl !== savedUrlRef.current &&
+      pendingUploadsRef.current.has(currentUrl)
+    ) {
+      const supabase = createClient();
+      await removeManagedAssets(supabase, [currentUrl], clubId, module);
+      pendingUploadsRef.current.delete(currentUrl);
+    }
+    commitUrl(null);
+  }
+
+  return (
+    <div className="space-y-2">
+      {label && (
+        <label htmlFor={inputId} className="block text-sm font-medium">
+          {label}
+        </label>
+      )}
+      {name && <input type="hidden" name={name} value={currentUrl ?? ""} />}
+      <input
+        ref={fileRef}
+        id={inputId}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        className="sr-only"
+        disabled={disabled || uploading}
+        onChange={(e) => handleFile(e.target.files?.[0])}
+      />
+
+      <div
+        className={cn(
+          "relative flex items-center justify-center overflow-hidden rounded-lg border border-dashed p-3 transition-colors",
+          TONE_CLASSES[previewTone],
+          aspect === "wide" ? "h-40 w-full" : "h-32 w-full"
+        )}
+      >
+        {uploading ? (
+          <div className="flex flex-col items-center gap-1.5 text-xs text-muted-foreground">
+            <Loader2 className="size-5 animate-spin" />
+            <span>Subiendo imagen…</span>
+          </div>
+        ) : currentUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={currentUrl}
+            alt={label ?? "Vista previa"}
+            className={cn(
+              "max-h-full max-w-full rounded",
+              aspect === "wide" ? "h-full w-full object-cover" : "object-contain"
+            )}
+          />
+        ) : (
+          <div
+            className={cn(
+              "flex flex-col items-center gap-1 text-center text-xs",
+              previewTone === "dark"
+                ? "text-slate-400"
+                : previewTone === "light"
+                  ? "text-slate-500"
+                  : "text-muted-foreground"
+            )}
+          >
+            <ImagePlus className="size-5" />
+            <span>Sin imagen cargada</span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-10 sm:min-h-8"
+          disabled={disabled || uploading}
+          onClick={() => fileRef.current?.click()}
+        >
+          <Upload />
+          {currentUrl ? "Reemplazar" : "Subir imagen"}
+        </Button>
+        {currentUrl && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-10 text-destructive sm:min-h-8"
+            disabled={disabled || uploading}
+            onClick={handleRemove}
+          >
+            <Trash2 />
+            Quitar
+          </Button>
+        )}
+      </div>
+
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}

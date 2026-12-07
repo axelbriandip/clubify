@@ -1,0 +1,516 @@
+"use client";
+
+import { useRef, useState } from "react";
+import {
+  Eye,
+  ImagePlus,
+  Loader2,
+  Move,
+  RotateCcw,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import {
+  SECTION_BANNER_KEYS,
+  type SectionBannerKey,
+  type SectionBannerSlot,
+  type SectionBanners,
+} from "@/lib/clubs";
+import {
+  getBannerImageStyle,
+  getClubTheme,
+  normalizeSectionBanners,
+  sanitizeExternalHttpUrl,
+} from "@/lib/public-helpers";
+import {
+  CLUB_ASSETS_BUCKET,
+  buildAssetPath,
+  removeManagedAssets,
+  validateImageFile,
+} from "@/lib/storage";
+import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
+
+type SlotMeta = {
+  key: SectionBannerKey;
+  label: string;
+  badge?: string;
+};
+
+const SLOT_META: SlotMeta[] = [
+  { key: "quienes_somos", label: "Club — Quiénes Somos" },
+  { key: "historia", label: "Club — Historia" },
+  { key: "contacto", label: "Club — Contacto" },
+  { key: "planteles", label: "Planteles (listado)" },
+  { key: "plantel_detalle", label: "Planteles — Ficha", badge: "PRO" },
+  { key: "noticias", label: "Noticias" },
+  { key: "socios", label: "Socios (página y Home)" },
+];
+
+type SectionBannersEditorProps = {
+  clubId: string;
+  initialBanners: SectionBanners | null | undefined;
+  fallbackBannerUrl: string | null;
+  primaryColor: string;
+};
+
+export function SectionBannersEditor({
+  clubId,
+  initialBanners,
+  fallbackBannerUrl,
+  primaryColor,
+}: SectionBannersEditorProps) {
+  const [banners, setBanners] = useState<SectionBanners>(() =>
+    normalizeSectionBanners(initialBanners)
+  );
+  const [activeKey, setActiveKey] =
+    useState<SectionBannerKey>("quienes_somos");
+  const [showDuotone, setShowDuotone] = useState(true);
+  const [uploading, setUploading] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  const pendingUrlsRef = useRef<Set<string>>(new Set());
+  const savedUrls = new Set<string>(
+    Object.values(normalizeSectionBanners(initialBanners)).map((s) => s.url)
+  );
+  const safeFallback = sanitizeExternalHttpUrl(fallbackBannerUrl);
+  if (safeFallback) savedUrls.add(safeFallback);
+
+  const activeSlot = banners[activeKey] ?? null;
+  const previewBanner: SectionBannerSlot | null =
+    activeSlot ??
+    (activeKey === "plantel_detalle" && banners.planteles
+      ? banners.planteles
+      : null) ??
+    (safeFallback ? { url: safeFallback, x: 50, y: 50, zoom: 1 } : null);
+
+  const theme = getClubTheme(primaryColor, null);
+
+  function updateActiveSlot(patch: Partial<SectionBannerSlot>) {
+    setBanners((prev) => {
+      const current = prev[activeKey];
+      if (!current) return prev;
+      return {
+        ...prev,
+        [activeKey]: {
+          ...current,
+          ...patch,
+        },
+      };
+    });
+  }
+
+  function isUrlStillReferenced(url: string, nextBanners: SectionBanners): boolean {
+    if (safeFallback === url) return true;
+    return SECTION_BANNER_KEYS.some((k) => nextBanners[k]?.url === url);
+  }
+
+  async function handleFileChange(file: File | undefined) {
+    if (!file || uploading) return;
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const supabase = createClient();
+      const path = buildAssetPath(clubId, "banners", file.name, file.type);
+      const { error: uploadError } = await supabase.storage
+        .from(CLUB_ASSETS_BUCKET)
+        .upload(path, file, {
+          contentType: file.type,
+          upsert: false,
+        });
+
+      if (uploadError) {
+        toast.error(
+          uploadError.message || "No se pudo subir la imagen. Intentá de nuevo."
+        );
+        return;
+      }
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from(CLUB_ASSETS_BUCKET).getPublicUrl(path);
+
+      const prevUrl = activeSlot?.url ?? null;
+      const nextBanners: SectionBanners = {
+        ...banners,
+        [activeKey]: {
+          url: publicUrl,
+          x: 50,
+          y: 50,
+          zoom: 1,
+        },
+      };
+
+      // Si había una subida temporal en este slot sin guardar en DB ni usada en otro slot, limpiarla
+      if (
+        prevUrl &&
+        !savedUrls.has(prevUrl) &&
+        pendingUrlsRef.current.has(prevUrl) &&
+        !isUrlStillReferenced(prevUrl, nextBanners)
+      ) {
+        await removeManagedAssets(supabase, [prevUrl], clubId, "banners");
+        pendingUrlsRef.current.delete(prevUrl);
+      }
+
+      pendingUrlsRef.current.add(publicUrl);
+      setBanners(nextBanners);
+      toast.success("Portada cargada. Guardá los ajustes para aplicarla.");
+    } catch {
+      toast.error("Ocurrió un error al subir la imagen.");
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  async function handleRemoveSlot() {
+    if (!activeSlot || uploading) return;
+    const removedUrl = activeSlot.url;
+    const nextBanners: SectionBanners = { ...banners };
+    delete nextBanners[activeKey];
+
+    if (
+      !savedUrls.has(removedUrl) &&
+      pendingUrlsRef.current.has(removedUrl) &&
+      !isUrlStillReferenced(removedUrl, nextBanners)
+    ) {
+      const supabase = createClient();
+      await removeManagedAssets(supabase, [removedUrl], clubId, "banners");
+      pendingUrlsRef.current.delete(removedUrl);
+    }
+
+    setBanners(nextBanners);
+  }
+
+  function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (!activeSlot) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const rect = e.currentTarget.getBoundingClientRect();
+    dragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: activeSlot.x,
+      originY: activeSlot.y,
+      width: rect.width || 1,
+      height: rect.height || 1,
+    };
+  }
+
+  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dragRef.current || !activeSlot) return;
+    const { startX, startY, originX, originY, width, height } = dragRef.current;
+    const dx = ((e.clientX - startX) / width) * 100;
+    const dy = ((e.clientY - startY) / height) * 100;
+    const nextX = Math.max(0, Math.min(100, Math.round(originX - dx)));
+    const nextY = Math.max(0, Math.min(100, Math.round(originY - dy)));
+    updateActiveSlot({ x: nextX, y: nextY });
+  }
+
+  function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dragRef.current) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    dragRef.current = null;
+  }
+
+  const activeMeta = SLOT_META.find((s) => s.key === activeKey)!;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Portadas de secciones internas</CardTitle>
+        <CardDescription>
+          Configurá una imagen independiente y su encuadre para cada sección del
+          sitio público. Si una sección no tiene foto propia, usará el fondo
+          institucional del club{safeFallback ? " o la portada general" : ""}.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <input
+          type="hidden"
+          name="section_banners_json"
+          value={JSON.stringify(banners)}
+        />
+        <input
+          type="hidden"
+          name="section_banner_url"
+          value={fallbackBannerUrl ?? ""}
+        />
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="sr-only"
+          disabled={uploading}
+          onChange={(e) => handleFileChange(e.target.files?.[0])}
+        />
+
+        {/* Selector compacto de 7 secciones */}
+        <div className="flex flex-wrap gap-1.5">
+          {SLOT_META.map((slot) => {
+            const isSelected = slot.key === activeKey;
+            const hasOwn = Boolean(banners[slot.key]?.url);
+            return (
+              <button
+                key={slot.key}
+                type="button"
+                onClick={() => setActiveKey(slot.key)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  isSelected
+                    ? "border-slate-900 bg-slate-900 text-white"
+                    : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+              >
+                <span
+                  className={cn(
+                    "size-2 rounded-full",
+                    hasOwn ? "bg-emerald-500" : "bg-slate-300"
+                  )}
+                  aria-hidden="true"
+                />
+                <span>{slot.label}</span>
+                {slot.badge && (
+                  <span
+                    className={cn(
+                      "rounded px-1 py-0 text-[10px] font-bold uppercase",
+                      isSelected
+                        ? "bg-white/20 text-white"
+                        : "bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {slot.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Editor panorámico para el slot activo */}
+        <div className="space-y-4 rounded-xl border bg-muted/20 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold">{activeMeta.label}</p>
+              <p className="text-xs text-muted-foreground">
+                {activeSlot
+                  ? "Arrastrá la imagen o ajustá los controles para encuadrar."
+                  : activeKey === "plantel_detalle" && banners.planteles
+                    ? "Sin foto propia — heredando la portada de Planteles (listado)."
+                    : safeFallback
+                      ? "Sin foto propia — usando portada general de respaldo."
+                      : "Sin foto propia — usando fondo institucional del club."}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {previewBanner && (
+                <Button
+                  type="button"
+                  variant={showDuotone ? "secondary" : "outline"}
+                  size="sm"
+                  onClick={() => setShowDuotone((v) => !v)}
+                  className="gap-1.5"
+                >
+                  <Eye className="size-3.5" />
+                  {showDuotone ? "Duotono: Sí" : "Duotono: No"}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+                className="gap-1.5"
+              >
+                {uploading ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Upload className="size-3.5" />
+                )}
+                {activeSlot ? "Reemplazar" : "Subir portada"}
+              </Button>
+              {activeSlot && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={uploading}
+                  onClick={handleRemoveSlot}
+                  className="gap-1 text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="size-3.5" />
+                  Quitar
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* Marco panorámico 21:7 (100% cover + pan & zoom) */}
+          <div
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            className={cn(
+              "relative aspect-[21/7] w-full overflow-hidden rounded-xl border border-slate-800 select-none",
+              activeSlot
+                ? "cursor-grab active:cursor-grabbing touch-none"
+                : "cursor-default"
+            )}
+            style={{ backgroundColor: theme.surfaceDark }}
+          >
+            {previewBanner ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={previewBanner.url}
+                  alt={`Vista previa ${activeMeta.label}`}
+                  draggable={false}
+                  className={cn(
+                    "h-full w-full object-cover",
+                    showDuotone && "grayscale contrast-110 brightness-95"
+                  )}
+                  style={getBannerImageStyle(previewBanner)}
+                />
+
+                {showDuotone && (
+                  <>
+                    <div
+                      className="pointer-events-none absolute inset-0 mix-blend-multiply opacity-85"
+                      style={{ backgroundColor: theme.duotoneTint }}
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background: `linear-gradient(100deg, ${theme.surfaceDark}E6 0%, ${theme.surfaceDark}80 48%, transparent 100%)`,
+                      }}
+                    />
+                  </>
+                )}
+
+                <div className="pointer-events-none absolute bottom-2.5 left-3 flex items-center gap-2 rounded-md bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
+                  {activeSlot && <Move className="size-3" />}
+                  <span>
+                    X: {previewBanner.x}% · Y: {previewBanner.y}% · Zoom:{" "}
+                    {Math.round(previewBanner.zoom * 100)}%
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-center text-xs text-slate-300">
+                <ImagePlus className="size-6 text-slate-400" />
+                <span>Sin portada cargada en esta sección</span>
+              </div>
+            )}
+          </div>
+
+          {/* Sliders de encuadre (solo cuando tiene foto propia) */}
+          {activeSlot && (
+            <div className="grid gap-4 border-t pt-3 sm:grid-cols-4 sm:items-end">
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs">
+                  <Label htmlFor="banner-zoom">Zoom</Label>
+                  <span className="font-mono text-muted-foreground">
+                    {Math.round(activeSlot.zoom * 100)}%
+                  </span>
+                </div>
+                <input
+                  id="banner-zoom"
+                  type="range"
+                  min={1}
+                  max={2}
+                  step={0.05}
+                  value={activeSlot.zoom}
+                  onChange={(e) =>
+                    updateActiveSlot({ zoom: Number(e.target.value) })
+                  }
+                  className="w-full accent-slate-900"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs">
+                  <Label htmlFor="banner-x">Horizontal (X)</Label>
+                  <span className="font-mono text-muted-foreground">
+                    {activeSlot.x}%
+                  </span>
+                </div>
+                <input
+                  id="banner-x"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={activeSlot.x}
+                  onChange={(e) =>
+                    updateActiveSlot({ x: Number(e.target.value) })
+                  }
+                  className="w-full accent-slate-900"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs">
+                  <Label htmlFor="banner-y">Vertical (Y)</Label>
+                  <span className="font-mono text-muted-foreground">
+                    {activeSlot.y}%
+                  </span>
+                </div>
+                <input
+                  id="banner-y"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={activeSlot.y}
+                  onChange={(e) =>
+                    updateActiveSlot({ y: Number(e.target.value) })
+                  }
+                  className="w-full accent-slate-900"
+                />
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => updateActiveSlot({ x: 50, y: 50, zoom: 1 })}
+                className="gap-1.5"
+              >
+                <RotateCcw className="size-3.5" />
+                Centrar / Restablecer
+              </Button>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

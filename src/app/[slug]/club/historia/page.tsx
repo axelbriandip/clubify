@@ -1,0 +1,157 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { History } from "lucide-react";
+import { PublicEmptyState } from "@/components/public/public-empty-state";
+import { PublicPageHeader } from "@/components/public/public-page-header";
+import { SafeParagraphs } from "@/components/public/safe-paragraphs";
+import {
+  CLUB_HISTORY_COLUMNS,
+  type ClubHistoryMilestone,
+} from "@/lib/clubs";
+import { getPublicClubBySlug } from "@/lib/public-club";
+import { resolveSectionBanner } from "@/lib/public-helpers";
+import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const club = await getPublicClubBySlug(slug);
+  if (!club) return { title: "Historia" };
+  return {
+    title: "Historia",
+    description: `Línea de tiempo e hitos históricos de ${club.name}.`,
+  };
+}
+
+export default async function PublicClubHistoriaPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const club = await getPublicClubBySlug(slug);
+  if (!club) notFound();
+
+  const supabase = await createClient();
+  const { data: milestones } = await supabase
+    .from("club_history_milestones")
+    .select(CLUB_HISTORY_COLUMNS)
+    .eq("club_id", club.id)
+    .order("display_order", { ascending: true })
+    .order("id", { ascending: true })
+    .returns<ClubHistoryMilestone[]>();
+
+  const milestonesList = milestones ?? [];
+
+  return (
+    <div>
+      <PublicPageHeader
+        slug={club.slug}
+        eyebrow="Club · Institucional"
+        title="Historia"
+        breadcrumbCurrent="Historia"
+        banner={resolveSectionBanner(club, "historia")}
+        tabs={[
+          {
+            label: "Quiénes Somos",
+            href: `/${club.slug}/club/quienes-somos`,
+            active: false,
+          },
+          {
+            label: "Historia",
+            href: `/${club.slug}/club/historia`,
+            active: true,
+          },
+          {
+            label: "Contacto",
+            href: `/${club.slug}/club/contacto`,
+            active: false,
+          },
+        ]}
+      />
+
+      <section className="py-12 sm:py-14">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          {milestonesList.length === 0 ? (
+            <PublicEmptyState
+              icon={History}
+              description="Todavía no hay hitos históricos publicados."
+            />
+          ) : (
+            <div className="relative space-y-8 md:space-y-10">
+              {/* Eje central en desktop, eje izquierdo en móvil */}
+              <div
+                className="absolute top-2 bottom-2 left-3 w-0.5 bg-slate-200 md:left-1/2 md:-translate-x-1/2"
+                aria-hidden="true"
+              />
+
+              {milestonesList.map((item, idx) => {
+                const isRight = idx % 2 === 1;
+                return (
+                  <div
+                    key={item.id}
+                    className="relative pl-10 md:grid md:grid-cols-2 md:gap-10 md:pl-0"
+                  >
+                    {/* Nodo del timeline */}
+                    <span
+                      className="absolute top-6 left-1 h-4 w-4 rounded-full border-2 border-white shadow-sm md:left-1/2 md:-translate-x-1/2"
+                      style={{ backgroundColor: "var(--club-primary)" }}
+                      aria-hidden="true"
+                    />
+
+                    <article
+                      className={cn(
+                        "group club-card-hover rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md",
+                        isRight ? "md:col-start-2" : "md:col-start-1"
+                      )}
+                    >
+                      <span
+                        className="font-club-display inline-block rounded-lg px-3 py-0.5 text-lg leading-none font-extrabold tracking-wide uppercase"
+                        style={{
+                          backgroundColor: "var(--club-primary-soft)",
+                          color: "var(--club-accent-ink)",
+                        }}
+                      >
+                        {item.date_label}
+                      </span>
+
+                      <h2 className="font-club-display mt-3 text-2xl font-extrabold tracking-tight text-slate-900 uppercase">
+                        {item.title}
+                      </h2>
+
+                      {item.subtitle && (
+                        <p className="mt-0.5 text-sm font-semibold text-slate-500">
+                          {item.subtitle}
+                        </p>
+                      )}
+
+                      {item.image_url && (
+                        <div className="mt-4 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100">
+                          <img
+                            src={item.image_url}
+                            alt={item.title}
+                            className="aspect-video w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        </div>
+                      )}
+
+                      <SafeParagraphs
+                        text={item.content}
+                        className="mt-4"
+                        paragraphClassName="text-sm leading-relaxed text-slate-600 sm:text-base"
+                      />
+                    </article>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,500 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Check, Loader2, Plus, X } from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import { ImageUpload } from "@/components/admin-club/image-upload";
+import {
+  createNews,
+  createNewsCategory,
+  updateNews,
+} from "@/app/admin/club/[clubId]/noticias-actions";
+import type { NewsCategory, NewsItem } from "@/lib/clubs";
+import { toArgDateTimeLocal } from "@/lib/format";
+import { removeManagedAssets } from "@/lib/storage";
+import { createClient } from "@/lib/supabase/client";
+import { slugify } from "@/lib/validation";
+
+export function NewsFormDialog({
+  clubId,
+  newsItem,
+  categories,
+  maxCategories,
+  open,
+  onOpenChange,
+}: {
+  clubId: string;
+  newsItem: NewsItem | null;
+  categories: NewsCategory[];
+  maxCategories: number | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [catPending, startCatTransition] = useTransition();
+
+  const [localCategories, setLocalCategories] =
+    useState<NewsCategory[]>(categories);
+
+  useEffect(() => {
+    setLocalCategories((prev) => {
+      const byId = new Map(categories.map((c) => [c.id, c]));
+      for (const c of prev) {
+        if (!byId.has(c.id)) byId.set(c.id, c);
+      }
+      return Array.from(byId.values()).sort((a, b) =>
+        a.name.localeCompare(b.name, "es", { sensitivity: "base" })
+      );
+    });
+  }, [categories]);
+
+  const isEdit = !!newsItem;
+  const [title, setTitle] = useState(newsItem?.title ?? "");
+  const [slug, setSlug] = useState(newsItem?.slug ?? "");
+  const [slugManual, setSlugManual] = useState(isEdit);
+
+  const [categoryId, setCategoryId] = useState(newsItem?.category_id ?? "");
+  const [catInlineOpen, setCatInlineOpen] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+
+  const [imageUrl, setImageUrl] = useState<string | null>(
+    newsItem?.image_url ?? null
+  );
+  const [tags, setTags] = useState<string[]>(newsItem?.tags ?? []);
+  const [tagInput, setTagInput] = useState("");
+
+  const [isFeatured, setIsFeatured] = useState(newsItem?.is_featured ?? false);
+  const [isPublished, setIsPublished] = useState(
+    newsItem?.is_published ?? false
+  );
+  const [showSlugEditor, setShowSlugEditor] = useState(isEdit);
+
+  const sessionUploadsRef = useRef<string[]>([]);
+
+  const canAddCatInline =
+    maxCategories === null || localCategories.length < maxCategories;
+
+  async function handleCancel() {
+    if (sessionUploadsRef.current.length > 0) {
+      await removeManagedAssets(
+        createClient(),
+        sessionUploadsRef.current,
+        clubId,
+        "news"
+      );
+      sessionUploadsRef.current = [];
+    }
+    onOpenChange(false);
+  }
+
+  function addTag() {
+    const t = tagInput.trim();
+    if (!t) return;
+    if (tags.some((existing) => existing.toLowerCase() === t.toLowerCase())) {
+      setTagInput("");
+      return;
+    }
+    setTags((prev) => [...prev, t]);
+    setTagInput("");
+  }
+
+  function handleSaveInlineCategory() {
+    const trimmed = newCatName.trim();
+    if (!trimmed) {
+      toast.error("El nombre de la categoría es obligatorio.");
+      return;
+    }
+    const formData = new FormData();
+    formData.set("name", trimmed);
+    startCatTransition(async () => {
+      const result = await createNewsCategory(clubId, formData);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(result.message ?? "Categoría creada.");
+      if (result.data) {
+        const created = result.data;
+        setLocalCategories((prev) =>
+          [...prev.filter((c) => c.id !== created.id), created].sort((a, b) =>
+            a.name.localeCompare(b.name, "es", { sensitivity: "base" })
+          )
+        );
+        setCategoryId(created.id);
+      }
+      setNewCatName("");
+      setCatInlineOpen(false);
+      router.refresh();
+    });
+  }
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    startTransition(async () => {
+      const result = newsItem
+        ? await updateNews(clubId, newsItem.id, formData)
+        : await createNews(clubId, formData);
+
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+
+      sessionUploadsRef.current = [];
+      toast.success(result.message ?? "Noticia guardada.");
+      onOpenChange(false);
+      router.refresh();
+    });
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) void handleCancel();
+      }}
+    >
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>
+            {isEdit ? "Editar noticia" : "Nueva noticia"}
+          </DialogTitle>
+          <DialogDescription>
+            Completá los datos de la publicación. El contenido se guarda en
+            texto plano multi-párrafo.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={onSubmit} className="space-y-5">
+          <input type="hidden" name="slug_manual" value={slugManual ? "1" : "0"} />
+          <input type="hidden" name="tags_json" value={JSON.stringify(tags)} />
+          {!showSlugEditor && <input type="hidden" name="slug" value={slug} />}
+
+          {/* 1. Contenido principal */}
+          <div className="space-y-4 rounded-xl border border-border bg-muted/20 p-4">
+            <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              1. Contenido principal
+            </p>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="nw-title">Título *</Label>
+              <Input
+                id="nw-title"
+                name="title"
+                required
+                value={title}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setTitle(v);
+                  if (!slugManual) setSlug(slugify(v));
+                }}
+                placeholder="Ej: Gran victoria de local en el clásico"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="nw-subtitle">Subtítulo / Volanta (opcional)</Label>
+                <Input
+                  id="nw-subtitle"
+                  name="subtitle"
+                  defaultValue={newsItem?.subtitle ?? ""}
+                  placeholder="Ej: Torneo Apertura — Fecha 8"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="nw-category">Categoría</Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    disabled={!canAddCatInline}
+                    onClick={() => setCatInlineOpen((v) => !v)}
+                    title={
+                      canAddCatInline
+                        ? "Crear nueva categoría"
+                        : `Límite de ${maxCategories} categorías alcanzado`
+                    }
+                  >
+                    <Plus className="size-3" />
+                    Nueva
+                  </Button>
+                </div>
+                <NativeSelect
+                  id="nw-category"
+                  name="category_id"
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                >
+                  <option value="">Sin categoría</option>
+                  {localCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </NativeSelect>
+
+                {catInlineOpen && (
+                  <div className="space-y-2 rounded-lg border bg-background p-2.5">
+                    <Input
+                      value={newCatName}
+                      onChange={(e) => setNewCatName(e.target.value)}
+                      placeholder="Ej: Fútbol, Institucional…"
+                      aria-label="Nueva categoría de noticia"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleSaveInlineCategory();
+                        } else if (e.key === "Escape") {
+                          setCatInlineOpen(false);
+                          setNewCatName("");
+                        }
+                      }}
+                    />
+                    <div className="flex justify-end gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        disabled={catPending}
+                        onClick={() => {
+                          setCatInlineOpen(false);
+                          setNewCatName("");
+                        }}
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        disabled={catPending || !newCatName.trim()}
+                        onClick={handleSaveInlineCategory}
+                      >
+                        {catPending ? (
+                          <Loader2 className="animate-spin" />
+                        ) : (
+                          <Check />
+                        )}
+                        Guardar
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-muted-foreground">
+                  Enlace público:{" "}
+                  <code className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-foreground">
+                    /noticias/{slug || "url-automatica"}
+                  </code>
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setShowSlugEditor((v) => !v)}
+                >
+                  {showSlugEditor ? "Ocultar URL" : "Personalizar URL"}
+                </Button>
+              </div>
+              {showSlugEditor && (
+                <div className="space-y-1">
+                  <Label htmlFor="nw-slug" className="text-xs">
+                    Slug de la URL *
+                  </Label>
+                  <Input
+                    id="nw-slug"
+                    name="slug"
+                    required
+                    pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                    title="Minúsculas, números y guiones"
+                    value={slug}
+                    onChange={(e) => {
+                      setSlugManual(true);
+                      setSlug(e.target.value.toLowerCase());
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="nw-summary">Resumen breve (opcional)</Label>
+              <Textarea
+                id="nw-summary"
+                name="summary"
+                rows={2}
+                defaultValue={newsItem?.summary ?? ""}
+                placeholder="Copete corto para mostrar en las tarjetas de portada…"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="nw-content">Cuerpo de la noticia</Label>
+              <Textarea
+                id="nw-content"
+                name="content"
+                rows={7}
+                defaultValue={newsItem?.content ?? ""}
+                placeholder="Escribí el desarrollo completo de la noticia separado en párrafos…"
+              />
+            </div>
+          </div>
+
+          {/* 2. Portada y etiquetas */}
+          <div className="space-y-4 rounded-xl border border-border bg-muted/20 p-4">
+            <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              2. Portada y etiquetas
+            </p>
+
+            <ImageUpload
+              clubId={clubId}
+              module="news"
+              name="image_url"
+              label="Foto principal (formato 16:9)"
+              value={imageUrl}
+              savedUrl={newsItem?.image_url ?? null}
+              onChange={setImageUrl}
+              onSessionUpload={(url) => sessionUploadsRef.current.push(url)}
+              aspect="wide"
+              hint="PNG, JPG o WEBP hasta 5 MB."
+            />
+
+            <div className="space-y-2">
+              <Label htmlFor="nw-tag-input">Etiquetas libres (opcional)</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="nw-tag-input"
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  placeholder="Ej: Primera, Clásico, Juveniles…"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addTag();
+                    }
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={addTag}
+                  disabled={!tagInput.trim()}
+                >
+                  <Plus />
+                  Agregar
+                </Button>
+              </div>
+              {tags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {tags.map((tag) => (
+                    <Badge
+                      key={tag}
+                      variant="secondary"
+                      className="gap-1 pr-1"
+                    >
+                      <span>#{tag}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTags((prev) => prev.filter((t) => t !== tag))
+                        }
+                        className="rounded-full p-0.5 hover:bg-muted"
+                        aria-label={`Quitar etiqueta ${tag}`}
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 3. Publicación */}
+          <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-4">
+            <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              3. Publicación
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-3">
+                <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    name="is_published"
+                    className="size-4 accent-primary"
+                    checked={isPublished}
+                    onChange={(e) => setIsPublished(e.target.checked)}
+                  />
+                  Publicar noticia
+                </label>
+                <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    name="is_featured"
+                    className="size-4 accent-primary"
+                    checked={isFeatured}
+                    onChange={(e) => setIsFeatured(e.target.checked)}
+                  />
+                  Noticia destacada
+                </label>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="nw-date">Fecha de publicación (Argentina)</Label>
+                <Input
+                  id="nw-date"
+                  name="published_at"
+                  type="datetime-local"
+                  defaultValue={toArgDateTimeLocal(newsItem?.published_at)}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Si publicás sin fecha, se asigna ahora. Si elegís una fecha
+                  futura, queda como Programada.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-10 sm:min-h-9"
+              disabled={pending}
+              onClick={() => void handleCancel()}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" className="min-h-10 sm:min-h-9" disabled={pending}>
+              {pending && <Loader2 className="animate-spin" />}
+              {isEdit ? "Guardar cambios" : "Guardar noticia"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

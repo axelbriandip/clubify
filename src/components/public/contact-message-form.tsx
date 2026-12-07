@@ -1,0 +1,136 @@
+"use client";
+
+import { useState } from "react";
+import { Mail } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+type ContactMessageFormProps = {
+  clubName: string;
+  email: string | null;
+};
+
+export function ContactMessageForm({
+  clubName,
+  email,
+}: ContactMessageFormProps) {
+  const [name, setName] = useState("");
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const hasEmail = Boolean(email && email.trim());
+
+  if (!hasEmail) {
+    return (
+      <div className="flex h-full flex-col justify-center rounded-2xl border border-dashed border-slate-300/80 bg-white p-6 text-center shadow-xs sm:p-7">
+        <div
+          className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl"
+          style={{
+            backgroundColor: "var(--club-primary-soft)",
+            color: "var(--club-accent-ink)",
+          }}
+        >
+          <Mail className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <h2 className="font-club-display mt-4 text-2xl font-extrabold tracking-tight text-slate-900 uppercase">
+          Consultas directas
+        </h2>
+        <p className="mx-auto mt-1.5 max-w-sm text-sm text-slate-500">
+          El formulario por correo no está habilitado por el momento. Podés
+          comunicarte por los canales de atención publicados.
+        </p>
+      </div>
+    );
+  }
+
+  function handleMailto(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim() || !message.trim()) {
+      setError("Completá tu nombre y el mensaje antes de enviarlo.");
+      return;
+    }
+    setError(null);
+
+    const bodyParts = [`Hola ${clubName}, soy ${name.trim()}.`];
+    if (subject.trim()) bodyParts.push(`Asunto: ${subject.trim()}`);
+    bodyParts.push("", message.trim());
+
+    const mailSubject =
+      subject.trim() || `Consulta desde la web — ${name.trim()}`;
+    const mailtoUrl = `mailto:${encodeURIComponent(email!.trim())}?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(bodyParts.join("\n"))}`;
+    window.location.href = mailtoUrl;
+  }
+
+  return (
+    <form
+      onSubmit={handleMailto}
+      className="flex h-full flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-7"
+    >
+      <div>
+        <h2 className="font-club-display text-2xl font-extrabold tracking-tight text-slate-900 uppercase">
+          Escribinos un mensaje
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Completá tus datos y se abrirá tu aplicación de correo lista para
+          enviar la consulta.
+        </p>
+      </div>
+
+      <div className="mt-5 flex flex-1 flex-col gap-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="contact-name">Nombre *</Label>
+          <Input
+            id="contact-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Tu nombre y apellido"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="contact-subject">Asunto</Label>
+          <Input
+            id="contact-subject"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            placeholder="Ej: Consulta sobre horarios o inscripciones"
+          />
+        </div>
+
+        <div className="flex flex-1 flex-col space-y-1.5">
+          <Label htmlFor="contact-message">Mensaje *</Label>
+          <Textarea
+            id="contact-message"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Escribí tu consulta..."
+            className="min-h-[160px] flex-1 resize-none overflow-y-auto"
+          />
+        </div>
+
+        {error && (
+          <p className="text-sm font-medium text-red-600" role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className="pt-1">
+          <Button
+            type="submit"
+            className="gap-2 rounded-xl font-semibold transition-transform hover:scale-[1.01]"
+            style={{
+              backgroundColor: "var(--club-primary)",
+              color: "var(--club-primary-fg)",
+            }}
+          >
+            <Mail className="h-4 w-4" />
+            Enviar por correo
+          </Button>
+        </div>
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,296 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, Calendar, Star } from "lucide-react";
+import { NewsCard } from "@/components/public/news-card";
+import { PublicSectionHeader } from "@/components/public/public-section-header";
+import { SafeParagraphs } from "@/components/public/safe-paragraphs";
+import { ShareNewsButtons } from "@/components/public/share-news-buttons";
+import {
+  NEWS_CATEGORY_COLUMNS,
+  NEWS_COLUMNS,
+  type NewsCategory,
+  type NewsItem,
+} from "@/lib/clubs";
+import {
+  fetchPublishedNewsForClub,
+  getPublicClubBySlug,
+} from "@/lib/public-club";
+import {
+  buildNewsExcerpt,
+  formatArgLongDate,
+  getSiteBaseUrlFromEnv,
+} from "@/lib/public-helpers";
+import { createClient } from "@/lib/supabase/server";
+
+async function resolveRequestOrigin(): Promise<string> {
+  const fromEnv = getSiteBaseUrlFromEnv();
+  if (fromEnv) return fromEnv;
+
+  const hdrs = await headers();
+  const host = hdrs.get("x-forwarded-host") || hdrs.get("host");
+  if (!host) return "http://localhost:3000";
+  const proto =
+    hdrs.get("x-forwarded-proto") ||
+    (host.startsWith("localhost") || host.startsWith("127.0.0.1")
+      ? "http"
+      : "https");
+  return `${proto}://${host}`;
+}
+
+async function findPublishedNewsBySlug(
+  clubId: string,
+  newsSlug: string
+): Promise<NewsItem | null> {
+  const supabase = await createClient();
+  const nowIso = new Date().toISOString();
+
+  const { data } = await supabase
+    .from("news")
+    .select(NEWS_COLUMNS)
+    .eq("club_id", clubId)
+    .eq("slug", newsSlug)
+    .eq("is_published", true)
+    .or(`published_at.is.null,published_at.lte.${nowIso}`)
+    .maybeSingle<NewsItem>();
+
+  return data ?? null;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string; newsSlug: string }>;
+}): Promise<Metadata> {
+  const { slug, newsSlug } = await params;
+  const club = await getPublicClubBySlug(slug);
+  if (!club) return { title: "Noticia" };
+
+  const item = await findPublishedNewsBySlug(club.id, newsSlug);
+  if (!item) return { title: "Noticia no encontrada" };
+
+  const origin = await resolveRequestOrigin();
+  const canonicalUrl = `${origin}/${club.slug}/noticias/${item.slug}`;
+  const description =
+    buildNewsExcerpt(item.summary, item.subtitle, item.content, 160) ??
+    undefined;
+
+  const publishedTime = item.published_at ?? item.created_at;
+
+  // Omitimos `openGraph.images` y `twitter.images` para no pisar `opengraph-image.tsx` (1200x630)
+  return {
+    metadataBase: new URL(origin),
+    title: item.title,
+    description,
+    openGraph: {
+      title: item.title,
+      description,
+      url: canonicalUrl,
+      locale: "es_AR",
+      type: "article",
+      publishedTime,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: item.title,
+      description,
+    },
+  };
+}
+
+export default async function PublicNewsDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string; newsSlug: string }>;
+}) {
+  const { slug, newsSlug } = await params;
+  const club = await getPublicClubBySlug(slug);
+  if (!club) notFound();
+
+  const item = await findPublishedNewsBySlug(club.id, newsSlug);
+  if (!item) notFound();
+
+  const supabase = await createClient();
+  const [{ data: categories }, allPublished, origin] = await Promise.all([
+    supabase
+      .from("news_categories")
+      .select(NEWS_CATEGORY_COLUMNS)
+      .eq("club_id", club.id)
+      .returns<NewsCategory[]>(),
+    fetchPublishedNewsForClub(club.id, { limit: 12 }),
+    resolveRequestOrigin(),
+  ]);
+
+  const categoryList = categories ?? [];
+  const categoryMap = new Map(categoryList.map((c) => [c.id, c]));
+  const currentCategory = item.category_id
+    ? (categoryMap.get(item.category_id) ?? null)
+    : null;
+
+  const candidates = allPublished.filter((n) => n.id !== item.id);
+  const sameCategory = item.category_id
+    ? candidates.filter((n) => n.category_id === item.category_id)
+    : [];
+  const others = item.category_id
+    ? candidates.filter((n) => n.category_id !== item.category_id)
+    : candidates;
+  const related = [...sameCategory, ...others].slice(0, 3);
+
+  const dateLabel = formatArgLongDate(item.published_at ?? item.created_at);
+  const shareUrl = `${origin}/${club.slug}/noticias/${item.slug}`;
+  const shareExcerpt = buildNewsExcerpt(
+    item.summary,
+    item.subtitle,
+    item.content,
+    140
+  );
+
+  return (
+    <div className="py-10 sm:py-12">
+      <article className="mx-auto max-w-3xl space-y-8 px-4 sm:px-6">
+        <Link
+          href={`/${club.slug}/noticias`}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 transition-colors hover:text-slate-950"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Volver a Noticias
+        </Link>
+
+        {/* Encabezado de la nota */}
+        <header className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {currentCategory && (
+              <Link
+                href={`/${club.slug}/noticias?categoria=${encodeURIComponent(currentCategory.slug)}`}
+                className="rounded-md px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase transition-opacity hover:opacity-85"
+                style={{
+                  backgroundColor: "var(--club-primary-soft)",
+                  color: "var(--club-accent-ink)",
+                }}
+              >
+                {currentCategory.name}
+              </Link>
+            )}
+            {item.is_featured && (
+              <span
+                className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase"
+                style={{
+                  backgroundColor: "var(--club-primary)",
+                  color: "var(--club-primary-fg)",
+                }}
+              >
+                <Star className="h-3 w-3 fill-current" />
+                Destacada
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+              <Calendar className="h-3.5 w-3.5" />
+              {dateLabel}
+            </span>
+          </div>
+
+          <h1 className="font-club-display text-4xl leading-[1.02] font-extrabold tracking-tight text-slate-900 uppercase sm:text-5xl">
+            {item.title}
+          </h1>
+
+          {item.subtitle && (
+            <p className="text-lg leading-relaxed font-medium text-slate-600 sm:text-xl">
+              {item.subtitle}
+            </p>
+          )}
+        </header>
+
+        {/* Portada 16:9 */}
+        {item.image_url && (
+          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-sm">
+            <img
+              src={item.image_url}
+              alt={item.title}
+              className="aspect-video w-full object-cover"
+            />
+          </div>
+        )}
+
+        {/* Copete / Resumen */}
+        {item.summary && (
+          <p
+            className="border-l-4 pl-4 text-base leading-relaxed font-semibold text-slate-800 sm:text-lg"
+            style={{ borderLeftColor: "var(--club-primary)" }}
+          >
+            {item.summary}
+          </p>
+        )}
+
+        {/* Cuerpo completo en párrafos escapados */}
+        <SafeParagraphs
+          text={item.content}
+          className="space-y-5"
+          paragraphClassName="text-base leading-[1.75] text-slate-700 sm:text-[17px]"
+        />
+
+        {/* Etiquetas y compartir */}
+        <div className="flex flex-col gap-5 border-t border-slate-200/80 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          {item.tags && item.tags.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {item.tags.map((tag) => (
+                <Link
+                  key={tag}
+                  href={`/${club.slug}/noticias?tag=${encodeURIComponent(tag)}`}
+                  className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950"
+                >
+                  #{tag}
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div />
+          )}
+
+          <ShareNewsButtons
+            slug={club.slug}
+            newsSlug={item.slug}
+            clubName={club.name}
+            title={item.title}
+            excerpt={shareExcerpt}
+            categoryName={currentCategory?.name ?? null}
+            shareUrl={shareUrl}
+          />
+        </div>
+      </article>
+
+      {/* Noticias relacionadas */}
+      {related.length > 0 && (
+        <section
+          className="mt-14 border-t border-slate-200/80 bg-white py-12"
+          aria-labelledby="related-news-heading"
+        >
+          <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
+            <PublicSectionHeader
+              eyebrow="Seguí leyendo"
+              title="Noticias Relacionadas"
+              headingId="related-news-heading"
+              actionLabel="Ver todas"
+              actionHref={`/${club.slug}/noticias`}
+            />
+
+            <div className="grid gap-6 md:grid-cols-3">
+              {related.map((rel) => (
+                <NewsCard
+                  key={rel.id}
+                  slug={club.slug}
+                  item={rel}
+                  category={
+                    rel.category_id
+                      ? (categoryMap.get(rel.category_id) ?? null)
+                      : null
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
