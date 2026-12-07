@@ -406,10 +406,24 @@ export async function updatePlatformSettings(
 
   const proParsed = parseOptionalInt(
     str(formData, "pro_price_ars"),
-    "El precio del Plan Pro",
+    "El precio del Plan Pro (ARS)",
     0
   );
   if (!proParsed.ok) return proParsed;
+
+  const basicUsdParsed = parseOptionalInt(
+    str(formData, "basic_price_usd"),
+    "El precio del Plan Club (USD)",
+    0
+  );
+  if (!basicUsdParsed.ok) return basicUsdParsed;
+
+  const proUsdParsed = parseOptionalInt(
+    str(formData, "pro_price_usd"),
+    "El precio del Plan Pro (USD)",
+    0
+  );
+  if (!proUsdParsed.ok) return proUsdParsed;
 
   const trialParsed = parseOptionalInt(
     str(formData, "trial_days"),
@@ -454,6 +468,8 @@ export async function updatePlatformSettings(
       show_prices: showPrices,
       basic_price_ars: basicParsed.value,
       pro_price_ars: proParsed.value,
+      basic_price_usd: basicUsdParsed.value,
+      pro_price_usd: proUsdParsed.value,
       billing_period_label: billingPeriodLabel,
       trial_days: trialParsed.value,
       pricing_note: pricingNote,

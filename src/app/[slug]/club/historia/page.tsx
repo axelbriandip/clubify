@@ -8,6 +8,7 @@ import {
   CLUB_HISTORY_COLUMNS,
   type ClubHistoryMilestone,
 } from "@/lib/clubs";
+import { getPublicClubCopy } from "@/lib/i18n";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import { resolveSectionBanner } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
@@ -20,10 +21,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
-  if (!club) return { title: "Historia" };
+  if (!club) return { title: "History" };
+  const copy = getPublicClubCopy(club.locale).clubPages;
   return {
-    title: "Historia",
-    description: `Línea de tiempo e hitos históricos de ${club.name}.`,
+    title: copy.historyTitle,
+    description: `${copy.historyDescriptionPrefix} ${club.name}.`,
   };
 }
 
@@ -35,6 +37,7 @@ export default async function PublicClubHistoriaPage({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
+  const copy = getPublicClubCopy(club.locale);
 
   const supabase = await createClient();
   const { data: milestones } = await supabase
@@ -51,23 +54,24 @@ export default async function PublicClubHistoriaPage({
     <div>
       <PublicPageHeader
         slug={club.slug}
-        eyebrow="Club · Institucional"
-        title="Historia"
-        breadcrumbCurrent="Historia"
+        eyebrow={copy.clubPages.eyebrow}
+        title={copy.clubPages.historyTitle}
+        breadcrumbCurrent={copy.clubPages.historyTitle}
         banner={resolveSectionBanner(club, "historia")}
+        locale={club.locale}
         tabs={[
           {
-            label: "Quiénes Somos",
+            label: copy.nav.about,
             href: `/${club.slug}/club/quienes-somos`,
             active: false,
           },
           {
-            label: "Historia",
+            label: copy.nav.history,
             href: `/${club.slug}/club/historia`,
             active: true,
           },
           {
-            label: "Contacto",
+            label: copy.nav.contact,
             href: `/${club.slug}/club/contacto`,
             active: false,
           },
@@ -79,13 +83,14 @@ export default async function PublicClubHistoriaPage({
           {milestonesList.length === 0 ? (
             <PublicEmptyState
               icon={History}
-              description="Todavía no hay hitos históricos publicados."
+              locale={club.locale}
+              description={copy.clubPages.historyEmpty}
             />
           ) : (
             <div className="relative space-y-8 md:space-y-10">
               {/* Eje central en desktop, eje izquierdo en móvil */}
               <div
-                className="absolute top-2 bottom-2 left-3 w-0.5 bg-slate-200 md:left-1/2 md:-translate-x-1/2"
+                className="absolute top-2 bottom-2 left-3 w-0.5 bg-[var(--club-border)] md:left-1/2 md:-translate-x-1/2"
                 aria-hidden="true"
               />
 
@@ -98,22 +103,22 @@ export default async function PublicClubHistoriaPage({
                   >
                     {/* Nodo del timeline */}
                     <span
-                      className="absolute top-6 left-1 h-4 w-4 rounded-full border-2 border-white shadow-sm md:left-1/2 md:-translate-x-1/2"
+                      className="absolute top-6 left-1 h-4 w-4 rounded-full border-2 border-[var(--club-surface)] shadow-sm md:left-1/2 md:-translate-x-1/2"
                       style={{ backgroundColor: "var(--club-primary)" }}
                       aria-hidden="true"
                     />
 
                     <article
                       className={cn(
-                        "group club-card-hover rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md",
+                        "group club-card-hover rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md",
                         isRight ? "md:col-start-2" : "md:col-start-1"
                       )}
                     >
                       <span
                         className="font-club-display inline-block rounded-lg px-3 py-0.5 text-lg leading-none font-extrabold tracking-wide uppercase"
                         style={{
-                          backgroundColor: "var(--club-primary-soft)",
-                          color: "var(--club-accent-ink)",
+                          backgroundColor: "var(--club-soft-active)",
+                          color: "var(--club-accent)",
                         }}
                       >
                         {item.date_label}

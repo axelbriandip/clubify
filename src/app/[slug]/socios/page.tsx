@@ -15,6 +15,7 @@ import {
   type MembershipFaq,
   type MembershipInfo,
 } from "@/lib/clubs";
+import { getPublicClubCopy } from "@/lib/i18n";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import {
   getBannerImageStyle,
@@ -23,9 +24,18 @@ import {
 } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = {
-  title: "Socios",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const club = await getPublicClubBySlug(slug);
+  if (!club) return { title: "Members" };
+  return {
+    title: getPublicClubCopy(club.locale).metadata.membershipTitle,
+  };
+}
 
 export default async function PublicSociosPage({
   params,
@@ -35,6 +45,7 @@ export default async function PublicSociosPage({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
+  const copy = getPublicClubCopy(club.locale);
 
   const supabase = await createClient();
   const { data: info } = await supabase
@@ -61,7 +72,8 @@ export default async function PublicSociosPage({
 
   const cta = resolveMembershipCta(
     info?.join_url_or_phone,
-    club.short_name || club.name
+    club.short_name || club.name,
+    club.locale
   );
   const sociosBanner = resolveSectionBanner(club, "socios");
 
@@ -77,11 +89,12 @@ export default async function PublicSociosPage({
     <div>
       <PublicPageHeader
         slug={club.slug}
-        eyebrow="Comunidad"
-        title="Socios"
+        eyebrow={copy.membership.eyebrow}
+        title={copy.membership.pageTitle}
         subtitle={info?.subtitle ?? undefined}
-        breadcrumbCurrent="Socios"
+        breadcrumbCurrent={copy.membership.pageTitle}
         banner={sociosBanner}
+        locale={club.locale}
       />
 
       <section className="py-12 sm:py-14">
@@ -89,8 +102,9 @@ export default async function PublicSociosPage({
           {!hasContent ? (
             <PublicEmptyState
               icon={UserPlus}
-              description="El club todavía no publicó los beneficios y requisitos para asociarse. Podés consultar directamente desde la sección de contacto."
-              actionLabel="Ir a Contacto"
+              locale={club.locale}
+              description={copy.membership.emptyDescription}
+              actionLabel={copy.membership.goToContact}
               actionHref={`/${club.slug}/club/contacto`}
             />
           ) : (
@@ -98,12 +112,12 @@ export default async function PublicSociosPage({
               {/* Presentación */}
               {info?.paragraph && (
                 <div
-                  className="rounded-2xl border border-slate-200/80 border-l-4 bg-white p-6 shadow-xs sm:p-8"
+                  className="rounded-2xl border border-[var(--club-border)] border-l-4 bg-[var(--club-surface)] p-6 shadow-xs sm:p-8"
                   style={{ borderLeftColor: "var(--club-primary)" }}
                 >
                   <SafeParagraphs
                     text={info.paragraph}
-                    paragraphClassName="text-base leading-relaxed text-slate-700"
+                    paragraphClassName="text-base leading-relaxed text-[var(--club-fg-muted)]"
                   />
                 </div>
               )}
@@ -111,25 +125,25 @@ export default async function PublicSociosPage({
               {/* Beneficios */}
               {benefits.length > 0 && (
                 <div className="space-y-5">
-                  <h2 className="font-club-display text-3xl font-extrabold tracking-tight text-slate-900 uppercase">
-                    Beneficios para socios
+                  <h2 className="font-club-display text-3xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
+                    {copy.membership.benefitsTitle}
                   </h2>
                   <div className="grid gap-3.5 sm:grid-cols-2">
                     {benefits.map((benefit, idx) => (
                       <div
                         key={idx}
-                        className="club-card-hover flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+                        className="club-card-hover flex items-start gap-3.5 rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] p-4 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
                       >
                         <span
                           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                           style={{
-                            backgroundColor: "var(--club-primary-soft)",
-                            color: "var(--club-accent-ink)",
+                            backgroundColor: "var(--club-soft-active)",
+                            color: "var(--club-accent)",
                           }}
                         >
                           <CheckCircle2 className="h-4 w-4" />
                         </span>
-                        <span className="pt-0.5 text-sm leading-relaxed font-medium text-slate-800">
+                        <span className="pt-0.5 text-sm leading-relaxed font-medium text-[var(--club-fg)]">
                           {benefit}
                         </span>
                       </div>
@@ -175,11 +189,10 @@ export default async function PublicSociosPage({
                   <div className="relative z-10 flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
                     <div className="space-y-1.5">
                       <h2 className="font-club-display text-2xl font-extrabold tracking-tight uppercase sm:text-3xl">
-                        ¿Querés ser parte de {club.short_name || club.name}?
+                        {copy.membership.joinHeadingPrefix} {club.short_name || club.name}?
                       </h2>
                       <p className="text-sm text-slate-200">
-                        Sumate hoy mismo y disfrutá de todos los beneficios del
-                        club.
+                        {copy.membership.joinSubheading}
                       </p>
                     </div>
 
@@ -198,7 +211,7 @@ export default async function PublicSociosPage({
                       ) : (
                         <ExternalLink className="h-4 w-4" />
                       )}
-                      Quiero asociarme
+                      {copy.membership.joinCta}
                     </a>
                   </div>
                 </div>
@@ -207,8 +220,8 @@ export default async function PublicSociosPage({
               {/* Preguntas Frecuentes */}
               {faqs.length > 0 && (
                 <div className="space-y-5">
-                  <h2 className="font-club-display text-3xl font-extrabold tracking-tight text-slate-900 uppercase">
-                    Preguntas frecuentes
+                  <h2 className="font-club-display text-3xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
+                    {copy.membership.faqsTitle}
                   </h2>
                   <FaqsAccordion faqs={faqs} />
                 </div>

@@ -201,7 +201,7 @@ export async function createNews(
   if (!access.ok) return access;
   const { ctx } = access;
 
-  const parsed = parseNewsForm(formData);
+  const parsed = parseNewsForm(formData, ctx.club.timezone);
   if (!parsed.ok) return parsed;
 
   // Tope sobre TODAS las filas de `public.news` del club (publicadas, programadas y borradores).
@@ -262,7 +262,7 @@ export async function updateNews(
     return { ok: false, error: "Identificador de noticia inválido." };
   }
 
-  const parsed = parseNewsForm(formData);
+  const parsed = parseNewsForm(formData, ctx.club.timezone);
   if (!parsed.ok) return parsed;
 
   const { data: existing } = await ctx.supabase

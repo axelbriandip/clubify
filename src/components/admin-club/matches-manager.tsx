@@ -61,7 +61,9 @@ import type {
   MatchSlot,
   MatchType,
 } from "@/lib/clubs";
-import { formatArgDateTime, toArgDateTimeLocal } from "@/lib/format";
+import { formatClubDateTime, toClubDateTimeLocal } from "@/lib/format";
+import { getAdminClubCopy } from "@/lib/i18n";
+import { getTimeZoneShortLabel } from "@/lib/timezones";
 import { createClient } from "@/lib/supabase/client";
 import { removeManagedAssets } from "@/lib/storage";
 
@@ -252,7 +254,7 @@ function MatchEditorDialog({
   open,
   onOpenChange,
 }: {
-  club: Pick<Club, "id" | "name" | "short_name" | "logo_original_url">;
+  club: Pick<Club, "id" | "name" | "short_name" | "logo_original_url" | "locale" | "timezone">;
   rivals: ClubRival[];
   categories: MatchCategory[];
   slotOrder: 1 | 2 | 3;
@@ -525,12 +527,15 @@ function MatchEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="m-date">Fecha y hora (Argentina)</Label>
+              <Label htmlFor="m-date">
+                {getAdminClubCopy(club.locale).matches.dateTimeLabel} (
+                {getTimeZoneShortLabel(club.timezone, club.locale)})
+              </Label>
               <Input
                 id="m-date"
                 name="match_date"
                 type="datetime-local"
-                defaultValue={toArgDateTimeLocal(match?.match_date)}
+                defaultValue={toClubDateTimeLocal(match?.match_date, club.timezone)}
               />
             </div>
             <div className="space-y-1.5">
@@ -783,7 +788,7 @@ export function MatchesManager({
   rivals,
   categories,
 }: {
-  club: Pick<Club, "id" | "name" | "short_name" | "logo_original_url">;
+  club: Pick<Club, "id" | "name" | "short_name" | "logo_original_url" | "locale" | "timezone">;
   matches: MatchSlot[];
   rivals: ClubRival[];
   categories: MatchCategory[];
@@ -944,7 +949,7 @@ export function MatchesManager({
                       <div className="space-y-0.5 text-xs text-muted-foreground">
                         {m.match_date && (
                           <p className="font-medium text-foreground">
-                            {formatArgDateTime(m.match_date)}
+                            {formatClubDateTime(m.match_date, club.timezone, club.locale)}
                           </p>
                         )}
                         <p className="truncate">

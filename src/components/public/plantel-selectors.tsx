@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { Discipline, SquadCategory } from "@/lib/clubs";
+import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type PlantelSelectorsProps = {
@@ -12,6 +13,7 @@ type PlantelSelectorsProps = {
   categories: SquadCategory[];
   activeDisciplineId: string | null;
   activeCategoryId: string | null;
+  locale?: AppLocale;
 };
 
 export function PlantelSelectors({
@@ -20,8 +22,10 @@ export function PlantelSelectors({
   categories,
   activeDisciplineId,
   activeCategoryId,
+  locale = DEFAULT_LOCALE,
 }: PlantelSelectorsProps) {
   const router = useRouter();
+  const copy = getPublicClubCopy(locale).squads;
 
   const categoriesForActive = activeDisciplineId
     ? categories.filter((c) => c.discipline_id === activeDisciplineId)
@@ -35,15 +39,15 @@ export function PlantelSelectors({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] shadow-sm">
       {/* Móvil: NativeSelect dentro del mismo contenedor estilizado */}
       <div className="grid gap-3 p-4 sm:hidden">
         <div>
           <label
             htmlFor="mobile-discipline-select"
-            className="mb-1.5 block text-[11px] font-bold tracking-wider text-slate-500 uppercase"
+            className="mb-1.5 block text-[11px] font-bold tracking-wider text-[var(--club-fg-muted)] uppercase"
           >
-            Disciplina
+            {copy.disciplineLabel}
           </label>
           <NativeSelect
             id="mobile-discipline-select"
@@ -67,9 +71,9 @@ export function PlantelSelectors({
           <div>
             <label
               htmlFor="mobile-category-select"
-              className="mb-1.5 block text-[11px] font-bold tracking-wider text-slate-500 uppercase"
+              className="mb-1.5 block text-[11px] font-bold tracking-wider text-[var(--club-fg-muted)] uppercase"
             >
-              Categoría
+              {copy.categoryLabel}
             </label>
             <NativeSelect
               id="mobile-category-select"

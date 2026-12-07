@@ -12,7 +12,24 @@ import {
   type SectionBanners,
   type SocialLinks,
 } from "@/lib/clubs";
-import { fromArgDateTimeLocal, todayISO } from "@/lib/format";
+import {
+  CLUB_THEMES,
+  LOGO_ON_DARK_MODES,
+  LOGO_ON_LIGHT_MODES,
+  type ClubThemeMode,
+  type LogoOnDarkMode,
+  type LogoOnLightMode,
+} from "@/lib/club-logo";
+import { APP_TIME_ZONE, fromClubDateTimeLocal, todayISO } from "@/lib/format";
+import {
+  DEFAULT_LOCALE,
+  isAppLocale,
+  type AppLocale,
+} from "@/lib/i18n/types";
+import {
+  DEFAULT_TIME_ZONE,
+  isValidTimeZone,
+} from "@/lib/timezones";
 import { DOMINANT_SIDES } from "@/lib/planteles";
 import { normalizeSectionBanners } from "@/lib/public-helpers";
 import {
@@ -62,6 +79,13 @@ export type ClubInput = {
   next_payment_date: string | null;
   custom_domain: string | null;
   notes: string | null;
+  locale: AppLocale;
+  timezone: string;
+  primary_color?: string;
+  secondary_color?: string | null;
+  default_theme: ClubThemeMode;
+  logo_on_light: LogoOnLightMode;
+  logo_on_dark: LogoOnDarkMode;
 };
 
 export type Parsed<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -128,6 +152,45 @@ export function parseClubForm(
   const droppedDomain = plan_type === "BASICO" && custom_domain !== null;
   if (plan_type === "BASICO") custom_domain = null;
 
+  const rawLocale = str(formData, "locale");
+  if (rawLocale && !isAppLocale(rawLocale)) {
+    return { ok: false, error: "Elegí un idioma válido." };
+  }
+  const locale: AppLocale = rawLocale && isAppLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+
+  const rawTimezone = str(formData, "timezone");
+  if (rawTimezone && !isValidTimeZone(rawTimezone)) {
+    return { ok: false, error: "Elegí una zona horaria válida." };
+  }
+  const timezone = rawTimezone ? rawTimezone : DEFAULT_TIME_ZONE;
+
+  const rawDefaultTheme = str(formData, "default_theme");
+  const default_theme: ClubThemeMode =
+    rawDefaultTheme && (CLUB_THEMES as readonly string[]).includes(rawDefaultTheme)
+      ? (rawDefaultTheme as ClubThemeMode)
+      : "light";
+
+  const rawLogoLight = str(formData, "logo_on_light");
+  const logo_on_light: LogoOnLightMode =
+    rawLogoLight && (LOGO_ON_LIGHT_MODES as readonly string[]).includes(rawLogoLight)
+      ? (rawLogoLight as LogoOnLightMode)
+      : "auto";
+
+  const rawLogoDark = str(formData, "logo_on_dark");
+  const logo_on_dark: LogoOnDarkMode =
+    rawLogoDark && (LOGO_ON_DARK_MODES as readonly string[]).includes(rawLogoDark)
+      ? (rawLogoDark as LogoOnDarkMode)
+      : "auto";
+
+  const rawPrimary = str(formData, "primary_color")?.toLowerCase();
+  if (rawPrimary && !isValidHexColor(rawPrimary)) {
+    return { ok: false, error: "El color principal debe tener formato #RRGGBB." };
+  }
+  const rawSecondary = str(formData, "secondary_color")?.toLowerCase() ?? null;
+  if (rawSecondary && !isValidHexColor(rawSecondary)) {
+    return { ok: false, error: "El color secundario debe tener formato #RRGGBB." };
+  }
+
   return {
     ok: true,
     data: {
@@ -141,6 +204,13 @@ export function parseClubForm(
       next_payment_date: dates.next_payment_date,
       custom_domain,
       notes: str(formData, "notes"),
+      locale,
+      timezone,
+      ...(rawPrimary ? { primary_color: rawPrimary } : {}),
+      ...(formData.has("secondary_color") ? { secondary_color: rawSecondary } : {}),
+      default_theme,
+      logo_on_light,
+      logo_on_dark,
       droppedDomain,
     },
   };
@@ -318,6 +388,11 @@ export type ClubSettingsInput = {
   section_banners: SectionBanners;
   primary_color: string;
   secondary_color: string | null;
+  locale: AppLocale;
+  timezone: string;
+  default_theme: ClubThemeMode;
+  logo_on_light: LogoOnLightMode;
+  logo_on_dark: LogoOnDarkMode;
 };
 
 export function parseClubSettingsForm(
@@ -356,6 +431,36 @@ export function parseClubSettingsForm(
     }
   }
 
+  const rawLocale = str(formData, "locale");
+  if (rawLocale && !isAppLocale(rawLocale)) {
+    return { ok: false, error: "Elegí un idioma válido." };
+  }
+  const locale: AppLocale = rawLocale && isAppLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+
+  const rawTimezone = str(formData, "timezone");
+  if (rawTimezone && !isValidTimeZone(rawTimezone)) {
+    return { ok: false, error: "Elegí una zona horaria válida." };
+  }
+  const timezone = rawTimezone ? rawTimezone : DEFAULT_TIME_ZONE;
+
+  const rawDefaultTheme = str(formData, "default_theme");
+  const default_theme: ClubThemeMode =
+    rawDefaultTheme && (CLUB_THEMES as readonly string[]).includes(rawDefaultTheme)
+      ? (rawDefaultTheme as ClubThemeMode)
+      : "light";
+
+  const rawLogoLight = str(formData, "logo_on_light");
+  const logo_on_light: LogoOnLightMode =
+    rawLogoLight && (LOGO_ON_LIGHT_MODES as readonly string[]).includes(rawLogoLight)
+      ? (rawLogoLight as LogoOnLightMode)
+      : "auto";
+
+  const rawLogoDark = str(formData, "logo_on_dark");
+  const logo_on_dark: LogoOnDarkMode =
+    rawLogoDark && (LOGO_ON_DARK_MODES as readonly string[]).includes(rawLogoDark)
+      ? (rawLogoDark as LogoOnDarkMode)
+      : "auto";
+
   const data: ClubSettingsInput = {
     name,
     short_name: str(formData, "short_name"),
@@ -366,6 +471,11 @@ export function parseClubSettingsForm(
     section_banners,
     primary_color,
     secondary_color: secondaryRaw,
+    locale,
+    timezone,
+    default_theme,
+    logo_on_light,
+    logo_on_dark,
   };
 
   if (options.canEditSlug) {
@@ -531,7 +641,10 @@ export type MatchSlotInput = {
   away_goals: number | null;
 };
 
-export function parseMatchForm(formData: FormData): Parsed<MatchSlotInput> {
+export function parseMatchForm(
+  formData: FormData,
+  timeZone: string = APP_TIME_ZONE
+): Parsed<MatchSlotInput> {
   const match_type = str(formData, "match_type") as MatchType | null;
   if (match_type !== "RESULTADO" && match_type !== "PROXIMO") {
     return { ok: false, error: "Elegí un tipo de partido válido." };
@@ -562,7 +675,7 @@ export function parseMatchForm(formData: FormData): Parsed<MatchSlotInput> {
   const rawDate = str(formData, "match_date");
   let match_date: string | null = null;
   if (rawDate) {
-    match_date = fromArgDateTimeLocal(rawDate);
+    match_date = fromClubDateTimeLocal(rawDate, timeZone);
     if (!match_date) {
       return { ok: false, error: "La fecha y hora del partido no son válidas." };
     }
@@ -1210,7 +1323,10 @@ export type NewsFormInput = {
   published_at: string | null;
 };
 
-export function parseNewsForm(formData: FormData): Parsed<NewsFormInput> {
+export function parseNewsForm(
+  formData: FormData,
+  timeZone: string = APP_TIME_ZONE
+): Parsed<NewsFormInput> {
   const title = str(formData, "title");
   if (!title) {
     return { ok: false, error: "El título de la noticia es obligatorio." };
@@ -1263,7 +1379,7 @@ export function parseNewsForm(formData: FormData): Parsed<NewsFormInput> {
   const rawPublishedAt = str(formData, "published_at");
   let published_at: string | null = null;
   if (rawPublishedAt) {
-    published_at = fromArgDateTimeLocal(rawPublishedAt);
+    published_at = fromClubDateTimeLocal(rawPublishedAt, timeZone);
     if (!published_at) {
       return {
         ok: false,

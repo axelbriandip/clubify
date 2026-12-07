@@ -2,10 +2,12 @@ import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { Barlow_Condensed, Plus_Jakarta_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
+import { ClubThemeProvider } from "@/components/public/club-theme-shell";
 import { PublicFooter } from "@/components/public/public-footer";
 import { PublicNavbar } from "@/components/public/public-navbar";
 import { SponsorsSection } from "@/components/public/sponsors-section";
 import { SuspendedClubView } from "@/components/public/suspended-club-view";
+import { getPublicClubCopy } from "@/lib/i18n";
 import {
   getPublicAdminHref,
   getPublicClubBySlug,
@@ -42,13 +44,14 @@ export async function generateMetadata({
 
   const label = club.short_name || club.name;
   const iconUrl = pickClubIconUrl(club);
+  const metaCopy = getPublicClubCopy(club.locale).metadata;
 
   return {
     title: {
-      default: `${label} — Sitio Oficial`,
+      default: `${label} — ${metaCopy.officialSiteSuffix}`,
       template: `%s | ${label}`,
     },
-    description: `Sitio web oficial de ${club.name}.`,
+    description: `${metaCopy.clubDescriptionPrefix} ${club.name}.`,
     icons: iconUrl
       ? {
           icon: [{ url: iconUrl }],
@@ -56,8 +59,8 @@ export async function generateMetadata({
         }
       : undefined,
     openGraph: {
-      title: `${label} — Sitio Oficial`,
-      description: `Sitio web oficial de ${club.name}.`,
+      title: `${label} — ${metaCopy.officialSiteSuffix}`,
+      description: `${metaCopy.clubDescriptionPrefix} ${club.name}.`,
       images: iconUrl ? [{ url: iconUrl }] : undefined,
     },
   };
@@ -97,15 +100,21 @@ export default async function PublicClubLayout({
     "--club-secondary-fg": theme.secondaryFg,
     "--club-primary-soft": theme.primarySoft,
     "--club-primary-border": theme.primaryBorder,
+    "--club-primary-soft-dark": theme.primarySoftDark,
+    "--club-primary-border-dark": theme.primaryBorderDark,
     "--club-accent-ink": theme.accentInk,
+    "--club-accent-on-light": theme.accentOnLight,
+    "--club-accent-on-dark": theme.accentOnDark,
     "--club-surface-dark": theme.surfaceDark,
     "--club-duotone-tint": theme.duotoneTint,
   } as CSSProperties;
 
   return (
-    <div
-      style={themeVars}
-      className={`club-public-root ${fontVars} flex min-h-screen flex-col overflow-x-clip bg-[#f8fafc] text-slate-900`}
+    <ClubThemeProvider
+      slug={club.slug}
+      defaultTheme={club.default_theme ?? "light"}
+      themeVars={themeVars}
+      className={fontVars}
     >
       <PublicNavbar
         club={club}
@@ -114,8 +123,12 @@ export default async function PublicClubLayout({
         categories={navData.categories}
       />
       <main className="flex-1">{children}</main>
-      <SponsorsSection categories={categories} sponsors={sponsors} />
+      <SponsorsSection
+        categories={categories}
+        sponsors={sponsors}
+        locale={club.locale}
+      />
       <PublicFooter club={club} contact={contact} adminHref={adminHref} />
-    </div>
+    </ClubThemeProvider>
   );
 }

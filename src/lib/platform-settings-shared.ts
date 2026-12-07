@@ -1,3 +1,5 @@
+import type { AppCurrency, AppLocale } from "@/lib/i18n/types";
+
 export type PlatformSettings = {
   id: number;
   sales_whatsapp: string | null;
@@ -6,6 +8,8 @@ export type PlatformSettings = {
   show_prices: boolean;
   basic_price_ars: number | null;
   pro_price_ars: number | null;
+  basic_price_usd: number | null;
+  pro_price_usd: number | null;
   billing_period_label: string;
   trial_days: number | null;
   pricing_note: string | null;
@@ -31,6 +35,8 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   show_prices: true,
   basic_price_ars: null,
   pro_price_ars: null,
+  basic_price_usd: null,
+  pro_price_usd: null,
   billing_period_label: "por mes",
   trial_days: 14,
   pricing_note: "Sin costos de instalación · Pago por transferencia",
@@ -82,4 +88,22 @@ const arsIntegerFormatter = new Intl.NumberFormat("es-AR", {
 
 export function formatPlatformPriceARS(value: number): string {
   return arsIntegerFormatter.format(value);
+}
+
+export function formatPlatformPrice(
+  value: number,
+  currency: AppCurrency,
+  locale: AppLocale = "es-AR"
+): string {
+  if (currency === "ARS") {
+    return arsIntegerFormatter.format(value);
+  }
+  const intlLocale = locale === "en" ? "en-US" : locale;
+  const formatted = new Intl.NumberFormat(intlLocale, {
+    style: "currency",
+    currency: "USD",
+    currencyDisplay: "narrowSymbol",
+    maximumFractionDigits: 0,
+  }).format(value);
+  return `US${formatted}`;
 }

@@ -15,6 +15,7 @@ import {
   type SquadCategory,
   type SquadMember,
 } from "@/lib/clubs";
+import { getPublicClubCopy } from "@/lib/i18n";
 import { normalizePlantelParams } from "@/lib/planteles";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import {
@@ -23,9 +24,18 @@ import {
 } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = {
-  title: "Planteles",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const club = await getPublicClubBySlug(slug);
+  if (!club) return { title: "Squads" };
+  return {
+    title: getPublicClubCopy(club.locale).metadata.squadsTitle,
+  };
+}
 
 export default async function PublicPlantelesPage({
   params,
@@ -38,6 +48,7 @@ export default async function PublicPlantelesPage({
   const query = await searchParams;
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
+  const copy = getPublicClubCopy(club.locale);
 
   const supabase = await createClient();
   const [{ data: disciplines }, { data: categories }, { data: roles }] =
@@ -103,11 +114,12 @@ export default async function PublicPlantelesPage({
     <div>
       <PublicPageHeader
         slug={club.slug}
-        eyebrow="Deportes"
-        title="Planteles"
-        subtitle="Consultá los jugadores y el cuerpo técnico de cada disciplina y categoría."
-        breadcrumbCurrent="Planteles"
+        eyebrow={copy.squads.eyebrow}
+        title={copy.squads.pageTitle}
+        subtitle={copy.squads.pageSubtitle}
+        breadcrumbCurrent={copy.squads.pageTitle}
         banner={resolveSectionBanner(club, "planteles")}
+        locale={club.locale}
       />
 
       <section className="py-10 sm:py-12">
@@ -115,7 +127,8 @@ export default async function PublicPlantelesPage({
           {disciplineList.length === 0 ? (
             <PublicEmptyState
               icon={Users}
-              description="Todavía no hay disciplinas cargadas para este club."
+              locale={club.locale}
+              description={copy.squads.emptyDisciplines}
             />
           ) : (
             <>
@@ -125,19 +138,20 @@ export default async function PublicPlantelesPage({
                 categories={categoryList}
                 activeDisciplineId={activeDisciplineId}
                 activeCategoryId={activeCategoryId}
+                locale={club.locale}
               />
 
               {activeDiscipline && (
-                <div className="flex flex-wrap items-baseline gap-2.5 border-b border-slate-200/80 pb-3.5">
-                  <h2 className="font-club-display text-3xl font-extrabold tracking-tight text-slate-900 uppercase">
+                <div className="flex flex-wrap items-baseline gap-2.5 border-b border-[var(--club-border)] pb-3.5">
+                  <h2 className="font-club-display text-3xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
                     {activeDiscipline.name}
                   </h2>
                   {activeCategory && (
                     <span
                       className="rounded-lg px-2.5 py-0.5 text-sm font-bold"
                       style={{
-                        backgroundColor: "var(--club-primary-soft)",
-                        color: "var(--club-accent-ink)",
+                        backgroundColor: "var(--club-soft-active)",
+                        color: "var(--club-accent)",
                       }}
                     >
                       {activeCategory.name}
@@ -149,12 +163,14 @@ export default async function PublicPlantelesPage({
               {!activeCategoryId ? (
                 <PublicEmptyState
                   icon={Users}
-                  description="Esta disciplina todavía no tiene categorías cargadas."
+                  locale={club.locale}
+                  description={copy.squads.emptyCategories}
                 />
               ) : playerGroups.length === 0 && staff.length === 0 ? (
                 <PublicEmptyState
                   icon={Users}
-                  description="Todavía no hay integrantes cargados en esta categoría."
+                  locale={club.locale}
+                  description={copy.squads.emptyMembers}
                 />
               ) : (
                 <div className="space-y-12">
@@ -169,10 +185,12 @@ export default async function PublicPlantelesPage({
                               style={{ backgroundColor: "var(--club-primary)" }}
                               aria-hidden="true"
                             />
-                            <h3 className="font-club-display text-2xl font-extrabold tracking-tight text-slate-900 uppercase">
-                              {group.label}
+                            <h3 className="font-club-display text-2xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
+                              {group.key === "unassigned"
+                                ? copy.squads.unassignedRole
+                                : group.label}
                             </h3>
-                            <span className="rounded-full bg-slate-200/80 px-2.5 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
+                            <span className="rounded-full bg-[var(--club-surface-alt)] px-2.5 py-0.5 text-xs font-bold text-[var(--club-fg-muted)] tabular-nums">
                               {group.members.length}
                             </span>
                           </div>
@@ -186,6 +204,8 @@ export default async function PublicPlantelesPage({
                                 disciplineId={activeDisciplineId}
                                 categoryId={activeCategoryId}
                                 isPro={isPro}
+                                locale={club.locale}
+                                timezone={club.timezone}
                               />
                             ))}
                           </div>
@@ -196,17 +216,17 @@ export default async function PublicPlantelesPage({
 
                   {/* Cuerpo Técnico */}
                   {staff.length > 0 && (
-                    <div className="space-y-4 border-t border-slate-200/80 pt-10">
+                    <div className="space-y-4 border-t border-[var(--club-border)] pt-10">
                       <div className="flex items-center gap-2.5">
                         <span
                           className="inline-block h-4 w-1 rounded-full"
                           style={{ backgroundColor: "var(--club-primary)" }}
                           aria-hidden="true"
                         />
-                        <h3 className="font-club-display text-2xl font-extrabold tracking-tight text-slate-900 uppercase">
-                          Cuerpo Técnico
+                        <h3 className="font-club-display text-2xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
+                          {copy.squads.staffSection}
                         </h3>
-                        <span className="rounded-full bg-slate-200/80 px-2.5 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
+                        <span className="rounded-full bg-[var(--club-surface-alt)] px-2.5 py-0.5 text-xs font-bold text-[var(--club-fg-muted)] tabular-nums">
                           {staff.length}
                         </span>
                       </div>
@@ -220,6 +240,8 @@ export default async function PublicPlantelesPage({
                             disciplineId={activeDisciplineId}
                             categoryId={activeCategoryId}
                             isPro={isPro}
+                            locale={club.locale}
+                            timezone={club.timezone}
                           />
                         ))}
                       </div>

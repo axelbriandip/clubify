@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Barlow_Condensed, Plus_Jakarta_Sans } from "next/font/google";
 import { ClubifyLanding } from "@/components/landing/clubify-landing";
+import { getLandingPreferences } from "@/lib/i18n/server-prefs";
 import {
   getDemoClubPreview,
   getLandingPanelHref,
@@ -40,12 +41,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function HomePage() {
-  const [settings, panelHref] = await Promise.all([
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string; currency?: string }>;
+}) {
+  const [params, settings, panelHref] = await Promise.all([
+    searchParams,
     getPlatformSettings(),
     getLandingPanelHref(),
   ]);
 
+  const { locale, currency } = await getLandingPreferences(params);
   const demoClub = await getDemoClubPreview(settings.demo_club_slug);
 
   return (
@@ -53,6 +60,8 @@ export default async function HomePage() {
       settings={settings}
       demoClub={demoClub}
       panelHref={panelHref}
+      locale={locale}
+      currency={currency}
       fontClassName={`${barlowCondensed.variable} ${plusJakartaSans.variable}`}
     />
   );

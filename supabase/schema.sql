@@ -62,6 +62,15 @@ create table if not exists public.clubs (
   custom_domain      text unique,
   section_banner_url text,
   section_banners    jsonb not null default '{}'::jsonb,
+  locale             text not null default 'es-AR'
+                       check (locale in ('es-AR', 'es-ES', 'en')),
+  timezone           text not null default 'America/Argentina/Buenos_Aires',
+  default_theme      text not null default 'light'
+                       check (default_theme in ('light', 'dark')),
+  logo_on_light      text not null default 'auto'
+                       check (logo_on_light in ('auto', 'original', 'black', 'white')),
+  logo_on_dark       text not null default 'auto'
+                       check (logo_on_dark in ('auto', 'original', 'white', 'black')),
   created_at         timestamptz not null default now()
 );
 
@@ -609,6 +618,8 @@ create table if not exists public.platform_settings (
   show_prices          boolean not null default true,
   basic_price_ars      int check (basic_price_ars is null or basic_price_ars >= 0),
   pro_price_ars        int check (pro_price_ars is null or pro_price_ars >= 0),
+  basic_price_usd      int check (basic_price_usd is null or basic_price_usd >= 0),
+  pro_price_usd        int check (pro_price_usd is null or pro_price_usd >= 0),
   billing_period_label text not null default 'por mes',
   trial_days           int check (trial_days is null or (trial_days >= 0 and trial_days <= 90)),
   pricing_note         text,

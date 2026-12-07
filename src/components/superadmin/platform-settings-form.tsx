@@ -159,7 +159,7 @@ export function PlatformSettingsForm({
             Planes y precios (Landing /)
           </CardTitle>
           <CardDescription>
-            Valores mensuales en pesos argentinos mostrados en la tabla de planes.
+            Valores mensuales en pesos argentinos (ARS) y dólares (USD) mostrados en la tabla de planes.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -206,6 +206,40 @@ export function PlatformSettingsForm({
                     : ""
                 }
                 placeholder="Ej: 60000"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ps-basic-usd">Precio Plan Club (USD)</Label>
+              <Input
+                id="ps-basic-usd"
+                name="basic_price_usd"
+                type="number"
+                min={0}
+                step={1}
+                defaultValue={
+                  settings.basic_price_usd !== null
+                    ? String(settings.basic_price_usd)
+                    : ""
+                }
+                placeholder="Ej: 25"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ps-pro-usd">Precio Plan Pro (USD)</Label>
+              <Input
+                id="ps-pro-usd"
+                name="pro_price_usd"
+                type="number"
+                min={0}
+                step={1}
+                defaultValue={
+                  settings.pro_price_usd !== null
+                    ? String(settings.pro_price_usd)
+                    : ""
+                }
+                placeholder="Ej: 49"
               />
             </div>
 

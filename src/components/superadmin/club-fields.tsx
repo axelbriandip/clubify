@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
+import { ClubColorPicker } from "@/components/shared/club-color-picker";
 import {
   CLUB_STATUSES,
   PLAN_LABELS,
@@ -21,6 +22,12 @@ import {
   formatDate,
   todayISO,
 } from "@/lib/format";
+import {
+  APP_LOCALES,
+  DEFAULT_LOCALE,
+  LOCALE_META,
+} from "@/lib/i18n/types";
+import { CLUB_TIMEZONES, DEFAULT_TIME_ZONE } from "@/lib/timezones";
 import { slugify } from "@/lib/validation";
 
 export function Field({
@@ -86,6 +93,12 @@ export function ClubFields({
   const [next, setNext] = useState(initialNext);
   const [endTouched, setEndTouched] = useState(false);
   const [nextTouched, setNextTouched] = useState(false);
+  const [primaryColor, setPrimaryColor] = useState(
+    club?.primary_color ?? "#0B1B33"
+  );
+  const [secondaryColor, setSecondaryColor] = useState(
+    club?.secondary_color ?? ""
+  );
 
   /** Recalcula fin y próximo pago en el alta, respetando lo editado a mano. */
   function recalc(
@@ -291,6 +304,106 @@ export function ClubFields({
           />
         </Field>
       )}
+      <Field
+        label="Idioma y formato regional"
+        htmlFor="locale"
+        hint="Idioma del sitio público y del panel del club."
+      >
+        <NativeSelect
+          id="locale"
+          name="locale"
+          defaultValue={club?.locale ?? DEFAULT_LOCALE}
+        >
+          {APP_LOCALES.map((loc) => (
+            <option key={loc} value={loc}>
+              {LOCALE_META[loc].label}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
+      <Field
+        label="Zona horaria del club"
+        htmlFor="timezone"
+        hint="Se usa para horarios de partidos y noticias programadas."
+      >
+        <NativeSelect
+          id="timezone"
+          name="timezone"
+          defaultValue={club?.timezone ?? DEFAULT_TIME_ZONE}
+        >
+          {CLUB_TIMEZONES.map((tz) => (
+            <option key={tz.value} value={tz.value}>
+              {tz.label}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
+      <Field
+        label="Tema predeterminado del sitio"
+        htmlFor="default_theme"
+        hint="Tema inicial que verán los visitantes en el sitio público."
+      >
+        <NativeSelect
+          id="default_theme"
+          name="default_theme"
+          defaultValue={club?.default_theme ?? "light"}
+        >
+          <option value="light">Claro (por defecto)</option>
+          <option value="dark">Oscuro</option>
+        </NativeSelect>
+      </Field>
+      <Field
+        label="Escudo sobre fondos claros"
+        htmlFor="logo_on_light"
+      >
+        <NativeSelect
+          id="logo_on_light"
+          name="logo_on_light"
+          defaultValue={club?.logo_on_light ?? "auto"}
+        >
+          <option value="auto">Automático (Original → Negro)</option>
+          <option value="original">Escudo original</option>
+          <option value="black">Escudo negro</option>
+          <option value="white">Escudo blanco</option>
+        </NativeSelect>
+      </Field>
+      <Field
+        label="Escudo sobre fondos oscuros"
+        htmlFor="logo_on_dark"
+        className="sm:col-span-2"
+      >
+        <NativeSelect
+          id="logo_on_dark"
+          name="logo_on_dark"
+          defaultValue={club?.logo_on_dark ?? "auto"}
+        >
+          <option value="auto">Automático (Blanco → Original)</option>
+          <option value="white">Escudo blanco</option>
+          <option value="original">Escudo original</option>
+          <option value="black">Escudo negro</option>
+        </NativeSelect>
+      </Field>
+      <div className="sm:col-span-2">
+        <ClubColorPicker
+          id="sa-primary-color"
+          name="primary_color"
+          label="Color principal *"
+          value={primaryColor}
+          onChange={setPrimaryColor}
+        />
+      </div>
+      <div className="sm:col-span-2">
+        <ClubColorPicker
+          id="sa-secondary-color"
+          name="secondary_color"
+          label="Color secundario (opcional)"
+          value={secondaryColor}
+          onChange={setSecondaryColor}
+          optional
+          noneLabel="Sin color secundario"
+          clearLabel="Quitar secundario"
+        />
+      </div>
       <Field
         label="Observaciones internas"
         htmlFor="notes"

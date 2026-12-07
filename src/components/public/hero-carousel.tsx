@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import type { HeroSlide } from "@/lib/clubs";
+import { getPublicClubCopy } from "@/lib/i18n";
 import {
   getClubInitials,
   pickClubCrest,
@@ -25,6 +26,7 @@ export function HeroCarousel({
   slides,
   hasMatchesOverlap = false,
 }: HeroCarouselProps) {
+  const copy = getPublicClubCopy(club.locale);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -64,7 +66,7 @@ export function HeroCarousel({
           {crestUrl ? (
             <img
               src={crestUrl}
-              alt={`Escudo de ${club.name}`}
+              alt={`${copy.nav.crestAltPrefix} ${club.name}`}
               className="mb-6 h-24 w-24 object-contain drop-shadow-lg sm:h-28 sm:w-28"
             />
           ) : (
@@ -82,7 +84,7 @@ export function HeroCarousel({
             {club.name}
           </h1>
           <p className="mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
-            Sitio web oficial
+            {copy.hero.officialSiteFallback}
           </p>
         </div>
       </section>
@@ -206,7 +208,7 @@ export function HeroCarousel({
               <div
                 className="flex items-center gap-1.5"
                 role="tablist"
-                aria-label="Seleccionar slide"
+                aria-label={copy.hero.slideControlsAria}
               >
                 {slides.map((slide, idx) => {
                   const isCurrent = idx === activeIndex;
@@ -216,7 +218,7 @@ export function HeroCarousel({
                       type="button"
                       role="tab"
                       aria-selected={isCurrent}
-                      aria-label={`Ir al slide ${idx + 1}`}
+                      aria-label={`${copy.hero.slideIndexPrefix} ${idx + 1}`}
                       onClick={() => setIndex(idx)}
                       className={cn(
                         "h-1.5 rounded-full transition-all",
@@ -234,7 +236,7 @@ export function HeroCarousel({
               <button
                 type="button"
                 onClick={goPrev}
-                aria-label="Slide anterior"
+                aria-label={copy.hero.prevSlideAria}
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur-xs transition-colors hover:bg-black/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -242,7 +244,7 @@ export function HeroCarousel({
               <button
                 type="button"
                 onClick={goNext}
-                aria-label="Slide siguiente"
+                aria-label={copy.hero.nextSlideAria}
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur-xs transition-colors hover:bg-black/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <ChevronRight className="h-4 w-4" />

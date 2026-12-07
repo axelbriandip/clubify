@@ -142,6 +142,11 @@ export async function updateClubSettings(
     section_banners: payload.section_banners,
     primary_color: payload.primary_color,
     secondary_color: payload.secondary_color,
+    locale: payload.locale,
+    timezone: payload.timezone,
+    default_theme: payload.default_theme,
+    logo_on_light: payload.logo_on_light,
+    logo_on_dark: payload.logo_on_dark,
   };
   // Crítico por `trg_protect_club_columns`: solo SUPERADMIN envía `slug`.
   if (ctx.isSuperAdmin && payload.slug !== undefined) {
@@ -721,7 +726,7 @@ export async function upsertMatchSlot(
     return { ok: false, error: "El bloque de partido debe ser 1, 2 o 3." };
   }
 
-  const parsed = parseMatchForm(formData);
+  const parsed = parseMatchForm(formData, ctx.club.timezone);
   if (!parsed.ok) return parsed;
   const input = parsed.data;
 

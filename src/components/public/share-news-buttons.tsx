@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Loader2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 import {
   buildNewsInstagramCaption,
   buildNewsWhatsAppMessage,
@@ -16,6 +17,7 @@ type ShareNewsButtonsProps = {
   excerpt: string | null;
   categoryName: string | null;
   shareUrl: string;
+  locale?: AppLocale;
 };
 
 async function copyTextWithFallback(text: string): Promise<boolean> {
@@ -52,7 +54,9 @@ export function ShareNewsButtons({
   excerpt,
   categoryName,
   shareUrl,
+  locale = DEFAULT_LOCALE,
 }: ShareNewsButtonsProps) {
+  const copy = getPublicClubCopy(locale).news.share;
   const [copied, setCopied] = useState(false);
   const [igLoading, setIgLoading] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -180,12 +184,10 @@ export function ShareNewsButtons({
       const copiedCaption = await copyTextWithFallback(caption);
       showFeedback(
         "success",
-        copiedCaption
-          ? "¡Placa descargada y texto copiado para Instagram!"
-          : "¡Placa descargada para Instagram!"
+        copiedCaption ? copy.igSuccessWithCaption : copy.igSuccessNoCaption
       );
     } catch {
-      showFeedback("error", "No pudimos generar la placa. Probá de nuevo.");
+      showFeedback("error", copy.igError);
     } finally {
       setIgLoading(false);
     }
@@ -212,7 +214,7 @@ export function ShareNewsButtons({
           type="button"
           size="sm"
           onClick={handleWhatsApp}
-          aria-label="Compartir noticia por WhatsApp"
+          aria-label={copy.waAria}
           className="gap-1.5 rounded-lg font-semibold transition-transform duration-200 hover:-translate-y-0.5"
           style={{
             backgroundColor: "var(--club-primary)",
@@ -228,7 +230,7 @@ export function ShareNewsButtons({
           variant="outline"
           size="sm"
           onClick={handleFacebook}
-          aria-label="Compartir noticia en Facebook"
+          aria-label={copy.fbAria}
           className="gap-1.5 rounded-lg transition-transform duration-200 hover:-translate-y-0.5"
         >
           <svg
@@ -252,7 +254,7 @@ export function ShareNewsButtons({
           size="sm"
           disabled={igLoading}
           onClick={handleInstagram}
-          aria-label="Generar placa para Instagram"
+          aria-label={copy.igAria}
           className="gap-1.5 rounded-lg transition-transform duration-200 hover:-translate-y-0.5"
         >
           {igLoading ? (
@@ -273,7 +275,7 @@ export function ShareNewsButtons({
               <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
             </svg>
           )}
-          {igLoading ? "Generando placa..." : "Instagram"}
+          {igLoading ? copy.igGenerating : copy.igLabel}
         </Button>
 
         <Button
@@ -281,18 +283,18 @@ export function ShareNewsButtons({
           variant="outline"
           size="sm"
           onClick={handleCopy}
-          aria-label="Copiar enlace de la noticia"
+          aria-label={copy.copyAria}
           className="gap-1.5 rounded-lg transition-transform duration-200 hover:-translate-y-0.5"
         >
           {copied ? (
             <>
               <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-              ¡Enlace copiado!
+              {copy.copiedLink}
             </>
           ) : (
             <>
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              Copiar enlace
+              {copy.copyLink}
             </>
           )}
         </Button>

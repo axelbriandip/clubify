@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { SectionBannerSlot } from "@/lib/clubs";
+import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 import { getBannerImageStyle } from "@/lib/public-helpers";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +19,7 @@ type PublicPageHeaderProps = {
   breadcrumbCurrent: string;
   banner?: SectionBannerSlot | null;
   tabs?: PageHeaderTab[];
+  locale?: AppLocale;
 };
 
 export function PublicPageHeader({
@@ -28,7 +30,9 @@ export function PublicPageHeader({
   breadcrumbCurrent,
   banner,
   tabs,
+  locale = DEFAULT_LOCALE,
 }: PublicPageHeaderProps) {
+  const copy = getPublicClubCopy(locale);
   return (
     <section
       className="club-stadium-pattern relative overflow-hidden border-b-4 text-slate-50"
@@ -80,11 +84,11 @@ export function PublicPageHeader({
       <div className="relative z-10 mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
         {/* Breadcrumb */}
         <nav
-          aria-label="Ruta de navegación"
+          aria-label={copy.common.breadcrumbAria}
           className="mb-3 flex items-center gap-1.5 text-xs font-medium text-slate-300"
         >
           <Link href={`/${slug}`} className="transition-colors hover:text-white">
-            Inicio
+            {copy.nav.home}
           </Link>
           <ChevronRight
             className="h-3.5 w-3.5 text-slate-400"
@@ -115,7 +119,7 @@ export function PublicPageHeader({
         )}
 
         {tabs && tabs.length > 0 && (
-          <nav aria-label="Subsecciones" className="mt-6 flex flex-wrap gap-2">
+          <nav aria-label={copy.common.subSectionsAria} className="mt-6 flex flex-wrap gap-2">
             {tabs.map((tab) => (
               <Link
                 key={tab.href}

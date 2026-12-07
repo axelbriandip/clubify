@@ -35,6 +35,7 @@ import { AdminThemeToggle } from "@/components/admin/admin-theme-toggle";
 import { PlanBadge, StatusBadge } from "@/components/superadmin/status-badges";
 import { logout } from "@/app/login/actions";
 import type { Club } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
@@ -115,6 +116,7 @@ export function ClubShell({
     | "logo_original_url"
     | "logo_black_url"
     | "primary_color"
+    | "locale"
   >;
   userEmail: string | null;
   isSuperAdmin: boolean;
@@ -123,6 +125,7 @@ export function ClubShell({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const copy = getAdminClubCopy(club.locale);
 
   const base = `/admin/club/${club.id}`;
   const lockNavigation = !isSuperAdmin && isSuspended;
@@ -130,7 +133,7 @@ export function ClubShell({
   const generalItems: NavItem[] = [
     {
       id: "resumen",
-      label: "Resumen",
+      label: copy.nav.overview,
       href: base,
       icon: LayoutDashboard,
       exact: true,
@@ -138,24 +141,24 @@ export function ClubShell({
   ];
 
   const siteItems: NavItem[] = [
-    { id: "inicio", label: "Inicio", href: `${base}/inicio`, icon: Home },
-    { id: "club", label: "Club", href: `${base}/club`, icon: Building },
+    { id: "inicio", label: copy.nav.homeEditor, href: `${base}/inicio`, icon: Home },
+    { id: "club", label: copy.nav.club, href: `${base}/club`, icon: Building },
     {
       id: "planteles",
-      label: "Planteles",
+      label: copy.nav.squads,
       href: `${base}/planteles`,
       icon: UsersRound,
     },
     {
       id: "noticias",
-      label: "Noticias",
+      label: copy.nav.news,
       href: `${base}/noticias`,
       icon: Newspaper,
     },
-    { id: "socios", label: "Socios", href: `${base}/socios`, icon: Users },
+    { id: "socios", label: copy.nav.members, href: `${base}/socios`, icon: Users },
     {
       id: "sponsors",
-      label: "Sponsors",
+      label: copy.nav.sponsors,
       href: `${base}/sponsors`,
       icon: Megaphone,
     },
@@ -164,14 +167,14 @@ export function ClubShell({
   const adminItems: NavItem[] = [
     {
       id: "ajustes",
-      label: "Ajustes del Club",
+      label: copy.nav.settings,
       href: `${base}/ajustes`,
       icon: Settings,
     },
-    { id: "plan", label: "Mi Plan", href: `${base}/plan`, icon: CreditCard },
+    { id: "plan", label: copy.nav.plan, href: `${base}/plan`, icon: CreditCard },
     {
       id: "usuario",
-      label: "Mi Usuario",
+      label: copy.nav.profile,
       href: `${base}/usuario`,
       icon: UserCog,
     },

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, RotateCcw } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,12 +14,27 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { ImageUpload } from "@/components/admin-club/image-upload";
 import { SectionBannersEditor } from "@/components/admin-club/section-banners-editor";
+import { ClubColorPicker } from "@/components/shared/club-color-picker";
 import { updateClubSettings } from "@/app/admin/club/[clubId]/actions";
 import { getAdminClubTheme } from "@/lib/admin-theme";
+import {
+  resolveClubLogo,
+  type ClubThemeMode,
+  type LogoOnDarkMode,
+  type LogoOnLightMode,
+} from "@/lib/club-logo";
 import type { Club } from "@/lib/clubs";
+import {
+  APP_LOCALES,
+  DEFAULT_LOCALE,
+  LOCALE_META,
+  getAdminClubCopy,
+} from "@/lib/i18n";
 import { getContrastForeground, isDarkHexColor } from "@/lib/public-helpers";
+import { CLUB_TIMEZONES, DEFAULT_TIME_ZONE } from "@/lib/timezones";
 import { isValidHexColor } from "@/lib/validation";
 
 const DEFAULT_PRIMARY = "#0f172a";
@@ -47,6 +62,16 @@ export function ClubSettingsForm({
   const [logoBlack, setLogoBlack] = useState<string | null>(
     club.logo_black_url
   );
+  const [logoOnLight, setLogoOnLight] = useState<LogoOnLightMode>(
+    club.logo_on_light ?? "auto"
+  );
+  const [logoOnDark, setLogoOnDark] = useState<LogoOnDarkMode>(
+    club.logo_on_dark ?? "auto"
+  );
+  const [defaultTheme, setDefaultTheme] = useState<ClubThemeMode>(
+    club.default_theme ?? "light"
+  );
+  const copy = getAdminClubCopy(club.locale);
 
   const [primaryColor, setPrimaryColor] = useState(
     club.primary_color || DEFAULT_PRIMARY
@@ -139,6 +164,69 @@ export function ClubSettingsForm({
         </CardContent>
       </Card>
 
+      {/* Idioma y zona horaria */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{copy.settings.regionalTitle}</CardTitle>
+          <CardDescription>{copy.settings.regionalDescription}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="cs-locale">{copy.settings.localeLabel}</Label>
+            <NativeSelect
+              id="cs-locale"
+              name="locale"
+              defaultValue={club.locale ?? DEFAULT_LOCALE}
+            >
+              {APP_LOCALES.map((loc) => (
+                <option key={loc} value={loc}>
+                  {LOCALE_META[loc].label}
+                </option>
+              ))}
+            </NativeSelect>
+            <p className="text-xs text-muted-foreground">
+              {copy.settings.localeHint}
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="cs-timezone">{copy.settings.timezoneLabel}</Label>
+            <NativeSelect
+              id="cs-timezone"
+              name="timezone"
+              defaultValue={club.timezone ?? DEFAULT_TIME_ZONE}
+            >
+              {CLUB_TIMEZONES.map((tz) => (
+                <option key={tz.value} value={tz.value}>
+                  {tz.label}
+                </option>
+              ))}
+            </NativeSelect>
+            <p className="text-xs text-muted-foreground">
+              {copy.settings.timezoneHint}
+            </p>
+          </div>
+
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="cs-default-theme">
+              {copy.themeAndLogos.defaultThemeLabel}
+            </Label>
+            <NativeSelect
+              id="cs-default-theme"
+              name="default_theme"
+              value={defaultTheme}
+              onChange={(e) => setDefaultTheme(e.target.value as ClubThemeMode)}
+            >
+              <option value="light">{copy.themeAndLogos.themeLight}</option>
+              <option value="dark">{copy.themeAndLogos.themeDark}</option>
+            </NativeSelect>
+            <p className="text-xs text-muted-foreground">
+              {copy.themeAndLogos.defaultThemeHint}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Escudos */}
       <Card>
         <CardHeader>
@@ -185,6 +273,138 @@ export function ClubSettingsForm({
         </CardContent>
       </Card>
 
+      {/* Visibilidad del escudo según el fondo */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{copy.themeAndLogos.logoVisibilityTitle}</CardTitle>
+          <CardDescription>
+            {copy.themeAndLogos.logoVisibilityDescription}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="cs-logo-on-light">
+                {copy.themeAndLogos.logoOnLightLabel}
+              </Label>
+              <NativeSelect
+                id="cs-logo-on-light"
+                name="logo_on_light"
+                value={logoOnLight}
+                onChange={(e) =>
+                  setLogoOnLight(e.target.value as LogoOnLightMode)
+                }
+              >
+                <option value="auto">
+                  {copy.themeAndLogos.logoOptionAutoLight}
+                </option>
+                <option value="original">
+                  {copy.themeAndLogos.logoOptionOriginal}
+                </option>
+                <option value="black">
+                  {copy.themeAndLogos.logoOptionBlack}
+                </option>
+                <option value="white">
+                  {copy.themeAndLogos.logoOptionWhite}
+                </option>
+              </NativeSelect>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="cs-logo-on-dark">
+                {copy.themeAndLogos.logoOnDarkLabel}
+              </Label>
+              <NativeSelect
+                id="cs-logo-on-dark"
+                name="logo_on_dark"
+                value={logoOnDark}
+                onChange={(e) =>
+                  setLogoOnDark(e.target.value as LogoOnDarkMode)
+                }
+              >
+                <option value="auto">
+                  {copy.themeAndLogos.logoOptionAutoDark}
+                </option>
+                <option value="white">
+                  {copy.themeAndLogos.logoOptionWhite}
+                </option>
+                <option value="original">
+                  {copy.themeAndLogos.logoOptionOriginal}
+                </option>
+                <option value="black">
+                  {copy.themeAndLogos.logoOptionBlack}
+                </option>
+              </NativeSelect>
+            </div>
+          </div>
+
+          {(() => {
+            const previewInput = {
+              logo_original_url: logoOriginal,
+              logo_white_url: logoWhite,
+              logo_black_url: logoBlack,
+              logo_on_light: logoOnLight,
+              logo_on_dark: logoOnDark,
+            };
+            const lightResolved = resolveClubLogo(previewInput, "light");
+            const darkResolved = resolveClubLogo(previewInput, "dark");
+
+            return (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-slate-900">
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-semibold">
+                      {copy.themeAndLogos.previewLightTitle}
+                    </p>
+                    <p className="text-[11px] text-slate-500">#F8FAFC</p>
+                  </div>
+                  <div className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5">
+                    {lightResolved ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={lightResolved}
+                        alt={copy.themeAndLogos.previewLightTitle}
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-[10px] font-medium text-slate-400">
+                        {copy.themeAndLogos.noLogoUploaded}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/15 p-4 text-white"
+                  style={{ backgroundColor: "#0B1B33" }}
+                >
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-semibold">
+                      {copy.themeAndLogos.previewDarkTitle}
+                    </p>
+                    <p className="text-[11px] text-slate-300">#0B1B33</p>
+                  </div>
+                  <div className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 p-1.5">
+                    {darkResolved ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={darkResolved}
+                        alt={copy.themeAndLogos.previewDarkTitle}
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-[10px] font-medium text-slate-400">
+                        {copy.themeAndLogos.noLogoUploaded}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+        </CardContent>
+      </Card>
+
       {/* Portadas individuales de secciones internas (Pan & Zoom) */}
       <SectionBannersEditor
         clubId={club.id}
@@ -196,75 +416,35 @@ export function ClubSettingsForm({
       {/* Colores corporativos + preview */}
       <Card>
         <CardHeader>
-          <CardTitle>Colores corporativos</CardTitle>
+          <CardTitle>{copy.themeAndLogos.colorsTitle}</CardTitle>
           <CardDescription>
-            Se aplican automáticamente como tema del sitio público del club.
+            {copy.themeAndLogos.colorsDescription}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="cs-primary">Color principal *</Label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  aria-label="Selector de color principal"
-                  value={validPrimary}
-                  onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="h-9 w-12 cursor-pointer rounded-md border border-input bg-transparent p-0.5"
-                />
-                <Input
-                  id="cs-primary"
-                  name="primary_color"
-                  value={primaryColor}
-                  onChange={(e) => setPrimaryColor(e.target.value)}
-                  placeholder="#0f172a"
-                  pattern="^#[0-9a-fA-F]{6}$"
-                  required
-                  className="font-mono"
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Formato hexadecimal de 6 dígitos (ej: #0f172a).
-              </p>
-            </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <ClubColorPicker
+              id="cs-primary"
+              name="primary_color"
+              label={copy.themeAndLogos.primaryColorLabel}
+              value={primaryColor}
+              onChange={setPrimaryColor}
+              locale={club.locale}
+              legacyNoteLabel={copy.themeAndLogos.legacyColorNote}
+            />
 
-            <div className="space-y-1.5">
-              <Label htmlFor="cs-secondary">Color secundario (opcional)</Label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  aria-label="Selector de color secundario"
-                  value={validSecondary ?? "#38bdf8"}
-                  onChange={(e) => setSecondaryColor(e.target.value)}
-                  className="h-9 w-12 cursor-pointer rounded-md border border-input bg-transparent p-0.5"
-                />
-                <Input
-                  id="cs-secondary"
-                  name="secondary_color"
-                  value={secondaryColor}
-                  onChange={(e) => setSecondaryColor(e.target.value)}
-                  placeholder="Sin color secundario"
-                  pattern="^#[0-9a-fA-F]{6}$"
-                  className="font-mono"
-                />
-                {secondaryColor && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    title="Quitar color secundario"
-                    aria-label="Quitar color secundario"
-                    onClick={() => setSecondaryColor("")}
-                  >
-                    <RotateCcw className="size-4" />
-                  </Button>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Dejalo vacío si el club usa un único color.
-              </p>
-            </div>
+            <ClubColorPicker
+              id="cs-secondary"
+              name="secondary_color"
+              label={copy.themeAndLogos.secondaryColorLabel}
+              value={secondaryColor}
+              onChange={setSecondaryColor}
+              locale={club.locale}
+              optional
+              noneLabel={copy.themeAndLogos.noSecondaryColor}
+              clearLabel={copy.themeAndLogos.clearSecondaryColor}
+              legacyNoteLabel={copy.themeAndLogos.legacyColorNote}
+            />
           </div>
 
           {/* Vista previa en vivo de identidad */}
@@ -274,9 +454,16 @@ export function ClubSettingsForm({
             const secondaryFg = validSecondary
               ? getContrastForeground(validSecondary)
               : primaryFg;
-            const adaptiveLogo = primaryIsDark
-              ? logoWhite || logoOriginal || logoBlack
-              : logoBlack || logoOriginal || logoWhite;
+            const adaptiveLogo = resolveClubLogo(
+              {
+                logo_original_url: logoOriginal,
+                logo_white_url: logoWhite,
+                logo_black_url: logoBlack,
+                logo_on_light: logoOnLight,
+                logo_on_dark: logoOnDark,
+              },
+              primaryIsDark ? "dark" : "light"
+            );
             const adminTheme = getAdminClubTheme(validPrimary, validSecondary);
 
             return (

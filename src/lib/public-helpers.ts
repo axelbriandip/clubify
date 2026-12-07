@@ -9,12 +9,26 @@ import {
   type SectionBanners,
   type SquadMember,
 } from "@/lib/clubs";
+import {
+  resolveClubLogo,
+  type ClubThemeMode,
+  type LogoOnDarkMode,
+  type LogoOnLightMode,
+} from "@/lib/club-logo";
+export {
+  getClubTheme,
+  getContrastForeground,
+  isDarkHexColor,
+  type ClubTheme,
+} from "@/lib/club-theme";
 import { APP_TIME_ZONE, formatDate } from "@/lib/format";
+import { DEFAULT_LOCALE, LOCALE_META, type AppLocale } from "@/lib/i18n/types";
+import { normalizeTimeZone } from "@/lib/timezones";
 
 import { normalizeKnownPublicRoute } from "@/lib/public-routes";
 
 export const PUBLIC_CLUB_COLUMNS =
-  "id, name, short_name, slug, plan_type, status, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, featured_category_id, section_banner_url, section_banners";
+  "id, name, short_name, slug, plan_type, status, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, featured_category_id, section_banner_url, section_banners, locale, timezone, default_theme, logo_on_light, logo_on_dark";
 
 export type PublicClub = {
   id: string;
@@ -31,162 +45,25 @@ export type PublicClub = {
   featured_category_id: string | null;
   section_banner_url: string | null;
   section_banners: SectionBanners | null;
+  locale?: AppLocale;
+  timezone?: string;
+  default_theme?: ClubThemeMode;
+  logo_on_light?: LogoOnLightMode;
+  logo_on_dark?: LogoOnDarkMode;
 };
-
-export type ClubTheme = {
-  primary: string;
-  secondary: string;
-  primaryFg: string;
-  secondaryFg: string;
-  primaryIsDark: boolean;
-  secondaryIsDark: boolean;
-  primarySoft: string;
-  primaryBorder: string;
-  accentInk: string;
-  surfaceDark: string;
-  duotoneTint: string;
-};
-
-function parseHexRgb(hex: string): [number, number, number] | null {
-  const m = hex.trim().match(/^#([0-9a-fA-F]{6})$/);
-  if (!m) return null;
-  const int = parseInt(m[1], 16);
-  return [(int >> 16) & 255, (int >> 8) & 255, int & 255];
-}
-
-function rgbToHex(rgb: [number, number, number]): string {
-  const toHex = (n: number) =>
-    Math.max(0, Math.min(255, Math.round(n)))
-      .toString(16)
-      .padStart(2, "0");
-  return `#${toHex(rgb[0])}${toHex(rgb[1])}${toHex(rgb[2])}`;
-}
-
-function mixRgb(
-  a: [number, number, number],
-  b: [number, number, number],
-  weightB: number
-): [number, number, number] {
-  const wA = 1 - weightB;
-  return [
-    a[0] * wA + b[0] * weightB,
-    a[1] * wA + b[1] * weightB,
-    a[2] * wA + b[2] * weightB,
-  ];
-}
-
-function relativeLuminance(rgb: [number, number, number]): number {
-  const [r, g, b] = rgb.map((c) => {
-    const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrastRatio(
-  a: [number, number, number],
-  b: [number, number, number]
-): number {
-  const l1 = relativeLuminance(a);
-  const l2 = relativeLuminance(b);
-  const lighter = Math.max(l1, l2);
-  const darker = Math.min(l1, l2);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-const CANVAS_LIGHT_RGB: [number, number, number] = [248, 250, 252]; // #f8fafc
-const STADIUM_BASE_RGB: [number, number, number] = [9, 14, 26]; // #090e1a
-
-function computeAccentInk(rgb: [number, number, number]): string {
-  if (contrastRatio(rgb, CANVAS_LIGHT_RGB) >= 4.5) {
-    return rgbToHex(rgb);
-  }
-  // Oscurece gradualmente preservando el matiz hasta alcanzar >= 4.8:1 sobre #f8fafc
-  for (let step = 1; step <= 16; step++) {
-    const mixed = mixRgb(rgb, STADIUM_BASE_RGB, step / 16);
-    if (contrastRatio(mixed, CANVAS_LIGHT_RGB) >= 4.8) {
-      return rgbToHex(mixed);
-    }
-  }
-  return "#0f172a";
-}
-
-export function isDarkHexColor(hex: string): boolean {
-  const rgb = parseHexRgb(hex);
-  if (!rgb) return true;
-  // Umbral WCAG entre blanco (#ffffff) y texto oscuro (#0f172a)
-  return relativeLuminance(rgb) < 0.36;
-}
-
-export function getContrastForeground(hex: string): string {
-  return isDarkHexColor(hex) ? "#ffffff" : "#0f172a";
-}
-
-export function getClubTheme(
-  primaryColor: string,
-  secondaryColor: string | null
-): ClubTheme {
-  const primary = parseHexRgb(primaryColor) ? primaryColor : "#0f172a";
-  const primaryRgb = parseHexRgb(primary) ?? [15, 23, 42];
-  const primaryIsDark = isDarkHexColor(primary);
-  const fallbackSecondary = primaryIsDark ? "#334155" : "#0f172a";
-  const secondary =
-    secondaryColor && parseHexRgb(secondaryColor)
-      ? secondaryColor
-      : fallbackSecondary;
-
-  const isVeryLightPrimary = relativeLuminance(primaryRgb) > 0.82;
-  const primarySoft = isVeryLightPrimary
-    ? "rgba(15, 23, 42, 0.06)"
-    : `rgba(${primaryRgb[0]}, ${primaryRgb[1]}, ${primaryRgb[2]}, 0.10)`;
-  const primaryBorder = isVeryLightPrimary
-    ? "rgba(15, 23, 42, 0.16)"
-    : `rgba(${primaryRgb[0]}, ${primaryRgb[1]}, ${primaryRgb[2]}, 0.24)`;
-
-  // Mayor presencia del color del club en la superficie oscura, garantizando contraste >= 7:1 con blanco
-  const mixWeight = isVeryLightPrimary ? 0.12 : 0.28;
-  const surfaceDark = rgbToHex(mixRgb(STADIUM_BASE_RGB, primaryRgb, mixWeight));
-  const accentInk = computeAccentInk(primaryRgb);
-  // Tinte protegido para duotono con mix-blend-multiply: si el color es muy claro, usa versión oscurecida
-  const duotoneTint =
-    relativeLuminance(primaryRgb) > 0.55 ? accentInk : primary;
-
-  return {
-    primary,
-    secondary,
-    primaryFg: getContrastForeground(primary),
-    secondaryFg: getContrastForeground(secondary),
-    primaryIsDark,
-    secondaryIsDark: isDarkHexColor(secondary),
-    primarySoft,
-    primaryBorder,
-    accentInk,
-    surfaceDark,
-    duotoneTint,
-  };
-}
 
 export function pickClubCrest(
   club: Pick<
     PublicClub,
-    "logo_original_url" | "logo_white_url" | "logo_black_url"
+    | "logo_original_url"
+    | "logo_white_url"
+    | "logo_black_url"
+    | "logo_on_light"
+    | "logo_on_dark"
   >,
   surface: "dark" | "light"
 ): string | null {
-  if (surface === "dark") {
-    return (
-      club.logo_white_url ??
-      club.logo_original_url ??
-      club.logo_black_url ??
-      null
-    );
-  }
-  return (
-    club.logo_original_url ??
-    club.logo_black_url ??
-    club.logo_white_url ??
-    null
-  );
+  return resolveClubLogo(club, surface);
 }
 
 export function getClubInitials(
@@ -427,7 +304,8 @@ export function buildWhatsAppUrl(
 
 export function resolveMembershipCta(
   joinUrlOrPhone: string | null | undefined,
-  clubName: string
+  clubName: string,
+  locale: AppLocale = DEFAULT_LOCALE
 ): { kind: "external" | "whatsapp"; href: string } | null {
   if (!joinUrlOrPhone) return null;
   const trimmed = joinUrlOrPhone.trim();
@@ -438,10 +316,14 @@ export function resolveMembershipCta(
     return { kind: "external", href: external };
   }
 
-  const wa = buildWhatsAppUrl(
-    trimmed,
-    `Hola, quiero asociarme a ${clubName}`
-  );
+  const defaultMessage =
+    locale === "en"
+      ? `Hi, I would like to become a member of ${clubName}`
+      : locale === "es-ES"
+        ? `Hola, me gustaría hacerme socio de ${clubName}`
+        : `Hola, quiero asociarme a ${clubName}`;
+
+  const wa = buildWhatsAppUrl(trimmed, defaultMessage);
   if (wa) {
     return { kind: "whatsapp", href: wa };
   }
@@ -456,22 +338,29 @@ export function splitParagraphs(text: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
-const longDateFormatter = new Intl.DateTimeFormat("es-AR", {
-  timeZone: APP_TIME_ZONE,
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-
-/** Formatea una fecha ISO (`timestamptz` o `YYYY-MM-DD`) en español argentino. */
-export function formatArgLongDate(iso: string | null | undefined): string {
+/** Formatea una fecha ISO (`timestamptz` o `YYYY-MM-DD`) en el idioma y zona horaria del club. */
+export function formatLongDate(
+  iso: string | null | undefined,
+  locale: AppLocale = DEFAULT_LOCALE,
+  timeZone: string = APP_TIME_ZONE
+): string {
   if (!iso) return "";
   if (/^\d{4}-\d{2}-\d{2}$/.test(iso.trim())) {
-    return formatDate(iso);
+    return formatDate(iso, locale);
   }
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return longDateFormatter.format(d);
+  return new Intl.DateTimeFormat(LOCALE_META[locale].intlLocale, {
+    timeZone: normalizeTimeZone(timeZone),
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(d);
+}
+
+/** Formatea una fecha ISO (`timestamptz` o `YYYY-MM-DD`) en español argentino. */
+export function formatArgLongDate(iso: string | null | undefined): string {
+  return formatLongDate(iso, "es-AR", APP_TIME_ZONE);
 }
 
 export type SquadPlayerGroup = {

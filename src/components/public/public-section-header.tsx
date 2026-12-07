@@ -29,19 +29,19 @@ export function PublicSectionHeader({
           />
           <p
             className="text-xs font-bold tracking-[0.16em] uppercase"
-            style={{ color: "var(--club-accent-ink)" }}
+            style={{ color: "var(--club-accent)" }}
           >
             {eyebrow}
           </p>
         </div>
         <h2
           id={headingId}
-          className="font-club-display text-3xl font-extrabold tracking-tight text-slate-900 uppercase sm:text-4xl"
+          className="font-club-display text-3xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase sm:text-4xl"
         >
           {title}
         </h2>
         {subtitle && (
-          <p className="max-w-2xl text-sm text-slate-600">{subtitle}</p>
+          <p className="max-w-2xl text-sm text-[var(--club-fg-muted)]">{subtitle}</p>
         )}
       </div>
 
@@ -49,7 +49,7 @@ export function PublicSectionHeader({
         <Link
           href={actionHref}
           className="group inline-flex items-center gap-1.5 text-sm font-semibold transition-colors hover:underline"
-          style={{ color: "var(--club-accent-ink)" }}
+          style={{ color: "var(--club-accent)" }}
         >
           <span>{actionLabel}</span>
           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />

@@ -10,6 +10,7 @@ import {
   type ClubAboutBlock,
   type ClubAuthority,
 } from "@/lib/clubs";
+import { getPublicClubCopy } from "@/lib/i18n";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import { resolveSectionBanner } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
@@ -22,10 +23,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
-  if (!club) return { title: "Quiénes Somos" };
+  if (!club) return { title: "About" };
+  const copy = getPublicClubCopy(club.locale).clubPages;
   return {
-    title: "Quiénes Somos",
-    description: `Información institucional y autoridades de ${club.name}.`,
+    title: copy.aboutTitle,
+    description: `${copy.aboutDescriptionPrefix} ${club.name}.`,
   };
 }
 
@@ -41,6 +43,7 @@ export default async function PublicClubQuienesSomosPage({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
+  const copy = getPublicClubCopy(club.locale);
 
   const supabase = await createClient();
   const [{ data: aboutBlocks }, { data: authorities }] = await Promise.all([
@@ -68,23 +71,24 @@ export default async function PublicClubQuienesSomosPage({
     <div>
       <PublicPageHeader
         slug={club.slug}
-        eyebrow="Club · Institucional"
-        title="Quiénes Somos"
-        breadcrumbCurrent="Quiénes Somos"
+        eyebrow={copy.clubPages.eyebrow}
+        title={copy.clubPages.aboutTitle}
+        breadcrumbCurrent={copy.clubPages.aboutTitle}
         banner={resolveSectionBanner(club, "quienes_somos")}
+        locale={club.locale}
         tabs={[
           {
-            label: "Quiénes Somos",
+            label: copy.nav.about,
             href: `/${club.slug}/club/quienes-somos`,
             active: true,
           },
           {
-            label: "Historia",
+            label: copy.nav.history,
             href: `/${club.slug}/club/historia`,
             active: false,
           },
           {
-            label: "Contacto",
+            label: copy.nav.contact,
             href: `/${club.slug}/club/contacto`,
             active: false,
           },
@@ -96,7 +100,8 @@ export default async function PublicClubQuienesSomosPage({
           {isEmpty ? (
             <PublicEmptyState
               icon={Building2}
-              description="Todavía no hay información institucional ni autoridades cargadas para mostrar."
+              locale={club.locale}
+              description={copy.clubPages.aboutEmpty}
             />
           ) : (
             <>
@@ -106,7 +111,7 @@ export default async function PublicClubQuienesSomosPage({
                     <div
                       key={block.id}
                       className={cn(
-                        "rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-7",
+                        "rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] p-6 shadow-xs sm:p-7",
                         idx === 0 &&
                           blocksList.length > 1 &&
                           "border-l-4 md:col-span-2"
@@ -118,14 +123,14 @@ export default async function PublicClubQuienesSomosPage({
                       }
                     >
                       {block.subtitle && (
-                        <h2 className="font-club-display mb-3 text-2xl font-extrabold tracking-tight text-slate-900 uppercase">
+                        <h2 className="font-club-display mb-3 text-2xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
                           {block.subtitle}
                         </h2>
                       )}
                       <SafeParagraphs
                         text={block.paragraph}
                         paragraphClassName={cn(
-                          "leading-relaxed text-slate-600",
+                          "leading-relaxed text-[var(--club-fg-muted)]",
                           idx === 0 ? "text-base sm:text-lg" : "text-sm sm:text-base"
                         )}
                       />
@@ -140,14 +145,14 @@ export default async function PublicClubQuienesSomosPage({
                     <span
                       className="flex h-9 w-9 items-center justify-center rounded-xl"
                       style={{
-                        backgroundColor: "var(--club-primary-soft)",
-                        color: "var(--club-accent-ink)",
+                        backgroundColor: "var(--club-soft-active)",
+                        color: "var(--club-accent)",
                       }}
                     >
                       <Users className="h-5 w-5" />
                     </span>
-                    <h2 className="font-club-display text-3xl font-extrabold tracking-tight text-slate-900 uppercase">
-                      Autoridades
+                    <h2 className="font-club-display text-3xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
+                      {copy.clubPages.authoritiesTitle}
                     </h2>
                   </div>
 
@@ -155,10 +160,10 @@ export default async function PublicClubQuienesSomosPage({
                     {authoritiesList.map((auth) => (
                       <div
                         key={auth.id}
-                        className="group club-card-hover flex flex-col items-center overflow-hidden rounded-2xl border border-slate-200/80 border-t-4 bg-white p-6 text-center shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+                        className="group club-card-hover flex flex-col items-center overflow-hidden rounded-2xl border border-[var(--club-border)] border-t-4 bg-[var(--club-surface)] p-6 text-center shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
                         style={{ borderTopColor: "var(--club-primary)" }}
                       >
-                        <div className="mb-4 h-24 w-24 overflow-hidden rounded-full bg-slate-100 ring-2 ring-slate-200">
+                        <div className="mb-4 h-24 w-24 overflow-hidden rounded-full bg-[var(--club-surface-alt)] ring-2 ring-[var(--club-border)]">
                           {auth.photo_url ? (
                             <img
                               src={auth.photo_url}
@@ -166,7 +171,7 @@ export default async function PublicClubQuienesSomosPage({
                               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center text-lg font-bold text-slate-500">
+                            <div className="flex h-full w-full items-center justify-center text-lg font-bold text-[var(--club-fg-muted)]">
                               {getInitials(auth.first_name, auth.last_name)}
                             </div>
                           )}
@@ -174,12 +179,12 @@ export default async function PublicClubQuienesSomosPage({
                         {auth.role && (
                           <p
                             className="mb-1 text-[11px] font-bold tracking-[0.14em] uppercase"
-                            style={{ color: "var(--club-accent-ink)" }}
+                            style={{ color: "var(--club-accent)" }}
                           >
                             {auth.role}
                           </p>
                         )}
-                        <p className="font-club-display text-xl font-extrabold tracking-tight text-slate-900 uppercase">
+                        <p className="font-club-display text-xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
                           {auth.first_name} {auth.last_name}
                         </p>
                       </div>

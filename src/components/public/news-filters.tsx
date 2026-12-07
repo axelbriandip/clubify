@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { NewsCategory } from "@/lib/clubs";
+import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 
 type NewsFiltersProps = {
   slug: string;
@@ -15,6 +16,7 @@ type NewsFiltersProps = {
   q: string;
   activeCategorySlug: string;
   activeTag: string;
+  locale?: AppLocale;
 };
 
 export function NewsFilters({
@@ -23,7 +25,9 @@ export function NewsFilters({
   q,
   activeCategorySlug,
   activeTag,
+  locale = DEFAULT_LOCALE,
 }: NewsFiltersProps) {
+  const copy = getPublicClubCopy(locale).news;
   const router = useRouter();
   const [searchValue, setSearchValue] = useState(q);
 
@@ -52,17 +56,17 @@ export function NewsFilters({
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-5">
+    <div className="space-y-3 rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] p-4 shadow-xs sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <form onSubmit={handleSubmit} className="flex flex-1 gap-2">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--club-fg-subtle)]" />
             <Input
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
-              placeholder="Buscar por título, resumen o etiqueta..."
+              placeholder={copy.searchPlaceholder}
               className="pl-9"
-              aria-label="Buscar noticias"
+              aria-label={copy.searchAria}
             />
           </div>
           <Button
@@ -72,14 +76,14 @@ export function NewsFilters({
               color: "var(--club-primary-fg)",
             }}
           >
-            Buscar
+            {copy.searchButton}
           </Button>
         </form>
 
         {categories.length > 0 && (
           <div className="sm:w-60">
             <NativeSelect
-              aria-label="Filtrar por categoría"
+              aria-label={copy.filterCategoryAria}
               value={activeCategorySlug}
               onChange={(e) =>
                 pushFilters({
@@ -89,7 +93,7 @@ export function NewsFilters({
                 })
               }
             >
-              <option value="">Todas las categorías</option>
+              <option value="">{copy.allCategories}</option>
               {categories.map((cat) => (
                 <option key={cat.id} value={cat.slug}>
                   {cat.name}
@@ -101,28 +105,28 @@ export function NewsFilters({
       </div>
 
       {hasFilters && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--club-border-subtle)] pt-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             {q && (
               <span
                 className="rounded-md px-2.5 py-1 font-medium"
                 style={{
-                  backgroundColor: "var(--club-primary-soft)",
-                  color: "var(--club-accent-ink)",
+                  backgroundColor: "var(--club-soft-active)",
+                  color: "var(--club-accent)",
                 }}
               >
-                Búsqueda: <strong>{q}</strong>
+                {copy.searchTagPrefix} <strong>{q}</strong>
               </span>
             )}
             {activeCategorySlug && (
               <span
                 className="rounded-md px-2.5 py-1 font-medium"
                 style={{
-                  backgroundColor: "var(--club-primary-soft)",
-                  color: "var(--club-accent-ink)",
+                  backgroundColor: "var(--club-soft-active)",
+                  color: "var(--club-accent)",
                 }}
               >
-                Categoría:{" "}
+                {copy.categoryTagPrefix}{" "}
                 <strong>
                   {categories.find((c) => c.slug === activeCategorySlug)?.name ??
                     activeCategorySlug}
@@ -133,11 +137,11 @@ export function NewsFilters({
               <span
                 className="rounded-md px-2.5 py-1 font-medium"
                 style={{
-                  backgroundColor: "var(--club-primary-soft)",
-                  color: "var(--club-accent-ink)",
+                  backgroundColor: "var(--club-soft-active)",
+                  color: "var(--club-accent)",
                 }}
               >
-                Etiqueta: <strong>#{activeTag}</strong>
+                {copy.tagPrefix} <strong>#{activeTag}</strong>
               </span>
             )}
           </div>
@@ -145,10 +149,10 @@ export function NewsFilters({
           <Link
             href={`/${slug}/noticias`}
             onClick={() => setSearchValue("")}
-            className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-slate-950"
+            className="inline-flex items-center gap-1 font-semibold text-[var(--club-fg-muted)] hover:text-[var(--club-fg)]"
           >
             <X className="h-3.5 w-3.5" />
-            Limpiar filtros
+            {copy.clearFilters}
           </Link>
         </div>
       )}

@@ -26,6 +26,7 @@ import {
   type NewsCategory,
   type SquadMember,
 } from "@/lib/clubs";
+import { getPublicClubCopy } from "@/lib/i18n";
 import { sortSquadMembers } from "@/lib/planteles";
 import {
   fetchPublishedNewsForClub,
@@ -51,6 +52,7 @@ export default async function PublicClubHomePage({
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
 
+  const copy = getPublicClubCopy(club.locale);
   const theme = getClubTheme(club.primary_color, club.secondary_color);
   const supabase = await createClient();
 
@@ -172,7 +174,8 @@ export default async function PublicClubHomePage({
     : [];
   const membershipCta = resolveMembershipCta(
     membershipInfo?.join_url_or_phone,
-    club.short_name || club.name
+    club.short_name || club.name,
+    club.locale
   );
   const hasMembershipCampaign = Boolean(
     membershipInfo?.subtitle ||
@@ -193,20 +196,25 @@ export default async function PublicClubHomePage({
       {/* 2. Match Center (hasta 3 partidos) */}
       {matchList.length > 0 && (
         <section
-          className="border-b border-slate-200/70 bg-[#f8fafc] py-14"
+          className="border-b border-[var(--club-border)] bg-[var(--club-canvas)] py-14"
           aria-labelledby="matches-heading"
         >
           <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
             <PublicSectionHeader
-              eyebrow="Agenda y resultados"
-              title="Partidos"
-              subtitle="Últimos resultados y próximos compromisos del club."
+              eyebrow={copy.home.matchesEyebrow}
+              title={copy.home.matchesTitle}
+              subtitle={copy.home.matchesSubtitle}
               headingId="matches-heading"
             />
 
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {matchList.map((match) => (
-                <MatchCard key={match.id} match={match} />
+                <MatchCard
+                  key={match.id}
+                  match={match}
+                  locale={club.locale}
+                  timezone={club.timezone}
+                />
               ))}
             </div>
           </div>
@@ -218,11 +226,11 @@ export default async function PublicClubHomePage({
         <section className="py-14" aria-labelledby="featured-news-heading">
           <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
             <PublicSectionHeader
-              eyebrow="Para leer primero"
-              title="Noticias Destacadas"
+              eyebrow={copy.home.featuredNewsEyebrow}
+              title={copy.home.featuredNewsTitle}
               headingId="featured-news-heading"
               actionLabel={
-                latestNews.length === 0 ? "Ver todas las noticias" : undefined
+                latestNews.length === 0 ? copy.home.viewAllNews : undefined
               }
               actionHref={
                 latestNews.length === 0 ? `/${club.slug}/noticias` : undefined
@@ -240,6 +248,8 @@ export default async function PublicClubHomePage({
                       : null
                   }
                   featuredLayout
+                  locale={club.locale}
+                  timezone={club.timezone}
                 />
                 <div className="grid gap-6 md:grid-cols-2">
                   {featuredNews.slice(1).map((item) => (
@@ -252,6 +262,8 @@ export default async function PublicClubHomePage({
                           ? (categoryMap.get(item.category_id) ?? null)
                           : null
                       }
+                      locale={club.locale}
+                      timezone={club.timezone}
                     />
                   ))}
                 </div>
@@ -274,6 +286,8 @@ export default async function PublicClubHomePage({
                         : null
                     }
                     featuredLayout={featuredNews.length === 1}
+                    locale={club.locale}
+                    timezone={club.timezone}
                   />
                 ))}
               </div>
@@ -287,17 +301,17 @@ export default async function PublicClubHomePage({
         <section
           className={
             featuredNews.length > 0
-              ? "border-t border-slate-200/70 bg-white py-14"
+              ? "border-t border-[var(--club-border)] bg-[var(--club-surface)] py-14"
               : "py-14"
           }
           aria-labelledby="latest-news-heading"
         >
           <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
             <PublicSectionHeader
-              eyebrow="Actualidad"
-              title="Últimas Noticias"
+              eyebrow={copy.home.newsEyebrow}
+              title={copy.home.newsTitle}
               headingId="latest-news-heading"
-              actionLabel="Ver todas las noticias"
+              actionLabel={copy.home.viewAllNews}
               actionHref={`/${club.slug}/noticias`}
             />
 
@@ -312,6 +326,8 @@ export default async function PublicClubHomePage({
                       ? (categoryMap.get(item.category_id) ?? null)
                       : null
                   }
+                  locale={club.locale}
+                  timezone={club.timezone}
                 />
               ))}
             </div>
@@ -329,11 +345,13 @@ export default async function PublicClubHomePage({
           categoryName={featuredCat.name}
           players={featuredPlayers}
           isPro={club.plan_type === "PRO"}
+          locale={club.locale}
+          timezone={club.timezone}
         />
       )}
 
       {/* 6. Banner de Campaña de Socios */}
-      <section className="border-t border-slate-200/70 bg-white py-14">
+      <section className="border-t border-[var(--club-border)] bg-[var(--club-surface)] py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           {hasMembershipCampaign ? (
             <div
@@ -388,11 +406,11 @@ export default async function PublicClubHomePage({
                     }}
                   >
                     <UserPlus className="h-3.5 w-3.5" />
-                    Campaña de Socios
+                    {copy.home.membershipBadge}
                   </div>
                   <h2 className="font-club-display text-3xl leading-tight font-extrabold tracking-tight text-white uppercase sm:text-4xl lg:text-5xl">
                     {membershipInfo?.subtitle ||
-                      `Asociate a ${club.short_name || club.name}`}
+                      `${copy.home.membershipTitlePrefix} ${club.short_name || club.name}`}
                   </h2>
                   {membershipInfo?.paragraph && (
                     <SafeParagraphs
@@ -417,7 +435,7 @@ export default async function PublicClubHomePage({
                         ) : (
                           <ExternalLink className="h-4 w-4" />
                         )}
-                        <span>Quiero asociarme</span>
+                        <span>{copy.home.membershipCtaButton}</span>
                         <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                       </a>
                     )}
@@ -425,7 +443,7 @@ export default async function PublicClubHomePage({
                       href={`/${club.slug}/socios`}
                       className="group inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 py-3 text-sm font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
                     >
-                      <span>Ver beneficios y preguntas frecuentes</span>
+                      <span>{copy.home.membershipMoreButton}</span>
                       <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                     </Link>
                   </div>
@@ -434,7 +452,7 @@ export default async function PublicClubHomePage({
                 {benefits.length > 0 && (
                   <div className="rounded-2xl border border-white/15 bg-white/[0.08] p-6 backdrop-blur-md">
                     <p className="mb-3.5 text-[11px] font-bold tracking-[0.18em] text-slate-200 uppercase">
-                      Beneficios destacados
+                      {copy.home.featuredBenefitsLabel}
                     </p>
                     <ul className="space-y-2.5 text-sm">
                       {benefits.map((benefit, idx) => (
@@ -482,11 +500,10 @@ export default async function PublicClubHomePage({
                     <Building2 className="h-5 w-5" />
                   </span>
                   <h3 className="font-club-display pt-2 text-2xl font-extrabold tracking-tight uppercase">
-                    Conocé el club
+                    {copy.home.discoverClubTitle}
                   </h3>
                   <p className="max-w-sm text-sm text-slate-300">
-                    Descubrí nuestra historia, autoridades e información
-                    institucional.
+                    {copy.home.discoverClubDescription}
                   </p>
                 </div>
                 <ArrowRight className="h-5 w-5 shrink-0 text-slate-300 transition-transform group-hover:translate-x-1" />
@@ -494,26 +511,26 @@ export default async function PublicClubHomePage({
 
               <Link
                 href={`/${club.slug}/socios`}
-                className="group flex items-start justify-between gap-4 rounded-2xl border border-slate-200/80 bg-[#f8fafc] p-7 text-slate-900 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md sm:p-8"
+                className="group flex items-start justify-between gap-4 rounded-2xl border border-[var(--club-border)] bg-[var(--club-canvas)] p-7 text-[var(--club-fg)] shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md sm:p-8"
               >
                 <div className="space-y-2">
                   <span
                     className="inline-flex h-10 w-10 items-center justify-center rounded-xl"
                     style={{
-                      backgroundColor: "var(--club-primary-soft)",
-                      color: "var(--club-accent-ink)",
+                      backgroundColor: "var(--club-soft-active)",
+                      color: "var(--club-accent)",
                     }}
                   >
                     <UserPlus className="h-5 w-5" />
                   </span>
                   <h3 className="font-club-display pt-2 text-2xl font-extrabold tracking-tight uppercase">
-                    Socios
+                    {copy.nav.membership}
                   </h3>
-                  <p className="max-w-sm text-sm text-slate-600">
-                    Enterate cómo ser parte de {club.short_name || club.name}.
+                  <p className="max-w-sm text-sm text-[var(--club-fg-muted)]">
+                    {copy.home.membersFallbackDescription}
                   </p>
                 </div>
-                <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="h-5 w-5 shrink-0 text-[var(--club-fg-subtle)] transition-transform group-hover:translate-x-1" />
               </Link>
             </div>
           )}

@@ -11,6 +11,7 @@ import { ContactMessageForm } from "@/components/public/contact-message-form";
 import { PublicEmptyState } from "@/components/public/public-empty-state";
 import { PublicPageHeader } from "@/components/public/public-page-header";
 import { SOCIAL_LINK_KEYS, type SocialLinkKey } from "@/lib/clubs";
+import { getPublicClubCopy } from "@/lib/i18n";
 import {
   getPublicClubBySlug,
   getPublicClubContact,
@@ -29,10 +30,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
-  if (!club) return { title: "Contacto" };
+  if (!club) return { title: "Contact" };
+  const copy = getPublicClubCopy(club.locale).clubPages;
   return {
-    title: "Contacto",
-    description: `Canales de atención, ubicación y redes sociales de ${club.name}.`,
+    title: copy.contactTitle,
+    description: `${copy.contactDescriptionPrefix} ${club.name}.`,
   };
 }
 
@@ -53,6 +55,7 @@ export default async function PublicClubContactoPage({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
+  const copy = getPublicClubCopy(club.locale);
 
   const contact = await getPublicClubContact(club.id);
 
@@ -78,23 +81,24 @@ export default async function PublicClubContactoPage({
     <div>
       <PublicPageHeader
         slug={club.slug}
-        eyebrow="Club · Institucional"
-        title="Contacto"
-        breadcrumbCurrent="Contacto"
+        eyebrow={copy.clubPages.eyebrow}
+        title={copy.clubPages.contactTitle}
+        breadcrumbCurrent={copy.clubPages.contactTitle}
         banner={resolveSectionBanner(club, "contacto")}
+        locale={club.locale}
         tabs={[
           {
-            label: "Quiénes Somos",
+            label: copy.nav.about,
             href: `/${club.slug}/club/quienes-somos`,
             active: false,
           },
           {
-            label: "Historia",
+            label: copy.nav.history,
             href: `/${club.slug}/club/historia`,
             active: false,
           },
           {
-            label: "Contacto",
+            label: copy.nav.contact,
             href: `/${club.slug}/club/contacto`,
             active: true,
           },
@@ -106,31 +110,32 @@ export default async function PublicClubContactoPage({
           {!hasContactDetails ? (
             <PublicEmptyState
               icon={Phone}
-              description="Todavía no hay canales de contacto publicados para este club."
+              locale={club.locale}
+              description={copy.clubPages.contactEmpty}
             />
           ) : (
             <div className="grid items-stretch gap-8 lg:grid-cols-2">
               {/* Tarjetas de datos de contacto */}
-              <div className="flex h-full flex-col justify-between space-y-6 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-7">
+              <div className="flex h-full flex-col justify-between space-y-6 rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] p-6 shadow-xs sm:p-7">
                 <div className="space-y-6">
-                  <h2 className="font-club-display text-2xl font-extrabold tracking-tight text-slate-900 uppercase">
-                    Canales de atención
+                  <h2 className="font-club-display text-2xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
+                    {copy.clubPages.contactChannelsTitle}
                   </h2>
 
-                  <div className="space-y-4 text-sm text-slate-700">
+                  <div className="space-y-4 text-sm text-[var(--club-fg-muted)]">
                     {contact?.address && (
-                      <div className="flex items-start gap-3.5 rounded-xl bg-slate-50 p-4">
+                      <div className="flex items-start gap-3.5 rounded-xl bg-[var(--club-surface-alt)] p-4">
                         <span
                           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
                           style={{
-                            backgroundColor: "var(--club-primary-soft)",
-                            color: "var(--club-accent-ink)",
+                            backgroundColor: "var(--club-soft-active)",
+                            color: "var(--club-accent)",
                           }}
                         >
                           <MapPin className="h-4 w-4" />
                         </span>
                         <div className="space-y-1.5">
-                          <p className="font-semibold text-slate-900">
+                          <p className="font-semibold text-[var(--club-fg)]">
                             {contact.address}
                           </p>
                           {safeMapUrl && (
@@ -139,9 +144,9 @@ export default async function PublicClubContactoPage({
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 text-xs font-semibold underline"
-                              style={{ color: "var(--club-accent-ink)" }}
+                              style={{ color: "var(--club-accent)" }}
                             >
-                              Ver en Google Maps
+                              {copy.clubPages.viewOnMaps}
                               <ExternalLink className="h-3.5 w-3.5" />
                             </a>
                           )}
@@ -187,7 +192,7 @@ export default async function PublicClubContactoPage({
                                     className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
                                   >
                                     <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-                                    <span>Escribir por WhatsApp</span>
+                                    <span>{copy.clubPages.writeWhatsapp}</span>
                                   </a>
                                 </div>
                               )}
@@ -224,7 +229,7 @@ export default async function PublicClubContactoPage({
                                     className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
                                   >
                                     <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-                                    <span>Escribir por WhatsApp</span>
+                                    <span>{copy.clubPages.writeWhatsapp}</span>
                                   </a>
                                 </div>
                               )}
@@ -257,9 +262,9 @@ export default async function PublicClubContactoPage({
                 </div>
 
                 {activeSocials.length > 0 && (
-                  <div className="border-t border-slate-100 pt-4">
-                    <p className="mb-2.5 text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase">
-                      Redes sociales
+                  <div className="border-t border-[var(--club-border-subtle)] pt-4">
+                    <p className="mb-2.5 text-[11px] font-bold tracking-[0.16em] text-[var(--club-fg-muted)] uppercase">
+                      {copy.clubPages.socialLabel}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {activeSocials.map((social) => (
@@ -268,10 +273,10 @@ export default async function PublicClubContactoPage({
                           href={social.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--club-border)] bg-[var(--club-surface-alt)] px-3.5 py-2 text-xs font-semibold text-[var(--club-fg)] transition-colors hover:opacity-85"
                         >
                           {social.label}
-                          <ExternalLink className="h-3 w-3 text-slate-400" />
+                          <ExternalLink className="h-3 w-3 text-[var(--club-fg-subtle)]" />
                         </a>
                       ))}
                     </div>
@@ -283,6 +288,7 @@ export default async function PublicClubContactoPage({
               <ContactMessageForm
                 clubName={club.short_name || club.name}
                 email={contact?.email ?? null}
+                locale={club.locale}
               />
             </div>
           )}

@@ -7,6 +7,7 @@ import {
   type ClubContact,
   type SocialLinkKey,
 } from "@/lib/clubs";
+import { getPublicClubCopy } from "@/lib/i18n";
 import {
   buildWhatsAppUrl,
   sanitizeExternalHttpUrl,
@@ -74,18 +75,19 @@ export function PublicFooter({
   adminHref,
 }: PublicFooterProps) {
   const basePath = `/${club.slug}`;
+  const copy = getPublicClubCopy(club.locale);
 
   const siteLinks = [
-    { label: "Inicio", href: basePath },
-    { label: "Planteles", href: `${basePath}/planteles` },
-    { label: "Noticias", href: `${basePath}/noticias` },
-    { label: "Socios", href: `${basePath}/socios` },
+    { label: copy.nav.home, href: basePath },
+    { label: copy.nav.squads, href: `${basePath}/planteles` },
+    { label: copy.nav.news, href: `${basePath}/noticias` },
+    { label: copy.nav.membership, href: `${basePath}/socios` },
   ];
 
   const clubLinks = [
-    { label: "Quiénes Somos", href: `${basePath}/club/quienes-somos` },
-    { label: "Historia", href: `${basePath}/club/historia` },
-    { label: "Contacto", href: `${basePath}/club/contacto` },
+    { label: copy.nav.about, href: `${basePath}/club/quienes-somos` },
+    { label: copy.nav.history, href: `${basePath}/club/historia` },
+    { label: copy.nav.contact, href: `${basePath}/club/contacto` },
   ];
 
   const activeSocials = SOCIAL_LINK_KEYS.map((key) => {
@@ -117,11 +119,9 @@ export function PublicFooter({
               <p className="font-club-display text-2xl leading-none font-extrabold tracking-tight text-white uppercase">
                 {club.name}
               </p>
-              {club.short_name && club.short_name !== club.name && (
-                <p className="mt-1 text-xs font-medium text-slate-300">
-                  {club.short_name}
-                </p>
-              )}
+              <p className="mt-1 text-xs font-medium text-slate-300">
+                {contact?.address?.trim() || copy.footer.officialSiteSubtitle}
+              </p>
             </div>
           </Link>
 
@@ -152,7 +152,7 @@ export function PublicFooter({
               style={{ backgroundColor: "var(--club-primary)" }}
               aria-hidden="true"
             />
-            Navegación
+            {copy.footer.navTitle}
           </h3>
           <ul className="mt-4 space-y-2.5 text-sm">
             {siteLinks.map((item) => (
@@ -176,7 +176,7 @@ export function PublicFooter({
               style={{ backgroundColor: "var(--club-primary)" }}
               aria-hidden="true"
             />
-            Institucional
+            {copy.footer.clubTitle}
           </h3>
           <ul className="mt-4 space-y-2.5 text-sm">
             {clubLinks.map((item) => (
@@ -200,7 +200,7 @@ export function PublicFooter({
               style={{ backgroundColor: "var(--club-primary)" }}
               aria-hidden="true"
             />
-            Contacto directo
+            {copy.footer.contactTitle}
           </h3>
           <ul className="mt-4 space-y-3 text-sm">
             {contact?.address && (
@@ -280,7 +280,7 @@ export function PublicFooter({
               !contact?.contact2_phone &&
               !contact?.email && (
                 <li className="text-slate-400">
-                  Información de contacto disponible próximamente.
+                  {copy.footer.contactEmpty}
                 </li>
               )}
           </ul>
@@ -290,8 +290,7 @@ export function PublicFooter({
       <div className="relative z-10 border-t border-white/10 bg-black/20">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-slate-400 sm:flex-row sm:px-6">
           <p>
-            © {new Date().getFullYear()} {club.name}. Todos los derechos
-            reservados.
+            © {new Date().getFullYear()} {club.name}. {copy.footer.rightsReserved}
           </p>
           <div className="flex items-center gap-4">
             <Link
@@ -299,7 +298,7 @@ export function PublicFooter({
               className="inline-flex items-center gap-1 text-slate-400 transition-colors hover:text-white"
             >
               <Lock className="h-3 w-3" aria-hidden="true" />
-              Acceso Admin
+              {copy.footer.adminAccess}
             </Link>
             <span aria-hidden="true" className="text-slate-600">
               ·
@@ -309,9 +308,9 @@ export function PublicFooter({
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 text-slate-300 transition-opacity hover:opacity-100"
-              aria-label="Desarrollado con Clubify"
+              aria-label={copy.footer.poweredByAria}
             >
-              <span className="text-[11px] text-slate-400">Desarrollado con</span>
+              <span className="text-[11px] text-slate-400">{copy.footer.poweredBy}</span>
               <ClubifyLogo variant="white" layout="full" className="h-5 w-auto" />
             </Link>
           </div>

@@ -4,6 +4,14 @@ import { Barlow_Condensed, Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Mail, MessageCircle } from "lucide-react";
 import { ClubifyLogo } from "@/components/ClubifyLogo";
+import { LocaleSwitcher } from "@/components/landing/locale-currency-switcher";
+import {
+  PlatformLogo,
+  PlatformThemeProvider,
+  PlatformThemeToggle,
+} from "@/components/platform/platform-theme";
+import { getLoginCopy, type AppLocale } from "@/lib/i18n";
+import { getLandingPreferences } from "@/lib/i18n/server-prefs";
 import {
   buildPlatformMailtoUrl,
   buildPlatformWhatsAppUrl,
@@ -24,51 +32,59 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Ingresar — Clubify",
+  title: "Clubify — Access",
   description:
-    "Accedé al panel autoadministrable de tu club deportivo en Clubify.",
+    "Access your sports club dashboard on Clubify.",
 };
-
-const ERRORS: Record<string, string> = {
-  disabled: "Tu usuario está desactivado. Contactá a Clubify.",
-  no_profile: "Tu usuario no tiene un perfil asignado. Contactá a Clubify.",
-};
-
-const BULLETS = [
-  "Actualizá partidos, resultados y planteles desde el celular.",
-  "Publicá noticias con placas automáticas para WhatsApp e Instagram.",
-  "Administrá socios, sponsors y portadas sin conocimientos técnicos.",
-];
 
 async function LoginContent({
   searchParams,
+  locale,
 }: {
   searchParams: Promise<{ next?: string; error?: string }>;
+  locale: AppLocale;
 }) {
   const { next, error } = await searchParams;
+  const copy = getLoginCopy(locale);
+  const errorMap: Record<string, string> = {
+    disabled: copy.errors.inactive,
+    no_profile: copy.errors.noProfile,
+  };
   return (
-    <LoginForm next={next} initialError={error ? ERRORS[error] : undefined} />
+    <LoginForm
+      next={next}
+      initialError={error ? errorMap[error] : undefined}
+      locale={locale}
+    />
   );
 }
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; lang?: string }>;
 }) {
-  const settings = await getPlatformSettings();
+  const [params, settings] = await Promise.all([
+    searchParams,
+    getPlatformSettings(),
+  ]);
+  const { locale } = await getLandingPreferences(params);
+  const copy = getLoginCopy(locale);
+
   const helpMessage =
-    "Hola! Necesito ayuda para ingresar al panel de mi club en Clubify.";
+    locale === "en"
+      ? "Hi! I need help signing in to my club's Clubify dashboard."
+      : "Hola! Necesito ayuda para ingresar al panel de mi club en Clubify.";
   const waHref = buildPlatformWhatsAppUrl(settings.sales_whatsapp, helpMessage);
   const mailHref = buildPlatformMailtoUrl(
     settings.sales_email,
-    "Ayuda de acceso — Clubify",
+    "Clubify — Access Help",
     helpMessage
   );
 
   return (
-    <main
-      className={`${barlowCondensed.variable} ${plusJakartaSans.variable} font-landing-sans grid min-h-screen bg-[#F8FAFC] text-[#0B1B33] lg:grid-cols-2`}
+    <PlatformThemeProvider
+      className={`${barlowCondensed.variable} ${plusJakartaSans.variable} font-landing-sans login-root grid min-h-screen bg-[var(--plat-bg)] text-[var(--plat-fg)] lg:grid-cols-2`}
     >
       {/* Panel izquierdo institucional (desktop) */}
       <div className="relative hidden flex-col justify-between overflow-hidden bg-[#0B1B33] p-10 text-white lg:flex xl:p-14">
@@ -89,15 +105,14 @@ export default async function LoginPage({
 
         <div className="relative z-10 max-w-md space-y-6">
           <h1 className="font-landing-display text-4xl leading-none font-extrabold uppercase xl:text-5xl">
-            El panel de tu club,{" "}
-            <span className="text-[#F4811F]">siempre a mano</span>
+            {copy.heroTitleStart}
+            <span className="text-[#F4811F]">{copy.heroTitleAccent}</span>
           </h1>
           <p className="text-sm leading-relaxed text-slate-200">
-            Ingresá con tu cuenta para gestionar el sitio oficial de tu
-            institución en minutos.
+            {copy.heroSubtitle}
           </p>
           <ul className="space-y-3 text-sm text-slate-200">
-            {BULLETS.map((bullet) => (
+            {copy.bullets.map((bullet) => (
               <li key={bullet} className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#F4811F]" />
                 <span>{bullet}</span>
@@ -107,7 +122,7 @@ export default async function LoginPage({
         </div>
 
         <p className="relative z-10 text-xs text-slate-300">
-          Clubify · Sitios web autoadministrables para clubes deportivos
+          {copy.trustFooter}
         </p>
       </div>
 
@@ -116,36 +131,41 @@ export default async function LoginPage({
         <div className="mx-auto flex w-full max-w-md items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-[#1E293B] transition-colors hover:text-[#0B1B33]"
+            className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-[var(--plat-fg-muted)] transition-colors hover:text-[var(--plat-fg)]"
           >
             <ArrowLeft className="size-4" />
-            Volver a Clubify
+            {copy.backToHome}
           </Link>
 
-          <Link href="/" className="lg:hidden" aria-label="Clubify">
-            <ClubifyLogo variant="color" layout="full" className="h-7 w-auto" />
-          </Link>
+          <div className="flex items-center gap-1.5">
+            <LocaleSwitcher locale={locale} compact />
+            <PlatformThemeToggle
+              lightLabel={copy.switchToLight}
+              darkLabel={copy.switchToDark}
+            />
+            <Link href="/" className="lg:hidden" aria-label="Clubify">
+              <PlatformLogo layout="full" className="h-7 w-auto" />
+            </Link>
+          </div>
         </div>
 
         <div className="mx-auto my-auto w-full max-w-md py-8">
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-8">
+          <div className="rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-surface)] p-6 shadow-sm sm:p-8">
             <div className="mb-6 space-y-1.5">
-              <h2 className="text-2xl font-bold tracking-tight text-[#0B1B33]">
-                Ingresar al panel
+              <h2 className="text-2xl font-bold tracking-tight text-[var(--plat-fg)]">
+                {copy.cardTitle}
               </h2>
-              <p className="text-sm text-[#1E293B]">
-                Ingresá con tu email y contraseña para administrar tu club.
-              </p>
+              <p className="text-sm text-[var(--plat-fg-muted)]">{copy.cardSubtitle}</p>
             </div>
 
             <Suspense fallback={null}>
-              <LoginContent searchParams={searchParams} />
+              <LoginContent searchParams={searchParams} locale={locale} />
             </Suspense>
           </div>
         </div>
 
-        <div className="mx-auto w-full max-w-md text-center text-xs text-[#1E293B]/80">
-          <p>¿Necesitás ayuda para ingresar o querés activar tu club?</p>
+        <div className="mx-auto w-full max-w-md text-center text-xs text-[var(--plat-fg-muted)]">
+          <p>{copy.newClubPrefix}</p>
           {(waHref || mailHref) && (
             <div className="mt-1.5 flex flex-wrap items-center justify-center gap-4">
               {waHref && (
@@ -153,16 +173,16 @@ export default async function LoginPage({
                   href={waHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold text-[#D96E12] hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-[#F4811F] hover:underline"
                 >
                   <MessageCircle className="size-3.5" />
-                  Escribir por WhatsApp
+                  WhatsApp
                 </a>
               )}
               {mailHref && (
                 <a
                   href={mailHref}
-                  className="inline-flex items-center gap-1 font-medium text-[#0B1B33] hover:underline"
+                  className="inline-flex items-center gap-1 font-medium text-[var(--plat-fg)] hover:underline"
                 >
                   <Mail className="size-3.5" />
                   {settings.sales_email}
@@ -172,6 +192,6 @@ export default async function LoginPage({
           )}
         </div>
       </div>
-    </main>
+    </PlatformThemeProvider>
   );
 }

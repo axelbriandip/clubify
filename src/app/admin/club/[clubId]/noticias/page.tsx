@@ -63,6 +63,8 @@ export default async function ClubNoticiasPage({
         clubId={club.id}
         clubName={club.short_name || club.name}
         clubSlug={club.slug}
+        clubLocale={club.locale}
+        clubTimezone={club.timezone}
         categories={categories ?? []}
         news={news ?? []}
         maxCategories={limits.newsCategories}

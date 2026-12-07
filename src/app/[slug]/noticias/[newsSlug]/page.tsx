@@ -13,13 +13,14 @@ import {
   type NewsCategory,
   type NewsItem,
 } from "@/lib/clubs";
+import { getPublicClubCopy } from "@/lib/i18n";
 import {
   fetchPublishedNewsForClub,
   getPublicClubBySlug,
 } from "@/lib/public-club";
 import {
   buildNewsExcerpt,
-  formatArgLongDate,
+  formatLongDate,
   getSiteBaseUrlFromEnv,
 } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
@@ -137,7 +138,12 @@ export default async function PublicNewsDetailPage({
     : candidates;
   const related = [...sameCategory, ...others].slice(0, 3);
 
-  const dateLabel = formatArgLongDate(item.published_at ?? item.created_at);
+  const dateLabel = formatLongDate(
+    item.published_at ?? item.created_at,
+    club.locale,
+    club.timezone
+  );
+  const copy = getPublicClubCopy(club.locale);
   const shareUrl = `${origin}/${club.slug}/noticias/${item.slug}`;
   const shareExcerpt = buildNewsExcerpt(
     item.summary,
@@ -151,10 +157,10 @@ export default async function PublicNewsDetailPage({
       <article className="mx-auto max-w-3xl space-y-8 px-4 sm:px-6">
         <Link
           href={`/${club.slug}/noticias`}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 transition-colors hover:text-slate-950"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--club-fg-muted)] transition-colors hover:text-[var(--club-fg)]"
         >
           <ArrowLeft className="h-4 w-4" />
-          Volver a Noticias
+          {copy.news.backToNews}
         </Link>
 
         {/* Encabezado de la nota */}
@@ -165,8 +171,8 @@ export default async function PublicNewsDetailPage({
                 href={`/${club.slug}/noticias?categoria=${encodeURIComponent(currentCategory.slug)}`}
                 className="rounded-md px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase transition-opacity hover:opacity-85"
                 style={{
-                  backgroundColor: "var(--club-primary-soft)",
-                  color: "var(--club-accent-ink)",
+                  backgroundColor: "var(--club-soft-active)",
+                  color: "var(--club-accent)",
                 }}
               >
                 {currentCategory.name}
@@ -181,21 +187,21 @@ export default async function PublicNewsDetailPage({
                 }}
               >
                 <Star className="h-3 w-3 fill-current" />
-                Destacada
+                {copy.news.featured}
               </span>
             )}
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--club-fg-muted)]">
               <Calendar className="h-3.5 w-3.5" />
               {dateLabel}
             </span>
           </div>
 
-          <h1 className="font-club-display text-4xl leading-[1.02] font-extrabold tracking-tight text-slate-900 uppercase sm:text-5xl">
+          <h1 className="font-club-display text-4xl leading-[1.02] font-extrabold tracking-tight text-[var(--club-fg)] uppercase sm:text-5xl">
             {item.title}
           </h1>
 
           {item.subtitle && (
-            <p className="text-lg leading-relaxed font-medium text-slate-600 sm:text-xl">
+            <p className="text-lg leading-relaxed font-medium text-[var(--club-fg-muted)] sm:text-xl">
               {item.subtitle}
             </p>
           )}
@@ -203,7 +209,7 @@ export default async function PublicNewsDetailPage({
 
         {/* Portada 16:9 */}
         {item.image_url && (
-          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface-alt)] shadow-sm">
             <img
               src={item.image_url}
               alt={item.title}
@@ -215,7 +221,7 @@ export default async function PublicNewsDetailPage({
         {/* Copete / Resumen */}
         {item.summary && (
           <p
-            className="border-l-4 pl-4 text-base leading-relaxed font-semibold text-slate-800 sm:text-lg"
+            className="border-l-4 pl-4 text-base leading-relaxed font-semibold text-[var(--club-fg)] sm:text-lg"
             style={{ borderLeftColor: "var(--club-primary)" }}
           >
             {item.summary}
@@ -226,18 +232,18 @@ export default async function PublicNewsDetailPage({
         <SafeParagraphs
           text={item.content}
           className="space-y-5"
-          paragraphClassName="text-base leading-[1.75] text-slate-700 sm:text-[17px]"
+          paragraphClassName="text-base leading-[1.75] text-[var(--club-fg-muted)] sm:text-[17px]"
         />
 
         {/* Etiquetas y compartir */}
-        <div className="flex flex-col gap-5 border-t border-slate-200/80 pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-5 border-t border-[var(--club-border)] pt-6 sm:flex-row sm:items-center sm:justify-between">
           {item.tags && item.tags.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
               {item.tags.map((tag) => (
                 <Link
                   key={tag}
                   href={`/${club.slug}/noticias?tag=${encodeURIComponent(tag)}`}
-                  className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950"
+                  className="rounded-full border border-[var(--club-border)] bg-[var(--club-surface)] px-3 py-1 text-xs font-semibold text-[var(--club-fg-muted)] transition-colors hover:bg-[var(--club-surface-alt)] hover:text-[var(--club-fg)]"
                 >
                   #{tag}
                 </Link>
@@ -255,6 +261,7 @@ export default async function PublicNewsDetailPage({
             excerpt={shareExcerpt}
             categoryName={currentCategory?.name ?? null}
             shareUrl={shareUrl}
+            locale={club.locale}
           />
         </div>
       </article>
@@ -262,15 +269,15 @@ export default async function PublicNewsDetailPage({
       {/* Noticias relacionadas */}
       {related.length > 0 && (
         <section
-          className="mt-14 border-t border-slate-200/80 bg-white py-12"
+          className="mt-14 border-t border-[var(--club-border)] bg-[var(--club-surface)] py-12"
           aria-labelledby="related-news-heading"
         >
           <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
             <PublicSectionHeader
-              eyebrow="Seguí leyendo"
-              title="Noticias Relacionadas"
+              eyebrow={copy.news.relatedEyebrow}
+              title={copy.news.relatedTitle}
               headingId="related-news-heading"
-              actionLabel="Ver todas"
+              actionLabel={copy.news.viewAll}
               actionHref={`/${club.slug}/noticias`}
             />
 
@@ -285,6 +292,8 @@ export default async function PublicNewsDetailPage({
                       ? (categoryMap.get(rel.category_id) ?? null)
                       : null
                   }
+                  locale={club.locale}
+                  timezone={club.timezone}
                 />
               ))}
             </div>

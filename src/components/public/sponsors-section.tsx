@@ -1,10 +1,12 @@
 import type { CSSProperties } from "react";
 import type { Sponsor, SponsorCategory } from "@/lib/clubs";
+import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 import { sanitizeExternalHttpUrl } from "@/lib/public-helpers";
 
 type SponsorsSectionProps = {
   categories: SponsorCategory[];
   sponsors: Sponsor[];
+  locale?: AppLocale;
 };
 
 type SponsorGroup = {
@@ -13,7 +15,13 @@ type SponsorGroup = {
   items: Sponsor[];
 };
 
-function SponsorLogoCard({ sponsor }: { sponsor: Sponsor }) {
+function SponsorLogoCard({
+  sponsor,
+  visitPrefix,
+}: {
+  sponsor: Sponsor;
+  visitPrefix: string;
+}) {
   const safeUrl = sanitizeExternalHttpUrl(sponsor.website_url);
 
   const cardBody = (
@@ -49,7 +57,7 @@ function SponsorLogoCard({ sponsor }: { sponsor: Sponsor }) {
         target="_blank"
         rel="noopener noreferrer"
         title={sponsor.name}
-        aria-label={`Visitar sitio de ${sponsor.name}`}
+        aria-label={`${visitPrefix} ${sponsor.name}`}
         className="group shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
       >
         {cardBody}
@@ -64,7 +72,13 @@ function SponsorLogoCard({ sponsor }: { sponsor: Sponsor }) {
   );
 }
 
-function SponsorMarqueeRow({ group }: { group: SponsorGroup }) {
+function SponsorMarqueeRow({
+  group,
+  visitPrefix,
+}: {
+  group: SponsorGroup;
+  visitPrefix: string;
+}) {
   const minItemsPerHalf = 8;
   const repeats = Math.max(1, Math.ceil(minItemsPerHalf / group.items.length));
   const halfTrack: Sponsor[] = [];
@@ -80,22 +94,23 @@ function SponsorMarqueeRow({ group }: { group: SponsorGroup }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-4">
-        <div className="h-px flex-1 bg-slate-200" aria-hidden="true" />
-        <h3 className="text-[11px] font-bold tracking-[0.2em] text-slate-500 uppercase">
+        <div className="h-px flex-1 bg-[var(--club-border)]" aria-hidden="true" />
+        <h3 className="text-[11px] font-bold tracking-[0.2em] text-[var(--club-fg-muted)] uppercase">
           {group.name}
         </h3>
-        <div className="h-px flex-1 bg-slate-200" aria-hidden="true" />
+        <div className="h-px flex-1 bg-[var(--club-border)]" aria-hidden="true" />
       </div>
 
       <div className="sponsor-marquee-container relative overflow-hidden py-1">
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-white to-transparent sm:w-20" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-white to-transparent sm:w-20" />
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[var(--club-surface)] to-transparent sm:w-20" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-[var(--club-surface)] to-transparent sm:w-20" />
         <div className="sponsor-marquee-track" style={trackStyle}>
           <div className="flex shrink-0 items-center gap-4 pr-4 sm:gap-6 sm:pr-6">
             {halfTrack.map((sponsor, idx) => (
               <SponsorLogoCard
                 key={`${group.id}-a-${sponsor.id}-${idx}`}
                 sponsor={sponsor}
+                visitPrefix={visitPrefix}
               />
             ))}
           </div>
@@ -107,6 +122,7 @@ function SponsorMarqueeRow({ group }: { group: SponsorGroup }) {
               <SponsorLogoCard
                 key={`${group.id}-b-${sponsor.id}-${idx}`}
                 sponsor={sponsor}
+                visitPrefix={visitPrefix}
               />
             ))}
           </div>
@@ -119,8 +135,10 @@ function SponsorMarqueeRow({ group }: { group: SponsorGroup }) {
 export function SponsorsSection({
   categories,
   sponsors,
+  locale = DEFAULT_LOCALE,
 }: SponsorsSectionProps) {
   if (sponsors.length === 0) return null;
+  const copy = getPublicClubCopy(locale).sponsors;
 
   const groups: SponsorGroup[] = [];
   const usedIds = new Set<string>();
@@ -147,28 +165,32 @@ export function SponsorsSection({
   return (
     <section
       id="sponsors"
-      className="scroll-mt-20 border-t border-slate-200/80 bg-white py-14"
+      className="scroll-mt-20 border-t border-[var(--club-border)] bg-[var(--club-surface)] py-14"
       aria-labelledby="sponsors-heading"
     >
       <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
         <div className="text-center">
           <p
             className="text-xs font-bold tracking-[0.16em] uppercase"
-            style={{ color: "var(--club-accent-ink)" }}
+            style={{ color: "var(--club-accent)" }}
           >
-            Acompañan al club
+            {copy.eyebrow}
           </p>
           <h2
             id="sponsors-heading"
-            className="font-club-display mt-1 text-3xl font-extrabold tracking-tight text-slate-900 uppercase sm:text-4xl"
+            className="font-club-display mt-1 text-3xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase sm:text-4xl"
           >
-            Nuestros Sponsors
+            {copy.title}
           </h2>
         </div>
 
         <div className="space-y-8">
           {groups.map((group) => (
-            <SponsorMarqueeRow key={group.id} group={group} />
+            <SponsorMarqueeRow
+              key={group.id}
+              group={group}
+              visitPrefix={copy.visitPrefix}
+            />
           ))}
         </div>
       </div>

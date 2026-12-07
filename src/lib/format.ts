@@ -1,8 +1,19 @@
-/** "2026-12-05" -> "05/12/2026" (sin desfasaje de zona horaria). */
-export function formatDate(value: string | null | undefined): string {
+import { DEFAULT_LOCALE, LOCALE_META, type AppLocale } from "@/lib/i18n/types";
+import {
+  DEFAULT_TIME_ZONE,
+  getTimeZoneShortLabel,
+  normalizeTimeZone,
+} from "@/lib/timezones";
+
+/** "2026-12-05" -> "05/12/2026" (o "12/05/2026" en en), sin desfasaje de zona horaria. */
+export function formatDate(
+  value: string | null | undefined,
+  locale: AppLocale = DEFAULT_LOCALE
+): string {
   if (!value) return "—";
   const [y, m, d] = value.slice(0, 10).split("-");
   if (!y || !m || !d) return "—";
+  if (locale === "en") return `${m}/${d}/${y}`;
   return `${d}/${m}/${y}`;
 }
 
@@ -16,59 +27,144 @@ export function formatARS(value: number): string {
   return ars.format(value);
 }
 
-export const APP_TIME_ZONE = "America/Argentina/Buenos_Aires";
+export const APP_TIME_ZONE = DEFAULT_TIME_ZONE;
 
-const isoFormatter = new Intl.DateTimeFormat("en-CA", {
-  timeZone: APP_TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
+function getDateTimePartsInZone(date: Date, timeZone: string) {
+  const safeTz = normalizeTimeZone(timeZone);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: safeTz,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value])
+  );
+  const hour = parts.hour === "24" ? "00" : parts.hour;
+  return {
+    year: parts.year,
+    month: parts.month,
+    day: parts.day,
+    hour,
+    minute: parts.minute,
+  };
+}
+
+/** "Hoy" (YYYY-MM-DD) en la zona horaria indicada (por defecto Argentina). */
+export function todayISOInZone(timeZone: string = APP_TIME_ZONE): string {
+  const safeTz = normalizeTimeZone(timeZone);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: safeTz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
 
 /** "Hoy" (YYYY-MM-DD) en Argentina, igual en servidor (UTC) y en el navegador. */
 export function todayISO(): string {
-  return isoFormatter.format(new Date());
+  return todayISOInZone(APP_TIME_ZONE);
 }
 
-const dateTimePartsFormatter = new Intl.DateTimeFormat("en-CA", {
-  timeZone: APP_TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-
-/** Convierte un `timestamptz` ISO en `YYYY-MM-DDTHH:mm` en hora Argentina. */
-export function toArgDateTimeLocal(iso: string | null | undefined): string {
+/** Convierte un `timestamptz` ISO en `YYYY-MM-DDTHH:mm` en la zona horaria del club. */
+export function toClubDateTimeLocal(
+  iso: string | null | undefined,
+  timeZone: string = APP_TIME_ZONE
+): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const parts = Object.fromEntries(
-    dateTimePartsFormatter.formatToParts(d).map((p) => [p.type, p.value])
-  );
-  const hour = parts.hour === "24" ? "00" : parts.hour;
-  return `${parts.year}-${parts.month}-${parts.day}T${hour}:${parts.minute}`;
+  const p = getDateTimePartsInZone(d, timeZone);
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
-/** Convierte `YYYY-MM-DDTHH:mm` (hora Argentina, UTC-03:00) a ISO UTC para Postgres. */
-export function fromArgDateTimeLocal(localValue: string): string | null {
-  const m = localValue.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/);
+/** Convierte un `timestamptz` ISO en `YYYY-MM-DDTHH:mm` en hora Argentina. */
+export function toArgDateTimeLocal(iso: string | null | undefined): string {
+  return toClubDateTimeLocal(iso, APP_TIME_ZONE);
+}
+
+/**
+ * Convierte `YYYY-MM-DDTHH:mm` (en la zona horaria del club, contemplando DST)
+ * a ISO UTC para Postgres.
+ */
+export function fromClubDateTimeLocal(
+  localValue: string,
+  timeZone: string = APP_TIME_ZONE
+): string | null {
+  const m = localValue.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
   if (!m) return null;
-  const parsed = new Date(`${m[1]}T${m[2]}:00-03:00`);
-  if (Number.isNaN(parsed.getTime())) return null;
-  // Verifica que no haya desbordado (ej. 2026-02-31)
-  if (toArgDateTimeLocal(parsed.toISOString()) !== localValue) return null;
-  return parsed.toISOString();
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const hour = Number(m[4]);
+  const minute = Number(m[5]);
+
+  const safeTz = normalizeTimeZone(timeZone);
+  const guessUtcMs = Date.UTC(year, month - 1, day, hour, minute, 0);
+
+  const calcOffsetMs = (utcMs: number) => {
+    const p = getDateTimePartsInZone(new Date(utcMs), safeTz);
+    const zonedAsUtc = Date.UTC(
+      Number(p.year),
+      Number(p.month) - 1,
+      Number(p.day),
+      Number(p.hour),
+      Number(p.minute),
+      0
+    );
+    return zonedAsUtc - utcMs;
+  };
+
+  let candidateMs = guessUtcMs - calcOffsetMs(guessUtcMs);
+  let candidateIso = new Date(candidateMs).toISOString();
+  if (toClubDateTimeLocal(candidateIso, safeTz) === localValue) {
+    return candidateIso;
+  }
+
+  // Segundo ajuste por si el primer intento cruzó una transición DST.
+  candidateMs = guessUtcMs - calcOffsetMs(candidateMs);
+  candidateIso = new Date(candidateMs).toISOString();
+  if (toClubDateTimeLocal(candidateIso, safeTz) === localValue) {
+    return candidateIso;
+  }
+
+  return null;
+}
+
+/** Convierte `YYYY-MM-DDTHH:mm` (hora Argentina) a ISO UTC para Postgres. */
+export function fromArgDateTimeLocal(localValue: string): string | null {
+  return fromClubDateTimeLocal(localValue, APP_TIME_ZONE);
+}
+
+/** Formatea `timestamptz` a fecha y hora legible en la zona horaria y locale del club. */
+export function formatClubDateTime(
+  iso: string | null | undefined,
+  timeZone: string = APP_TIME_ZONE,
+  locale: AppLocale = DEFAULT_LOCALE
+): string {
+  const safeTz = normalizeTimeZone(timeZone);
+  const local = toClubDateTimeLocal(iso, safeTz);
+  if (!local) return "—";
+  const [date, time] = local.split("T");
+  if (locale === "en") {
+    const d = new Date(iso!);
+    const formattedTime = new Intl.DateTimeFormat(LOCALE_META.en.intlLocale, {
+      timeZone: safeTz,
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(d);
+    return `${formatDate(date, locale)} ${formattedTime} (${getTimeZoneShortLabel(safeTz, "en", d)})`;
+  }
+  return `${formatDate(date, locale)} ${time} hs`;
 }
 
 /** Formatea `timestamptz` a "DD/MM/AAAA HH:mm" en hora Argentina. */
 export function formatArgDateTime(iso: string | null | undefined): string {
-  const local = toArgDateTimeLocal(iso);
-  if (!local) return "—";
-  const [date, time] = local.split("T");
-  return `${formatDate(date)} ${time} hs`;
+  return formatClubDateTime(iso, APP_TIME_ZONE, "es-AR");
 }
 
 function parseISO(value: string): number {
@@ -112,11 +208,14 @@ export function splitPaymentNotes(notes: string | null): {
   return out;
 }
 
-/** Edad en años según la fecha actual en Argentina (`todayISO()`), sin desfase UTC. */
-export function calculateAge(birthDate: string | null | undefined): number | null {
+/** Edad en años según la fecha actual en la zona horaria indicada, sin desfase UTC. */
+export function calculateAge(
+  birthDate: string | null | undefined,
+  timeZone: string = APP_TIME_ZONE
+): number | null {
   if (!birthDate || !/^\d{4}-\d{2}-\d{2}/.test(birthDate)) return null;
   const [by, bm, bd] = birthDate.slice(0, 10).split("-").map(Number);
-  const [ty, tm, td] = todayISO().split("-").map(Number);
+  const [ty, tm, td] = todayISOInZone(timeZone).split("-").map(Number);
   let age = ty - by;
   if (tm < bm || (tm === bm && td < bd)) age--;
   return age >= 0 ? age : null;

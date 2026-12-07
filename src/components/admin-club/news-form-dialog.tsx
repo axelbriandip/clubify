@@ -25,13 +25,17 @@ import {
   updateNews,
 } from "@/app/admin/club/[clubId]/noticias-actions";
 import type { NewsCategory, NewsItem } from "@/lib/clubs";
-import { toArgDateTimeLocal } from "@/lib/format";
+import { toClubDateTimeLocal } from "@/lib/format";
+import { DEFAULT_LOCALE, getAdminClubCopy, type AppLocale } from "@/lib/i18n";
+import { DEFAULT_TIME_ZONE, getTimeZoneShortLabel } from "@/lib/timezones";
 import { removeManagedAssets } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/client";
 import { slugify } from "@/lib/validation";
 
 export function NewsFormDialog({
   clubId,
+  clubLocale = DEFAULT_LOCALE,
+  clubTimezone = DEFAULT_TIME_ZONE,
   newsItem,
   categories,
   maxCategories,
@@ -39,6 +43,8 @@ export function NewsFormDialog({
   onOpenChange,
 }: {
   clubId: string;
+  clubLocale?: AppLocale;
+  clubTimezone?: string;
   newsItem: NewsItem | null;
   categories: NewsCategory[];
   maxCategories: number | null;
@@ -463,12 +469,15 @@ export function NewsFormDialog({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="nw-date">Fecha de publicación (Argentina)</Label>
+                <Label htmlFor="nw-date">
+                  {getAdminClubCopy(clubLocale).news.publishAtLabel} (
+                  {getTimeZoneShortLabel(clubTimezone, clubLocale)})
+                </Label>
                 <Input
                   id="nw-date"
                   name="published_at"
                   type="datetime-local"
-                  defaultValue={toArgDateTimeLocal(newsItem?.published_at)}
+                  defaultValue={toClubDateTimeLocal(newsItem?.published_at, clubTimezone)}
                 />
                 <p className="text-[11px] text-muted-foreground">
                   Si publicás sin fecha, se asigna ahora. Si elegís una fecha

@@ -53,7 +53,9 @@ import {
   toggleNewsPublished,
 } from "@/app/admin/club/[clubId]/noticias-actions";
 import type { NewsCategory, NewsItem } from "@/lib/clubs";
-import { formatArgDateTime } from "@/lib/format";
+import { formatClubDateTime } from "@/lib/format";
+import { DEFAULT_LOCALE, getAdminClubCopy, type AppLocale } from "@/lib/i18n";
+import { DEFAULT_TIME_ZONE } from "@/lib/timezones";
 import {
   NEWS_STATUS_LABELS,
   getNewsStatus,
@@ -75,6 +77,8 @@ export function NewsManager({
   clubId,
   clubName,
   clubSlug,
+  clubLocale = DEFAULT_LOCALE,
+  clubTimezone = DEFAULT_TIME_ZONE,
   categories,
   news,
   maxCategories,
@@ -83,6 +87,8 @@ export function NewsManager({
   clubId: string;
   clubName: string;
   clubSlug: string;
+  clubLocale?: AppLocale;
+  clubTimezone?: string;
   categories: NewsCategory[];
   news: NewsItem[];
   maxCategories: number | null;
@@ -425,8 +431,8 @@ export function NewsManager({
                       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span>
                           {item.published_at
-                            ? formatArgDateTime(item.published_at)
-                            : `Creada: ${formatArgDateTime(item.created_at)}`}
+                            ? formatClubDateTime(item.published_at, clubTimezone, clubLocale)
+                            : `${getAdminClubCopy(clubLocale).news.createdPrefix} ${formatClubDateTime(item.created_at, clubTimezone, clubLocale)}`}
                         </span>
                         {item.tags.length > 0 && (
                           <span className="truncate">
@@ -582,6 +588,8 @@ export function NewsManager({
         <NewsFormDialog
           key={editing === "new" ? "new-news" : editing.id}
           clubId={clubId}
+          clubLocale={clubLocale}
+          clubTimezone={clubTimezone}
           newsItem={editing === "new" ? null : editing}
           categories={categories}
           maxCategories={maxCategories}

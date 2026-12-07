@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 import {
   getClubInitials,
   pickClubCrest,
@@ -8,10 +9,18 @@ import { cn } from "@/lib/utils";
 type ClubCrestProps = {
   club: Pick<
     PublicClub,
-    "name" | "short_name" | "logo_original_url" | "logo_white_url" | "logo_black_url"
+    | "name"
+    | "short_name"
+    | "logo_original_url"
+    | "logo_white_url"
+    | "logo_black_url"
+    | "logo_on_light"
+    | "logo_on_dark"
+    | "locale"
   >;
   surface: "dark" | "light";
   size?: "sm" | "md" | "lg";
+  locale?: AppLocale;
   className?: string;
 };
 
@@ -25,10 +34,12 @@ export function ClubCrest({
   club,
   surface,
   size = "md",
+  locale,
   className,
 }: ClubCrestProps) {
   const logoUrl = pickClubCrest(club, surface);
   const sizeClass = SIZE_CLASSES[size];
+  const copy = getPublicClubCopy(locale ?? club.locale ?? DEFAULT_LOCALE);
 
   if (logoUrl) {
     return (
@@ -41,7 +52,7 @@ export function ClubCrest({
       >
         <img
           src={logoUrl}
-          alt={`Escudo de ${club.short_name || club.name}`}
+          alt={`${copy.nav.crestAltPrefix} ${club.short_name || club.name}`}
           className="h-full w-full object-contain"
         />
       </div>

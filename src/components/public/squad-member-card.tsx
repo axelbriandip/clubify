@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { SquadMember } from "@/lib/clubs";
 import { calculateAge } from "@/lib/format";
+import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
+import { DEFAULT_TIME_ZONE } from "@/lib/timezones";
 import { cn } from "@/lib/utils";
 
 type SquadMemberCardProps = {
@@ -11,6 +13,8 @@ type SquadMemberCardProps = {
   categoryId?: string | null;
   isPro: boolean;
   fixedWidth?: boolean;
+  locale?: AppLocale;
+  timezone?: string;
 };
 
 function getMemberInitials(firstName: string, lastName: string): string {
@@ -24,21 +28,24 @@ export function SquadMemberCard({
   categoryId,
   isPro,
   fixedWidth = false,
+  locale = DEFAULT_LOCALE,
+  timezone = DEFAULT_TIME_ZONE,
 }: SquadMemberCardProps) {
-  const age = calculateAge(member.birth_date);
+  const copy = getPublicClubCopy(locale).squads;
+  const age = calculateAge(member.birth_date, timezone);
   const showJersey =
     member.member_type === "PLAYER" && member.jersey_number !== null;
 
   const cardInner = (
     <article
       className={cn(
-        "flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs",
+        "flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] shadow-xs",
         fixedWidth && "w-56 shrink-0 sm:w-60",
         isPro &&
           "club-card-hover transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-md"
       )}
     >
-      <div className="relative aspect-square w-full overflow-hidden bg-slate-100">
+      <div className="relative aspect-square w-full overflow-hidden bg-[var(--club-surface-alt)]">
         {member.photo_url ? (
           <img
             src={member.photo_url}
@@ -92,18 +99,18 @@ export function SquadMemberCard({
 
       <div className="flex flex-1 flex-col justify-between p-4">
         <div className="space-y-1">
-          <p className="truncate text-xs font-medium text-slate-500">
+          <p className="truncate text-xs font-medium text-[var(--club-fg-muted)]">
             {member.first_name}
           </p>
-          <p className="font-club-display truncate text-xl leading-tight font-extrabold tracking-tight text-slate-900 uppercase">
+          <p className="font-club-display truncate text-xl leading-tight font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
             {member.last_name}
           </p>
           {member.position_or_role && (
             <span
               className="mt-1.5 inline-block rounded-md px-2 py-0.5 text-[11px] font-semibold"
               style={{
-                backgroundColor: "var(--club-primary-soft)",
-                color: "var(--club-accent-ink)",
+                backgroundColor: "var(--club-soft-active)",
+                color: "var(--club-accent)",
               }}
             >
               {member.position_or_role}
@@ -112,14 +119,14 @@ export function SquadMemberCard({
         </div>
 
         {(age !== null || isPro) && (
-          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-500">
-            <span>{age !== null ? `${age} años` : ""}</span>
+          <div className="mt-3 flex items-center justify-between border-t border-[var(--club-border-subtle)] pt-2.5 text-xs text-[var(--club-fg-muted)]">
+            <span>{age !== null ? `${age} ${copy.yearsOld}` : ""}</span>
             {isPro && (
               <span
                 className="inline-flex items-center gap-1 font-semibold group-hover:underline"
-                style={{ color: "var(--club-accent-ink)" }}
+                style={{ color: "var(--club-accent)" }}
               >
-                <span>Ver ficha</span>
+                <span>{copy.viewProfile}</span>
                 <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-1" />
               </span>
             )}

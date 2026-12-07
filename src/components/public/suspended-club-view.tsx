@@ -1,5 +1,6 @@
 import { PauseCircle } from "lucide-react";
 import { ClubCrest } from "@/components/public/club-crest";
+import { getPublicClubCopy } from "@/lib/i18n";
 import type { PublicClub } from "@/lib/public-helpers";
 
 type SuspendedClubViewProps = {
@@ -11,6 +12,7 @@ export function SuspendedClubView({
   club,
   fontClassName,
 }: SuspendedClubViewProps) {
+  const copy = getPublicClubCopy(club.locale).suspended;
   return (
     <div
       className={`club-public-root flex min-h-screen flex-col items-center justify-center bg-[#f8fafc] px-4 py-16 text-center text-slate-900 ${fontClassName ?? ""}`}
@@ -21,14 +23,13 @@ export function SuspendedClubView({
         </div>
         <div className="mx-auto mb-4 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
           <PauseCircle className="h-3.5 w-3.5" />
-          Sitio temporalmente inactivo
+          {copy.title}
         </div>
         <h1 className="font-club-display text-3xl font-extrabold tracking-tight text-slate-900 uppercase">
           {club.name}
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-slate-600">
-          El sitio web oficial de este club se encuentra temporalmente inactivo.
-          Por favor, volvé a intentar más tarde.
+          {copy.description}
         </p>
         <p className="mt-8 text-xs font-medium text-slate-400">
           Powered by Clubify

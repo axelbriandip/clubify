@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { ArrowRight, Calendar, Newspaper, Star } from "lucide-react";
 import type { NewsCategory, NewsItem } from "@/lib/clubs";
-import { formatArgLongDate } from "@/lib/public-helpers";
+import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
+import { formatLongDate } from "@/lib/public-helpers";
+import { DEFAULT_TIME_ZONE } from "@/lib/timezones";
 
 type NewsCardProps = {
   slug: string;
   item: NewsItem;
   category?: NewsCategory | null;
   featuredLayout?: boolean;
+  locale?: AppLocale;
+  timezone?: string;
 };
 
 export function NewsCard({
@@ -15,17 +19,24 @@ export function NewsCard({
   item,
   category,
   featuredLayout = false,
+  locale = DEFAULT_LOCALE,
+  timezone = DEFAULT_TIME_ZONE,
 }: NewsCardProps) {
+  const copy = getPublicClubCopy(locale).news;
   const href = `/${slug}/noticias/${item.slug}`;
-  const dateLabel = formatArgLongDate(item.published_at ?? item.created_at);
+  const dateLabel = formatLongDate(
+    item.published_at ?? item.created_at,
+    locale,
+    timezone
+  );
 
   if (featuredLayout) {
     return (
       <Link
         href={href}
-        className="group club-card-hover grid overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md md:grid-cols-2"
+        className="group club-card-hover grid overflow-hidden rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md md:grid-cols-2"
       >
-        <div className="relative aspect-video w-full overflow-hidden bg-slate-100 md:aspect-auto md:h-full md:min-h-[280px]">
+        <div className="relative aspect-video w-full overflow-hidden bg-[var(--club-surface-alt)] md:aspect-auto md:h-full md:min-h-[280px]">
           {item.image_url ? (
             <img
               src={item.image_url}
@@ -33,7 +44,7 @@ export function NewsCard({
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
-            <div className="flex h-full min-h-56 w-full items-center justify-center bg-slate-100 text-slate-300">
+            <div className="flex h-full min-h-56 w-full items-center justify-center bg-[var(--club-surface-alt)] text-[var(--club-fg-subtle)]">
               <Newspaper className="h-12 w-12" />
             </div>
           )}
@@ -45,8 +56,8 @@ export function NewsCard({
                 <span
                   className="rounded-md px-2.5 py-0.5 text-[11px] font-bold tracking-wide uppercase"
                   style={{
-                    backgroundColor: "var(--club-primary-soft)",
-                    color: "var(--club-accent-ink)",
+                    backgroundColor: "var(--club-soft-active)",
+                    color: "var(--club-accent)",
                   }}
                 >
                   {category.name}
@@ -61,29 +72,29 @@ export function NewsCard({
                   }}
                 >
                   <Star className="h-3 w-3 fill-current" />
-                  Destacada
+                  {copy.featured}
                 </span>
               )}
             </div>
-            <h3 className="font-club-display text-2xl leading-[1.05] font-extrabold tracking-tight text-slate-900 uppercase decoration-2 underline-offset-4 group-hover:underline sm:text-3xl">
+            <h3 className="font-club-display text-2xl leading-[1.05] font-extrabold tracking-tight text-[var(--club-fg)] uppercase decoration-2 underline-offset-4 group-hover:underline sm:text-3xl">
               {item.title}
             </h3>
             {item.summary && (
-              <p className="line-clamp-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+              <p className="line-clamp-3 text-sm leading-relaxed text-[var(--club-fg-muted)] sm:text-base">
                 {item.summary}
               </p>
             )}
           </div>
-          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500">
+          <div className="mt-6 flex items-center justify-between border-t border-[var(--club-border-subtle)] pt-4 text-xs text-[var(--club-fg-muted)]">
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5" />
               {dateLabel}
             </span>
             <span
               className="inline-flex items-center gap-1 font-semibold"
-              style={{ color: "var(--club-accent-ink)" }}
+              style={{ color: "var(--club-accent)" }}
             >
-              <span>Leer nota</span>
+              <span>{copy.readMore}</span>
               <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
             </span>
           </div>
@@ -95,9 +106,9 @@ export function NewsCard({
   return (
     <Link
       href={href}
-      className="group club-card-hover flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+      className="group club-card-hover flex flex-col overflow-hidden rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
     >
-      <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
+      <div className="relative aspect-video w-full overflow-hidden bg-[var(--club-surface-alt)]">
         {item.image_url ? (
           <img
             src={item.image_url}
@@ -105,7 +116,7 @@ export function NewsCard({
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-slate-300">
+          <div className="flex h-full w-full items-center justify-center text-[var(--club-fg-subtle)]">
             <Newspaper className="h-10 w-10" />
           </div>
         )}
@@ -118,8 +129,8 @@ export function NewsCard({
               <span
                 className="rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase"
                 style={{
-                  backgroundColor: "var(--club-primary-soft)",
-                  color: "var(--club-accent-ink)",
+                  backgroundColor: "var(--club-soft-active)",
+                  color: "var(--club-accent)",
                 }}
               >
                 {category.name}
@@ -134,32 +145,32 @@ export function NewsCard({
                 }}
               >
                 <Star className="h-2.5 w-2.5 fill-current" />
-                Destacada
+                {copy.featured}
               </span>
             )}
           </div>
 
-          <h3 className="font-club-display line-clamp-2 text-xl leading-[1.1] font-extrabold tracking-tight text-slate-900 uppercase decoration-2 underline-offset-4 group-hover:underline">
+          <h3 className="font-club-display line-clamp-2 text-xl leading-[1.1] font-extrabold tracking-tight text-[var(--club-fg)] uppercase decoration-2 underline-offset-4 group-hover:underline">
             {item.title}
           </h3>
 
           {item.summary && (
-            <p className="line-clamp-3 text-sm leading-relaxed text-slate-600">
+            <p className="line-clamp-3 text-sm leading-relaxed text-[var(--club-fg-muted)]">
               {item.summary}
             </p>
           )}
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
+        <div className="mt-4 flex items-center justify-between border-t border-[var(--club-border-subtle)] pt-3 text-xs text-[var(--club-fg-muted)]">
           <span className="inline-flex items-center gap-1.5">
             <Calendar className="h-3.5 w-3.5 shrink-0" />
             <span>{dateLabel}</span>
           </span>
           <span
             className="inline-flex items-center gap-1 font-semibold opacity-85 transition-opacity group-hover:opacity-100"
-            style={{ color: "var(--club-accent-ink)" }}
+            style={{ color: "var(--club-accent)" }}
           >
-            <span>Leer</span>
+            <span>{copy.readMore}</span>
             <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
           </span>
         </div>

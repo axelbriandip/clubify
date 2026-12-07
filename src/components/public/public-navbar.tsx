@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown, ChevronRight, Menu } from "lucide-react";
+import {
+  ClubThemeToggle,
+  useClubTheme,
+} from "@/components/public/club-theme-shell";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -13,6 +17,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import type { Discipline, SquadCategory } from "@/lib/clubs";
+import { getPublicClubCopy } from "@/lib/i18n";
 import {
   getClubInitials,
   pickClubCrest,
@@ -64,15 +69,17 @@ export function PublicNavbar({
     };
   }, []);
 
+  const { theme: clubMode } = useClubTheme();
   const basePath = `/${club.slug}`;
-  const lightLogoUrl = pickClubCrest(club, "light");
+  const copy = getPublicClubCopy(club.locale);
+  const activeLogoUrl = pickClubCrest(club, clubMode);
   const darkLogoUrl = pickClubCrest(club, "dark");
   const displayName = club.short_name || club.name;
 
   const clubSubLinks = [
-    { label: "Quiénes Somos", href: `${basePath}/club/quienes-somos` },
-    { label: "Historia", href: `${basePath}/club/historia` },
-    { label: "Contacto", href: `${basePath}/club/contacto` },
+    { label: copy.nav.about, href: `${basePath}/club/quienes-somos` },
+    { label: copy.nav.history, href: `${basePath}/club/historia` },
+    { label: copy.nav.contact, href: `${basePath}/club/contacto` },
   ];
 
   const isInicioActive = pathname === basePath || pathname === `${basePath}/`;
@@ -84,7 +91,9 @@ export function PublicNavbar({
   const desktopNavClass = (active: boolean) =>
     cn(
       "relative inline-flex h-16 items-center gap-1 px-3 text-sm font-semibold transition-colors",
-      active ? "text-slate-950" : "text-slate-600 hover:text-slate-950"
+      active
+        ? "text-[var(--club-fg)]"
+        : "text-[var(--club-fg-muted)] hover:text-[var(--club-fg)]"
     );
 
   function ActiveIndicator({ active }: { active: boolean }) {
@@ -107,7 +116,7 @@ export function PublicNavbar({
   const useMultiColPlanteles = disciplines.length >= 2;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-xs backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--club-border)] bg-[var(--club-surface)]/95 shadow-xs backdrop-blur-md">
       {/* Franja superior de identidad */}
       <div
         className="h-[3px] w-full"
@@ -121,10 +130,10 @@ export function PublicNavbar({
           onClick={() => setOpenDropdown(null)}
           className="flex min-w-0 items-center gap-3 rounded-lg py-1 pr-2 transition-opacity hover:opacity-85"
         >
-          {lightLogoUrl ? (
+          {activeLogoUrl ? (
             <img
-              src={lightLogoUrl}
-              alt={`Escudo de ${displayName}`}
+              src={activeLogoUrl}
+              alt={`${copy.nav.crestAltPrefix} ${displayName}`}
               className="h-10 w-10 shrink-0 object-contain"
             />
           ) : (
@@ -139,7 +148,7 @@ export function PublicNavbar({
               {getClubInitials(club)}
             </span>
           )}
-          <span className="font-club-display truncate text-xl font-extrabold tracking-tight text-slate-900 uppercase sm:text-2xl">
+          <span className="font-club-display truncate text-xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase sm:text-2xl">
             {displayName}
           </span>
         </Link>
@@ -148,7 +157,7 @@ export function PublicNavbar({
         <nav
           ref={navRef}
           className="hidden items-center gap-1 md:flex"
-          aria-label="Principal"
+          aria-label={copy.nav.primaryNavAria}
         >
           <Link
             href={basePath}
@@ -156,7 +165,7 @@ export function PublicNavbar({
             className={desktopNavClass(isInicioActive)}
             aria-current={isInicioActive ? "page" : undefined}
           >
-            Inicio
+            {copy.nav.home}
             <ActiveIndicator active={isInicioActive} />
           </Link>
 
@@ -174,7 +183,7 @@ export function PublicNavbar({
               aria-expanded={openDropdown === "club"}
               className={desktopNavClass(isClubActive)}
             >
-              Club
+              {copy.nav.club}
               <ChevronDown
                 className={cn(
                   "h-3.5 w-3.5 text-slate-400 transition-transform duration-150",
@@ -234,7 +243,7 @@ export function PublicNavbar({
               aria-expanded={openDropdown === "planteles"}
               className={desktopNavClass(isPlantelesActive)}
             >
-              Planteles
+              {copy.nav.squads}
               <ChevronDown
                 className={cn(
                   "h-3.5 w-3.5 text-slate-400 transition-transform duration-150",
@@ -261,7 +270,7 @@ export function PublicNavbar({
                       color: "var(--club-accent-ink)",
                     }}
                   >
-                    <span>Ver todos los planteles</span>
+                    <span>{copy.nav.viewAllSquads}</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </Link>
 
@@ -333,7 +342,7 @@ export function PublicNavbar({
             className={desktopNavClass(isNoticiasActive)}
             aria-current={isNoticiasActive ? "page" : undefined}
           >
-            Noticias
+            {copy.nav.news}
             <ActiveIndicator active={isNoticiasActive} />
           </Link>
 
@@ -343,13 +352,24 @@ export function PublicNavbar({
             className={desktopNavClass(isSociosActive)}
             aria-current={isSociosActive ? "page" : undefined}
           >
-            Socios
+            {copy.nav.membership}
             <ActiveIndicator active={isSociosActive} />
           </Link>
+
+          <div className="pl-2">
+            <ClubThemeToggle
+              lightLabel={copy.nav.switchToLight}
+              darkLabel={copy.nav.switchToDark}
+            />
+          </div>
         </nav>
 
         {/* Menú Móvil */}
-        <div className="md:hidden">
+        <div className="flex items-center gap-1.5 md:hidden">
+          <ClubThemeToggle
+            lightLabel={copy.nav.switchToLight}
+            darkLabel={copy.nav.switchToDark}
+          />
           <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
             <SheetTrigger
               render={
@@ -357,8 +377,8 @@ export function PublicNavbar({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label="Abrir menú de navegación"
-                  className="text-slate-800 hover:bg-slate-100"
+                  aria-label={copy.nav.openMenu}
+                  className="text-[var(--club-fg)] hover:bg-[var(--club-surface-alt)]"
                 />
               }
             >
@@ -396,7 +416,7 @@ export function PublicNavbar({
                 </SheetTitle>
               </SheetHeader>
 
-              <nav className="flex flex-col gap-1 p-4" aria-label="Menú móvil">
+              <nav className="flex flex-col gap-1 p-4" aria-label={copy.nav.mobileMenuAria}>
                 <Link
                   href={basePath}
                   onClick={closeMobileMenu}

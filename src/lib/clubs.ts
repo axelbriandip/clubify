@@ -1,3 +1,10 @@
+import type {
+  ClubThemeMode,
+  LogoOnDarkMode,
+  LogoOnLightMode,
+} from "@/lib/club-logo";
+import type { AppLocale } from "@/lib/i18n/types";
+
 export type PlanType = "BASICO" | "PRO";
 export type ClubStatus = "TRIAL" | "ACTIVO" | "SUSPENDIDO";
 
@@ -56,6 +63,11 @@ export type Club = {
   featured_category_id: string | null;
   section_banner_url: string | null;
   section_banners: SectionBanners;
+  locale: AppLocale;
+  timezone: string;
+  default_theme: ClubThemeMode;
+  logo_on_light: LogoOnLightMode;
+  logo_on_dark: LogoOnDarkMode;
   created_at: string;
 };
 
@@ -133,7 +145,7 @@ export type Payment = {
 };
 
 export const CLUB_COLUMNS =
-  "id, name, short_name, slug, plan_type, status, plan_start_date, plan_end_date, next_payment_date, notes, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, custom_domain, featured_category_id, section_banner_url, section_banners, created_at";
+  "id, name, short_name, slug, plan_type, status, plan_start_date, plan_end_date, next_payment_date, notes, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, custom_domain, featured_category_id, section_banner_url, section_banners, locale, timezone, default_theme, logo_on_light, logo_on_dark, created_at";
 
 export const HERO_SLIDE_COLUMNS =
   "id, club_id, image_url, title, text, button_text, button_url, display_order";

@@ -237,3 +237,57 @@
     scroll-behavior: smooth;
   }
 }
+
+/* ---------------------------------------------------------------------
+ * Plataforma Clubify (/ y /login): modo claro / oscuro aislado
+ * --------------------------------------------------------------------- */
+.platform-theme-root {
+  --plat-bg: #f8fafc;
+  --plat-surface: #ffffff;
+  --plat-surface-alt: #f1f5f9;
+  --plat-fg: #0b1b33;
+  --plat-fg-muted: #1e293b;
+  --plat-fg-subtle: #475569;
+  --plat-border: #e2e8f0;
+}
+
+.platform-theme-root[data-platform-theme="dark"] {
+  --plat-bg: #0b1b33;
+  --plat-surface: #112240;
+  --plat-surface-alt: #1e293b;
+  --plat-fg: #ffffff;
+  --plat-fg-muted: #cbd5e1;
+  --plat-fg-subtle: #94a3b8;
+  --plat-border: rgba(255, 255, 255, 0.14);
+}
+
+/* ---------------------------------------------------------------------
+ * Sitios públicos de clubes (/[slug]/**): modo claro / oscuro aislado
+ * --------------------------------------------------------------------- */
+.club-public-root {
+  --club-canvas: #f8fafc;
+  --club-surface: #ffffff;
+  --club-surface-alt: #f1f5f9;
+  --club-fg: #0f172a;
+  --club-fg-muted: #475569;
+  --club-fg-subtle: #64748b;
+  --club-border: rgba(226, 232, 240, 0.85);
+  --club-border-subtle: #f1f5f9;
+  --club-accent: var(--club-accent-on-light, var(--club-accent-ink));
+  --club-soft-active: var(--club-primary-soft);
+  --club-border-active: var(--club-primary-border);
+}
+
+.club-public-root[data-club-theme="dark"] {
+  --club-canvas: #090e1a;
+  --club-surface: #111827;
+  --club-surface-alt: #1e293b;
+  --club-fg: #f8fafc;
+  --club-fg-muted: #cbd5e1;
+  --club-fg-subtle: #94a3b8;
+  --club-border: rgba(255, 255, 255, 0.12);
+  --club-border-subtle: rgba(255, 255, 255, 0.08);
+  --club-accent: var(--club-accent-on-dark, #f1f5f9);
+  --club-soft-active: var(--club-primary-soft-dark, var(--club-primary-soft));
+  --club-border-active: var(--club-primary-border-dark, var(--club-primary-border));
+}

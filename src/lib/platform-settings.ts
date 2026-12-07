@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 export * from "@/lib/platform-settings-shared";
 
 const PLATFORM_SETTINGS_COLUMNS =
-  "id, sales_whatsapp, sales_email, instagram_url, show_prices, basic_price_ars, pro_price_ars, billing_period_label, trial_days, pricing_note, demo_club_slug, updated_at";
+  "id, sales_whatsapp, sales_email, instagram_url, show_prices, basic_price_ars, pro_price_ars, basic_price_usd, pro_price_usd, billing_period_label, trial_days, pricing_note, demo_club_slug, updated_at";
 
 export async function getPlatformSettings(): Promise<PlatformSettings> {
   try {

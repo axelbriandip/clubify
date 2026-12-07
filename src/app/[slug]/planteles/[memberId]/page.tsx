@@ -14,6 +14,7 @@ import {
   type SquadMember,
 } from "@/lib/clubs";
 import { calculateAge, formatDate } from "@/lib/format";
+import { getPublicClubCopy } from "@/lib/i18n";
 import { DOMINANT_SIDE_LABELS } from "@/lib/planteles";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import {
@@ -99,7 +100,8 @@ export default async function PublicMemberDetailPage({
     ? `/${club.slug}/planteles?${backParams.toString()}`
     : `/${club.slug}/planteles`;
 
-  const age = calculateAge(member.birth_date);
+  const copy = getPublicClubCopy(club.locale);
+  const age = calculateAge(member.birth_date, club.timezone);
   const originParts = [member.birth_city, member.birth_country].filter(
     (v): v is string => Boolean(v && v.trim())
   );
@@ -163,7 +165,7 @@ export default async function PublicMemberDetailPage({
             className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
-            Volver a Planteles
+            {copy.squads.backToSquads}
           </Link>
 
           <div className="grid gap-7 sm:grid-cols-[240px_1fr] sm:items-center sm:gap-10">
@@ -203,8 +205,8 @@ export default async function PublicMemberDetailPage({
                   }}
                 >
                   {member.member_type === "PLAYER"
-                    ? "Jugador"
-                    : "Cuerpo Técnico"}
+                    ? copy.squads.playerBadge
+                    : copy.squads.staffBadge}
                 </span>
                 {discipline && (
                   <span className="rounded-md border border-white/15 bg-white/8 px-2.5 py-1 text-[11px] font-semibold text-slate-200">
@@ -238,10 +240,10 @@ export default async function PublicMemberDetailPage({
                   <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/6 px-3.5 py-2">
                     <Calendar className="h-4 w-4 text-slate-400" />
                     <div>
-                      <dt className="sr-only">Nacimiento</dt>
+                      <dt className="sr-only">{copy.squads.birthDateSr}</dt>
                       <dd className="font-medium text-slate-100">
-                        {formatDate(member.birth_date)}
-                        {age !== null ? ` · ${age} años` : ""}
+                        {formatDate(member.birth_date, club.locale)}
+                        {age !== null ? ` · ${age} ${copy.squads.yearsOld}` : ""}
                       </dd>
                     </div>
                   </div>
@@ -251,7 +253,7 @@ export default async function PublicMemberDetailPage({
                   <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/6 px-3.5 py-2">
                     <MapPin className="h-4 w-4 text-slate-400" />
                     <div>
-                      <dt className="sr-only">Origen</dt>
+                      <dt className="sr-only">{copy.squads.originSr}</dt>
                       <dd className="font-medium text-slate-100">
                         {originParts.join(", ")}
                       </dd>
@@ -261,9 +263,9 @@ export default async function PublicMemberDetailPage({
 
                 {member.member_type === "PLAYER" && member.dominant_side && (
                   <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/6 px-3.5 py-2">
-                    <dt className="text-slate-400">Lado hábil:</dt>
+                    <dt className="text-slate-400">{copy.squads.dominantSideLabel}</dt>
                     <dd className="font-semibold text-white">
-                      {DOMINANT_SIDE_LABELS[member.dominant_side]}
+                      {copy.squads.dominantSides[member.dominant_side]}
                     </dd>
                   </div>
                 )}
@@ -282,42 +284,42 @@ export default async function PublicMemberDetailPage({
           )}
         >
           {member.biography && (
-            <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
-              <h2 className="font-club-display mb-4 text-2xl font-extrabold tracking-tight text-slate-900 uppercase">
-                Biografía
+            <section className="rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] p-6 shadow-xs sm:p-8">
+              <h2 className="font-club-display mb-4 text-2xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
+                {copy.squads.bioTitle}
               </h2>
               <SafeParagraphs
                 text={member.biography}
-                paragraphClassName="text-sm leading-relaxed text-slate-600 sm:text-base"
+                paragraphClassName="text-sm leading-relaxed text-[var(--club-fg-muted)] sm:text-base"
               />
             </section>
           )}
 
           {career.length > 0 && (
-            <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
+            <section className="rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] p-6 shadow-xs sm:p-8">
               <div className="mb-5 flex items-center gap-2.5">
                 <span
                   className="flex h-9 w-9 items-center justify-center rounded-xl"
                   style={{
-                    backgroundColor: "var(--club-primary-soft)",
-                    color: "var(--club-accent-ink)",
+                    backgroundColor: "var(--club-soft-active)",
+                    color: "var(--club-accent)",
                   }}
                 >
                   <Trophy className="h-4 w-4" />
                 </span>
-                <h2 className="font-club-display text-2xl font-extrabold tracking-tight text-slate-900 uppercase">
-                  Trayectoria
+                <h2 className="font-club-display text-2xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
+                  {copy.squads.careerTitle}
                 </h2>
               </div>
 
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[var(--club-border-subtle)]">
                 {career.map((item, idx) => (
                   <div
                     key={`${item.club_name}-${idx}`}
                     className="flex items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
                   >
                     <div className="flex items-center gap-3.5">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 p-1.5">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5">
                         {item.logo_url ? (
                           <img
                             src={item.logo_url}
@@ -328,7 +330,7 @@ export default async function PublicMemberDetailPage({
                           <Shield className="h-5 w-5 text-slate-300" />
                         )}
                       </div>
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-semibold text-[var(--club-fg)]">
                         {item.club_name}
                       </span>
                     </div>
@@ -337,8 +339,8 @@ export default async function PublicMemberDetailPage({
                       <span
                         className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold"
                         style={{
-                          backgroundColor: "var(--club-primary-soft)",
-                          color: "var(--club-accent-ink)",
+                          backgroundColor: "var(--club-soft-active)",
+                          color: "var(--club-accent)",
                         }}
                       >
                         {item.period}

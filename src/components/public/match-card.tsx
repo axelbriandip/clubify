@@ -1,19 +1,25 @@
 import { Calendar, Shield } from "lucide-react";
 import type { MatchSlot } from "@/lib/clubs";
-import { formatArgDateTime, toArgDateTimeLocal } from "@/lib/format";
+import { formatClubDateTime, toClubDateTimeLocal } from "@/lib/format";
+import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
+import { DEFAULT_TIME_ZONE, getTimeZoneShortLabel } from "@/lib/timezones";
 
 type MatchCardProps = {
   match: MatchSlot;
+  locale?: AppLocale;
+  timezone?: string;
 };
 
 function TeamCrest({
   name,
   logoUrl,
+  tbdLabel,
 }: {
   name: string | null;
   logoUrl: string | null;
+  tbdLabel: string;
 }) {
-  const label = name?.trim() || "Por definir";
+  const label = name?.trim() || tbdLabel;
 
   return (
     <div className="flex flex-1 flex-col items-center gap-2 text-center">
@@ -28,20 +34,30 @@ function TeamCrest({
           <Shield className="h-7 w-7 text-slate-300" aria-hidden="true" />
         )}
       </div>
-      <span className="line-clamp-2 min-h-[2.25rem] text-xs leading-tight font-semibold text-slate-900 sm:text-sm">
+      <span className="line-clamp-2 min-h-[2.25rem] text-xs leading-tight font-semibold text-[var(--club-fg)] sm:text-sm">
         {label}
       </span>
     </div>
   );
 }
 
-export function MatchCard({ match }: MatchCardProps) {
+export function MatchCard({
+  match,
+  locale = DEFAULT_LOCALE,
+  timezone = DEFAULT_TIME_ZONE,
+}: MatchCardProps) {
+  const copy = getPublicClubCopy(locale).match;
   const isResult = match.match_type === "RESULTADO";
   const hasGoals =
     isResult && match.home_goals !== null && match.away_goals !== null;
 
-  const argLocal = toArgDateTimeLocal(match.match_date);
-  const timePart = argLocal ? argLocal.split("T")[1] : null;
+  const clubLocal = toClubDateTimeLocal(match.match_date, timezone);
+  const timePart = clubLocal ? clubLocal.split("T")[1] : null;
+  const tzShort = getTimeZoneShortLabel(
+    timezone,
+    locale,
+    match.match_date ? new Date(match.match_date) : new Date()
+  );
 
   const competitionParts = [
     match.league,
@@ -50,20 +66,20 @@ export function MatchCard({ match }: MatchCardProps) {
   ].filter((v): v is string => Boolean(v && v.trim()));
 
   return (
-    <article className="group club-card-hover flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 border-t-4 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md" style={{ borderTopColor: "var(--club-primary)" }}>
+    <article className="group club-card-hover flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--club-border)] border-t-4 bg-[var(--club-surface)] shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md" style={{ borderTopColor: "var(--club-primary)" }}>
       {/* Barra superior Match Center */}
-      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--club-border-subtle)] bg-[var(--club-surface-alt)] px-4 py-2.5">
         <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase">
           <span
             className={
               isResult
-                ? "h-2 w-2 rounded-full bg-slate-900"
+                ? "h-2 w-2 rounded-full bg-[var(--club-fg)]"
                 : "h-2 w-2 rounded-full bg-emerald-500"
             }
             aria-hidden="true"
           />
-          <span className={isResult ? "text-slate-900" : "text-emerald-700"}>
-            {isResult ? "Finalizado" : "Próximo"}
+          <span className={isResult ? "text-[var(--club-fg)]" : "text-emerald-600 dark:text-emerald-400"}>
+            {isResult ? copy.finished : copy.upcoming}
           </span>
         </div>
 
@@ -71,8 +87,8 @@ export function MatchCard({ match }: MatchCardProps) {
           <span
             className="truncate rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase"
             style={{
-              backgroundColor: "var(--club-primary-soft)",
-              color: "var(--club-accent-ink)",
+              backgroundColor: "var(--club-soft-active)",
+              color: "var(--club-accent)",
             }}
           >
             {match.category_name}
@@ -82,14 +98,14 @@ export function MatchCard({ match }: MatchCardProps) {
 
       <div className="p-5">
         {competitionParts.length > 0 && (
-          <p className="mb-4 line-clamp-1 text-center text-xs font-medium text-slate-500">
+          <p className="mb-4 line-clamp-1 text-center text-xs font-medium text-[var(--club-fg-muted)]">
             {competitionParts.join(" · ")}
           </p>
         )}
 
         {/* Equipos y marcador: items-start alinea ambos escudos en la misma línea horizontal */}
         <div className="flex items-start justify-between gap-3">
-          <TeamCrest name={match.home_name} logoUrl={match.home_logo_url} />
+          <TeamCrest name={match.home_name} logoUrl={match.home_logo_url} tbdLabel={copy.tbd} />
 
           <div className="flex h-14 shrink-0 flex-col items-center justify-center px-1 sm:h-16">
             {hasGoals ? (
@@ -101,31 +117,31 @@ export function MatchCard({ match }: MatchCardProps) {
             ) : !isResult && timePart ? (
               <div className="flex flex-col items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
                 <span className="font-club-display text-xl leading-none font-extrabold text-slate-900 tabular-nums">
-                  {timePart} HS
+                  {timePart} {copy.timeSuffix}
                 </span>
                 <span className="mt-0.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                  Hora Arg.
+                  {tzShort}
                 </span>
               </div>
             ) : (
               <span className="font-club-display rounded-lg bg-slate-100 px-3 py-1 text-base font-extrabold tracking-wider text-slate-500 uppercase">
-                VS
+                {copy.vs}
               </span>
             )}
           </div>
 
-          <TeamCrest name={match.away_name} logoUrl={match.away_logo_url} />
+          <TeamCrest name={match.away_name} logoUrl={match.away_logo_url} tbdLabel={copy.tbd} />
         </div>
       </div>
 
       {/* Pie fecha / temporada */}
-      <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+      <div className="flex items-center justify-between gap-2 border-t border-[var(--club-border-subtle)] px-4 py-2.5 text-xs text-[var(--club-fg-muted)]">
         <span className="inline-flex items-center gap-1.5">
-          <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--club-fg-subtle)]" />
           <span>
             {match.match_date
-              ? formatArgDateTime(match.match_date)
-              : "Fecha a confirmar"}
+              ? formatClubDateTime(match.match_date, timezone, locale)
+              : copy.dateTbd}
           </span>
         </span>
         {match.season && (

@@ -7,6 +7,7 @@ import { NewsFilters } from "@/components/public/news-filters";
 import { PublicEmptyState } from "@/components/public/public-empty-state";
 import { PublicPageHeader } from "@/components/public/public-page-header";
 import { NEWS_CATEGORY_COLUMNS, type NewsCategory } from "@/lib/clubs";
+import { getPublicClubCopy } from "@/lib/i18n";
 import {
   fetchPublishedNewsForClub,
   getPublicClubBySlug,
@@ -14,9 +15,18 @@ import {
 import { resolveSectionBanner } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = {
-  title: "Noticias",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const club = await getPublicClubBySlug(slug);
+  if (!club) return { title: "News" };
+  return {
+    title: getPublicClubCopy(club.locale).metadata.newsTitle,
+  };
+}
 
 const PAGE_SIZE = 9;
 
@@ -36,6 +46,7 @@ export default async function PublicNoticiasPage({
   const rawSearch = await searchParams;
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
+  const copy = getPublicClubCopy(club.locale).news;
 
   const supabase = await createClient();
   const [allNews, { data: categories }] = await Promise.all([
@@ -118,11 +129,12 @@ export default async function PublicNoticiasPage({
     <div>
       <PublicPageHeader
         slug={club.slug}
-        eyebrow="Actualidad"
-        title="Noticias"
-        subtitle={`Todas las novedades, comunicados y cobertura deportiva de ${club.short_name || club.name}.`}
-        breadcrumbCurrent="Noticias"
+        eyebrow={copy.eyebrow}
+        title={copy.pageTitle}
+        subtitle={`${copy.pageSubtitlePrefix} ${club.short_name || club.name}.`}
+        breadcrumbCurrent={copy.pageTitle}
         banner={resolveSectionBanner(club, "noticias")}
+        locale={club.locale}
       />
 
       <section className="py-10 sm:py-12">
@@ -133,21 +145,24 @@ export default async function PublicNoticiasPage({
             q={q}
             activeCategorySlug={activeCategorySlug}
             activeTag={activeTag}
+            locale={club.locale}
           />
 
           {pageItems.length === 0 ? (
             hasFilters ? (
               <PublicEmptyState
                 icon={Newspaper}
-                title="Sin resultados"
-                description="No encontramos noticias que coincidan con tu búsqueda o filtros aplicados."
-                actionLabel="Ver todas las noticias"
+                locale={club.locale}
+                title={copy.emptySearchTitle}
+                description={copy.emptySearchBody}
+                actionLabel={copy.viewAllNews}
                 actionHref={`/${club.slug}/noticias`}
               />
             ) : (
               <PublicEmptyState
                 icon={Newspaper}
-                description="Todavía no hay noticias publicadas."
+                locale={club.locale}
+                description={copy.emptyBody}
               />
             )
           ) : (
@@ -162,6 +177,8 @@ export default async function PublicNoticiasPage({
                       : null
                   }
                   featuredLayout
+                  locale={club.locale}
+                  timezone={club.timezone}
                 />
               )}
 
@@ -177,6 +194,8 @@ export default async function PublicNoticiasPage({
                           ? (categoryById.get(item.category_id) ?? null)
                           : null
                       }
+                      locale={club.locale}
+                      timezone={club.timezone}
                     />
                   ))}
                 </div>
@@ -185,29 +204,29 @@ export default async function PublicNoticiasPage({
               {/* Paginación */}
               {totalPages > 1 && (
                 <nav
-                  aria-label="Paginación de noticias"
+                  aria-label={copy.paginationAria}
                   className="flex items-center justify-center gap-2 pt-4"
                 >
                   {currentPage > 1 && (
                     <Link
                       href={pageHref(currentPage - 1)}
-                      className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
+                      className="rounded-xl border border-[var(--club-border)] bg-[var(--club-surface)] px-4 py-2 text-sm font-semibold text-[var(--club-fg)] shadow-xs transition-colors hover:bg-[var(--club-surface-alt)]"
                     >
-                      Anterior
+                      {copy.prevPage}
                     </Link>
                   )}
 
-                  <span className="px-3 text-sm text-slate-600">
-                    Página <strong>{currentPage}</strong> de{" "}
-                    <strong>{totalPages}</strong>
+                  <span className="px-3 text-sm text-[var(--club-fg-muted)]">
+                    {copy.pageLabel} <strong>{currentPage}</strong>{" "}
+                    {copy.pageOfConnector} <strong>{totalPages}</strong>
                   </span>
 
                   {currentPage < totalPages && (
                     <Link
                       href={pageHref(currentPage + 1)}
-                      className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
+                      className="rounded-xl border border-[var(--club-border)] bg-[var(--club-surface)] px-4 py-2 text-sm font-semibold text-[var(--club-fg)] shadow-xs transition-colors hover:bg-[var(--club-surface-alt)]"
                     >
-                      Siguiente
+                      {copy.nextPage}
                     </Link>
                   )}
                 </nav>
