@@ -9,9 +9,10 @@ import {
   LogOut,
   Menu,
   Settings,
-  Shield,
   Users,
 } from "lucide-react";
+import { ClubifyLogo } from "@/components/ClubifyLogo";
+import { AdminThemeToggle } from "@/components/admin/admin-theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -21,7 +22,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { AdminThemeToggle } from "@/components/admin/admin-theme-toggle";
 import { logout } from "@/app/login/actions";
 import { cn } from "@/lib/utils";
 
@@ -67,20 +67,24 @@ export function SuperAdminShell({
 
   const sidebarBody = (
     <div className="flex h-full flex-col">
-      <div className="h-1 w-full shrink-0 bg-primary" />
+      <div className="h-1 w-full shrink-0 bg-[#F4811F]" />
 
-      <div className="flex items-center gap-3 border-b border-border px-4 py-4">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
-          <Shield className="size-5" />
-        </div>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold leading-tight text-foreground">
-            Clubify
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Panel SuperAdmin
-          </p>
-        </div>
+      <div className="border-b border-border px-4 py-4">
+        <Link href="/superadmin" className="block" onClick={() => setOpen(false)}>
+          <ClubifyLogo
+            variant="color"
+            layout="full"
+            className="h-7 w-auto dark:hidden"
+          />
+          <ClubifyLogo
+            variant="white"
+            layout="full"
+            className="hidden h-7 w-auto dark:block"
+          />
+        </Link>
+        <p className="mt-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+          Panel SuperAdmin
+        </p>
       </div>
 
       <nav className="flex-1 space-y-1 px-3 py-4">
@@ -99,11 +103,16 @@ export function SuperAdminShell({
               className={cn(
                 "flex min-h-10 items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors",
                 active
-                  ? "border-border bg-accent font-semibold text-accent-foreground shadow-2xs"
+                  ? "border-[#F4811F]/35 bg-[#F4811F]/10 font-semibold text-[#0B1B33] shadow-2xs dark:border-[#F4811F]/40 dark:bg-[#F4811F]/15 dark:text-[#F4811F]"
                   : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground"
               )}
             >
-              <Icon className="size-4 shrink-0" />
+              <Icon
+                className={cn(
+                  "size-4 shrink-0",
+                  active && "text-[#F4811F]"
+                )}
+              />
               <span>{item.label}</span>
             </Link>
           );
@@ -163,6 +172,17 @@ export function SuperAdminShell({
                 {sidebarBody}
               </SheetContent>
             </Sheet>
+
+            <ClubifyLogo
+              variant="color"
+              layout="isotype"
+              className="h-7 w-auto dark:hidden md:hidden"
+            />
+            <ClubifyLogo
+              variant="white"
+              layout="isotype"
+              className="hidden h-7 w-auto dark:block md:hidden"
+            />
 
             <div className="min-w-0">
               <p className="hidden text-[11px] font-medium text-muted-foreground md:block">

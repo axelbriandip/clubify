@@ -89,7 +89,11 @@ export default function SuperAdminHome({
             Gestioná los clubes, sus planes y sus administradores.
           </p>
         </div>
-        <LinkButton href="/superadmin/clubes/nuevo" size="lg">
+        <LinkButton
+          href="/superadmin/clubes/nuevo"
+          size="lg"
+          className="bg-[#F4811F] text-white hover:bg-[#D96E12]"
+        >
           <Plus />
           Nuevo club
         </LinkButton>

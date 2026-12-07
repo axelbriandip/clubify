@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Lock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { ClubifyLogo } from "@/components/ClubifyLogo";
 import { ClubCrest } from "@/components/public/club-crest";
 import {
   SOCIAL_LINK_KEYS,
@@ -303,7 +304,16 @@ export function PublicFooter({
             <span aria-hidden="true" className="text-slate-600">
               ·
             </span>
-            <p className="font-medium text-slate-300">Powered by Clubify</p>
+            <Link
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-slate-300 transition-opacity hover:opacity-100"
+              aria-label="Desarrollado con Clubify"
+            >
+              <span className="text-[11px] text-slate-400">Desarrollado con</span>
+              <ClubifyLogo variant="white" layout="full" className="h-5 w-auto" />
+            </Link>
           </div>
         </div>
       </div>

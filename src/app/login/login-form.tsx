@@ -36,7 +36,7 @@ export function LoginForm({
       )}
 
       <div className="space-y-1.5">
-        <Label htmlFor="email" className="text-slate-800">
+        <Label htmlFor="email" className="text-[#0B1B33]">
           Email
         </Label>
         <Input
@@ -45,13 +45,13 @@ export function LoginForm({
           type="email"
           autoComplete="email"
           placeholder="tu@club.com"
-          className="min-h-11 border-slate-200 bg-white text-slate-900 placeholder:text-slate-400"
+          className="min-h-11 border-[#E2E8F0] bg-white text-[#0B1B33] placeholder:text-slate-400"
           required
         />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="password" className="text-slate-800">
+        <Label htmlFor="password" className="text-[#0B1B33]">
           Contraseña
         </Label>
         <div className="flex gap-2">
@@ -60,14 +60,14 @@ export function LoginForm({
             name="password"
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
-            className="min-h-11 border-slate-200 bg-white text-slate-900 placeholder:text-slate-400"
+            className="min-h-11 border-[#E2E8F0] bg-white text-[#0B1B33] placeholder:text-slate-400"
             required
           />
           <Button
             type="button"
             variant="outline"
             size="icon"
-            className="size-11 shrink-0 border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            className="size-11 shrink-0 border-[#E2E8F0] bg-white text-[#1E293B] hover:bg-[#F8FAFC]"
             onClick={() => setShowPassword((v) => !v)}
             aria-label={
               showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
@@ -84,7 +84,7 @@ export function LoginForm({
 
       <Button
         type="submit"
-        className="min-h-11 w-full bg-slate-950 text-sm font-semibold text-white hover:bg-slate-800"
+        className="min-h-11 w-full bg-[#F4811F] text-sm font-semibold text-white hover:bg-[#D96E12]"
         disabled={pending}
       >
         {pending && <Loader2 className="animate-spin" />}

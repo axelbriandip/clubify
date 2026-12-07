@@ -2,13 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Barlow_Condensed, Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Mail,
-  MessageCircle,
-  Shield,
-} from "lucide-react";
+import { ArrowLeft, CheckCircle2, Mail, MessageCircle } from "lucide-react";
+import { ClubifyLogo } from "@/components/ClubifyLogo";
 import {
   buildPlatformMailtoUrl,
   buildPlatformWhatsAppUrl,
@@ -73,48 +68,45 @@ export default async function LoginPage({
 
   return (
     <main
-      className={`${barlowCondensed.variable} ${plusJakartaSans.variable} font-landing-sans grid min-h-screen bg-slate-50 text-slate-900 lg:grid-cols-2`}
+      className={`${barlowCondensed.variable} ${plusJakartaSans.variable} font-landing-sans grid min-h-screen bg-[#F8FAFC] text-[#0B1B33] lg:grid-cols-2`}
     >
       {/* Panel izquierdo institucional (desktop) */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-[#090e1a] p-10 text-white lg:flex xl:p-14">
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-[#0B1B33] p-10 text-white lg:flex xl:p-14">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-60"
+          className="pointer-events-none absolute inset-0 opacity-65"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.24), transparent 48%), radial-gradient(circle at 80% 85%, rgba(56, 189, 248, 0.14), transparent 45%)",
+              "radial-gradient(circle at 20% 20%, rgba(244, 129, 31, 0.22), transparent 48%), radial-gradient(circle at 80% 85%, rgba(255, 255, 255, 0.08), transparent 45%)",
           }}
         />
 
-        <div className="relative z-10 flex items-center gap-2.5">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
-            <Shield className="size-5 text-emerald-400" />
-          </span>
-          <span className="font-landing-display text-2xl font-extrabold tracking-tight uppercase">
-            Clubify
-          </span>
+        <div className="relative z-10">
+          <Link href="/" className="inline-block">
+            <ClubifyLogo variant="white" layout="full" className="h-9 w-auto" />
+          </Link>
         </div>
 
         <div className="relative z-10 max-w-md space-y-6">
           <h1 className="font-landing-display text-4xl leading-none font-extrabold uppercase xl:text-5xl">
             El panel de tu club,{" "}
-            <span className="text-emerald-400">siempre a mano</span>
+            <span className="text-[#F4811F]">siempre a mano</span>
           </h1>
-          <p className="text-sm leading-relaxed text-slate-300">
+          <p className="text-sm leading-relaxed text-slate-200">
             Ingresá con tu cuenta para gestionar el sitio oficial de tu
             institución en minutos.
           </p>
           <ul className="space-y-3 text-sm text-slate-200">
             {BULLETS.map((bullet) => (
               <li key={bullet} className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" />
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#F4811F]" />
                 <span>{bullet}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <p className="relative z-10 text-xs text-slate-400">
+        <p className="relative z-10 text-xs text-slate-300">
           Clubify · Sitios web autoadministrables para clubes deportivos
         </p>
       </div>
@@ -124,29 +116,24 @@ export default async function LoginPage({
         <div className="mx-auto flex w-full max-w-md items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-slate-950"
+            className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-[#1E293B] transition-colors hover:text-[#0B1B33]"
           >
             <ArrowLeft className="size-4" />
             Volver a Clubify
           </Link>
 
-          <div className="flex items-center gap-1.5 lg:hidden">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-slate-950 text-white">
-              <Shield className="size-3.5 text-emerald-400" />
-            </span>
-            <span className="font-landing-display text-lg font-extrabold text-slate-950 uppercase">
-              Clubify
-            </span>
-          </div>
+          <Link href="/" className="lg:hidden" aria-label="Clubify">
+            <ClubifyLogo variant="color" layout="full" className="h-7 w-auto" />
+          </Link>
         </div>
 
         <div className="mx-auto my-auto w-full max-w-md py-8">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-8">
             <div className="mb-6 space-y-1.5">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-950">
+              <h2 className="text-2xl font-bold tracking-tight text-[#0B1B33]">
                 Ingresar al panel
               </h2>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-[#1E293B]">
                 Ingresá con tu email y contraseña para administrar tu club.
               </p>
             </div>
@@ -157,7 +144,7 @@ export default async function LoginPage({
           </div>
         </div>
 
-        <div className="mx-auto w-full max-w-md text-center text-xs text-slate-500">
+        <div className="mx-auto w-full max-w-md text-center text-xs text-[#1E293B]/80">
           <p>¿Necesitás ayuda para ingresar o querés activar tu club?</p>
           {(waHref || mailHref) && (
             <div className="mt-1.5 flex flex-wrap items-center justify-center gap-4">
@@ -166,7 +153,7 @@ export default async function LoginPage({
                   href={waHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-[#D96E12] hover:underline"
                 >
                   <MessageCircle className="size-3.5" />
                   Escribir por WhatsApp
@@ -175,7 +162,7 @@ export default async function LoginPage({
               {mailHref && (
                 <a
                   href={mailHref}
-                  className="inline-flex items-center gap-1 font-medium text-slate-700 hover:underline"
+                  className="inline-flex items-center gap-1 font-medium text-[#0B1B33] hover:underline"
                 >
                   <Mail className="size-3.5" />
                   {settings.sales_email}
