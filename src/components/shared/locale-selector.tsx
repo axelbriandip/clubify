@@ -10,7 +10,7 @@ import {
 } from "@/lib/i18n/types";
 import { cn } from "@/lib/utils";
 
-const ADMIN_LOCALE_COOKIE = "clubify_admin_locale";
+const ADMIN_LOCALE_COOKIE = "grex_admin_locale";
 
 function getPublicClubLocaleCookieName(slug: string): string {
   const sanitized = slug
@@ -18,7 +18,7 @@ function getPublicClubLocaleCookieName(slug: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
-  return `clubify_club_locale_${sanitized || "default"}`;
+  return `grex_club_locale_${sanitized || "default"}`;
 }
 
 function setLocaleCookie(name: string, value: AppLocale) {

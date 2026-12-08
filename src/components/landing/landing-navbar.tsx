@@ -49,7 +49,7 @@ export function LandingNavbar({
         <Link
           href="/"
           className="flex items-center transition-opacity hover:opacity-90"
-          aria-label="Clubify"
+          aria-label="Grex Club"
         >
           <PlatformLogo layout="isotype" className="h-8 w-auto sm:hidden" />
           <PlatformLogo layout="full" className="hidden h-8 w-auto sm:block" />

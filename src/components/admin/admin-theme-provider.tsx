@@ -20,7 +20,7 @@ import {
 export type AdminThemePreference = "light" | "dark" | "system";
 export type ResolvedAdminTheme = "light" | "dark";
 
-const STORAGE_KEY = "clubify-admin-theme";
+const STORAGE_KEY = "grex-admin-theme";
 
 type AdminThemeContextValue = {
   theme: AdminThemePreference;

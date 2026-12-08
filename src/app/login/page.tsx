@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Barlow_Condensed, Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Mail, MessageCircle } from "lucide-react";
-import { ClubifyLogo } from "@/components/ClubifyLogo";
+import { BrandLogo } from "@/components/BrandLogo";
 import { LocaleSwitcher } from "@/components/landing/locale-currency-switcher";
 import {
   PlatformLogo,
@@ -32,9 +32,8 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Clubify — Access",
-  description:
-    "Access your sports club dashboard on Clubify.",
+  title: "Grex Club — Access",
+  description: "Access your sports club dashboard on Grex Club.",
 };
 
 async function LoginContent({
@@ -73,12 +72,12 @@ export default async function LoginPage({
 
   const helpMessage =
     locale === "en"
-      ? "Hi! I need help signing in to my club's Clubify dashboard."
-      : "Hola! Necesito ayuda para ingresar al panel de mi club en Clubify.";
+      ? "Hi! I need help signing in to my club's Grex Club dashboard."
+      : "Hola! Necesito ayuda para ingresar al panel de mi club en Grex Club.";
   const waHref = buildPlatformWhatsAppUrl(settings.sales_whatsapp, helpMessage);
   const mailHref = buildPlatformMailtoUrl(
     settings.sales_email,
-    "Clubify — Access Help",
+    "Grex Club — Access Help",
     helpMessage
   );
 
@@ -99,7 +98,7 @@ export default async function LoginPage({
 
         <div className="relative z-10">
           <Link href="/" className="inline-block">
-            <ClubifyLogo variant="white" layout="full" className="h-9 w-auto" />
+            <BrandLogo variant="white" layout="full" className="h-9 w-auto" />
           </Link>
         </div>
 
@@ -143,7 +142,7 @@ export default async function LoginPage({
               lightLabel={copy.switchToLight}
               darkLabel={copy.switchToDark}
             />
-            <Link href="/" className="lg:hidden" aria-label="Clubify">
+            <Link href="/" className="lg:hidden" aria-label="Grex Club">
               <PlatformLogo layout="full" className="h-7 w-auto" />
             </Link>
           </div>

@@ -6,7 +6,7 @@ import {
 import { SuperAdminShell } from "@/components/superadmin/sidebar";
 import { requireSuperAdmin } from "@/lib/auth-guard";
 
-export const metadata: Metadata = { title: "Panel Clubify" };
+export const metadata: Metadata = { title: "Panel Grex Club" };
 
 export default async function SuperAdminLayout({
   children,

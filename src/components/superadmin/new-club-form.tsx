@@ -35,7 +35,7 @@ type Credentials = {
 
 function credentialsText(c: Credentials) {
   return [
-    `Acceso a Clubify — ${c.clubName}`,
+    `Acceso a Grex Club — ${c.clubName}`,
     "",
     `Ingresá en: ${c.loginUrl}`,
     `Email: ${c.email}`,

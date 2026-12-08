@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Lock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
-import { ClubifyLogo } from "@/components/ClubifyLogo";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ClubCrest } from "@/components/public/club-crest";
 import {
   SOCIAL_LINK_KEYS,
@@ -316,7 +316,7 @@ export function PublicFooter({
               aria-label={copy.footer.poweredByAria}
             >
               <span className="text-[11px] text-slate-400">{copy.footer.poweredBy}</span>
-              <ClubifyLogo variant="white" layout="full" className="h-5 w-auto" />
+              <BrandLogo variant="white" layout="full" className="h-5 w-auto" />
             </Link>
           </div>
         </div>

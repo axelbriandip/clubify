@@ -23,11 +23,11 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Clubify — Sitios web autoadministrables para clubes deportivos",
+  title: "Grex Club — Presencia digital de primera",
   description:
-    "La web oficial de tu club lista para jugar: partidos, planteles, noticias con placas para redes, socios y sponsors. Autoadministrable desde el celular.",
+    "Portales oficiales autoadministrables para clubes deportivos: partidos, planteles, noticias con placas para redes, socios y sponsors. Autoadministrable desde el celular.",
   openGraph: {
-    title: "Clubify — Sitios web para clubes deportivos",
+    title: "Grex Club — Presencia digital de primera",
     description:
       "Mostrá partidos, planteles, noticias, campaña de socios y sponsors con los colores y escudos de tu club.",
     locale: "es_AR",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Clubify — Sitios web para clubes deportivos",
+    title: "Grex Club — Presencia digital de primera",
     description:
       "La web oficial de tu club, autoadministrable desde el celular.",
   },

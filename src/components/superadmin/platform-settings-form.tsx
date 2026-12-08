@@ -52,7 +52,7 @@ export function PlatformSettingsForm({
 
   const whatsappPreviewUrl = buildPlatformWhatsAppUrl(
     whatsapp,
-    "Hola! Quiero pedir una demo de Clubify para mi club."
+    "Hola! Quiero pedir una demo de Grex Club para mi club."
   );
 
   const savedDemoMissingOrSuspended =
@@ -110,7 +110,7 @@ export function PlatformSettingsForm({
                 name="sales_email"
                 type="email"
                 defaultValue={settings.sales_email ?? ""}
-                placeholder="hola@clubify.com.ar"
+                placeholder="hola@grexclub.com.ar"
               />
               <p className="text-xs text-muted-foreground">
                 Se usa como contacto alternativo si no hay WhatsApp cargado.
@@ -125,7 +125,7 @@ export function PlatformSettingsForm({
               name="instagram_url"
               type="url"
               defaultValue={settings.instagram_url ?? ""}
-              placeholder="https://instagram.com/clubify.ar"
+              placeholder="https://instagram.com/grexclub.ar"
             />
           </div>
 

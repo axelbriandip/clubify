@@ -40,7 +40,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) {
-    return { title: "Club no encontrado | Clubify" };
+    return { title: "Club no encontrado | Grex Club" };
   }
 
   const label = club.short_name || club.name;

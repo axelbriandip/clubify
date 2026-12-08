@@ -52,7 +52,7 @@ export default async function ClubUsuarioPage({
               <p className="text-xs text-blue-800 dark:text-blue-200/85">
                 Para editar los datos o restablecer la contraseña del
                 administrador de {club.name}, hacelo desde la ficha del club en
-                Panel Clubify.
+                Panel Grex Club.
               </p>
             </div>
           </div>

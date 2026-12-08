@@ -8,12 +8,12 @@ import {
   useState,
 } from "react";
 import { Moon, Sun } from "lucide-react";
-import { ClubifyLogo } from "@/components/ClubifyLogo";
+import { BrandLogo } from "@/components/BrandLogo";
 import { cn } from "@/lib/utils";
 
 export type PlatformThemeMode = "light" | "dark";
 
-const PLATFORM_THEME_STORAGE_KEY = "clubify_public_theme";
+const PLATFORM_THEME_STORAGE_KEY = "grex_public_theme";
 
 type PlatformThemeContextValue = {
   theme: PlatformThemeMode;
@@ -116,5 +116,5 @@ export function PlatformLogo({
 }) {
   const { theme } = usePlatformTheme();
   const variant = forceVariant ?? (theme === "dark" ? "white" : "color");
-  return <ClubifyLogo variant={variant} layout={layout} className={className} />;
+  return <BrandLogo variant={variant} layout={layout} className={className} />;
 }

@@ -27,7 +27,7 @@ export function useClubTheme() {
 }
 
 function clubThemeKey(slug: string) {
-  return `clubify_club_theme:${slug}`;
+  return `grex_club_theme:${slug}`;
 }
 
 export function ClubThemeProvider({

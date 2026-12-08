@@ -39,7 +39,7 @@ export default async function NewsOpenGraphImage({
             Sitio temporalmente inactivo
           </div>
           <div style={{ marginTop: 14, fontSize: 22, color: "#94a3b8" }}>
-            Powered by Clubify
+            Powered by Grex Club
           </div>
         </div>
       ),

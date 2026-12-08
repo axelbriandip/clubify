@@ -486,7 +486,7 @@ export const ADMIN_CLUB_COPY: Record<AppLocale, AdminClubCopy> = {
       currentPlanTitle: "Plan actual",
       limitsTitle: "Capacidades incluidas",
       suspendedNotice:
-        "Tu club se encuentra suspendido. Contactá a Clubify para regularizar el servicio.",
+        "Tu club se encuentra suspendido. Contactá a Grex Club para regularizar el servicio.",
     },
     usuarioModule: {
       title: "Mi Usuario",
@@ -780,7 +780,7 @@ export const ADMIN_CLUB_COPY: Record<AppLocale, AdminClubCopy> = {
       currentPlanTitle: "Plan actual",
       limitsTitle: "Capacidades incluidas",
       suspendedNotice:
-        "Tu club se encuentra suspendido. Contacta con Clubify para reactivar el servicio.",
+        "Tu club se encuentra suspendido. Contacta con Grex Club para reactivar el servicio.",
     },
     usuarioModule: {
       title: "Mi Usuario",
@@ -1074,7 +1074,7 @@ export const ADMIN_CLUB_COPY: Record<AppLocale, AdminClubCopy> = {
       currentPlanTitle: "Current plan",
       limitsTitle: "Included limits",
       suspendedNotice:
-        "Your club is currently suspended. Contact Clubify to reactivate your service.",
+        "Your club is currently suspended. Contact Grex Club to reactivate your service.",
     },
     usuarioModule: {
       title: "My Account",

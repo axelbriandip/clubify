@@ -11,7 +11,7 @@ import {
   Settings,
   Users,
 } from "lucide-react";
-import { ClubifyLogo } from "@/components/ClubifyLogo";
+import { BrandLogo } from "@/components/BrandLogo";
 import { AdminThemeToggle } from "@/components/admin/admin-theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,7 +63,7 @@ export function SuperAdminShell({
   const [open, setOpen] = useState(false);
 
   const currentSection =
-    NAV_ITEMS.find((item) => item.match(pathname))?.label ?? "Panel Clubify";
+    NAV_ITEMS.find((item) => item.match(pathname))?.label ?? "Panel Grex Club";
 
   const sidebarBody = (
     <div className="flex h-full flex-col">
@@ -71,12 +71,12 @@ export function SuperAdminShell({
 
       <div className="border-b border-border px-4 py-4">
         <Link href="/superadmin" className="block" onClick={() => setOpen(false)}>
-          <ClubifyLogo
+          <BrandLogo
             variant="color"
             layout="full"
             className="h-7 w-auto dark:hidden"
           />
-          <ClubifyLogo
+          <BrandLogo
             variant="white"
             layout="full"
             className="hidden h-7 w-auto dark:block"
@@ -166,19 +166,19 @@ export function SuperAdminShell({
               </SheetTrigger>
               <SheetContent side="left" className="w-72 p-0">
                 <SheetHeader className="sr-only">
-                  <SheetTitle>Panel Clubify</SheetTitle>
+                  <SheetTitle>Panel Grex Club</SheetTitle>
                   <SheetDescription>Navegación SuperAdmin</SheetDescription>
                 </SheetHeader>
                 {sidebarBody}
               </SheetContent>
             </Sheet>
 
-            <ClubifyLogo
+            <BrandLogo
               variant="color"
               layout="isotype"
               className="h-7 w-auto dark:hidden md:hidden"
             />
-            <ClubifyLogo
+            <BrandLogo
               variant="white"
               layout="isotype"
               className="hidden h-7 w-auto dark:block md:hidden"
@@ -186,7 +186,7 @@ export function SuperAdminShell({
 
             <div className="min-w-0">
               <p className="hidden text-[11px] font-medium text-muted-foreground md:block">
-                Panel Clubify
+                Panel Grex Club
               </p>
               <h2 className="truncate text-sm font-semibold text-foreground md:text-base">
                 {currentSection}

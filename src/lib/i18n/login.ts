@@ -30,7 +30,7 @@ export type LoginCopy = {
 
 export const LOGIN_COPY: Record<AppLocale, LoginCopy> = {
   "es-AR": {
-    backToHome: "Volver a Clubify",
+    backToHome: "Volver a Grex Club",
     heroTitleStart: "El panel oficial de tu club, ",
     heroTitleAccent: "siempre a mano",
     heroSubtitle:
@@ -41,7 +41,7 @@ export const LOGIN_COPY: Record<AppLocale, LoginCopy> = {
       "Modo claro y oscuro en todo el panel",
     ],
     trustFooter: "Acceso exclusivo para dirigentes y administradores habilitados.",
-    cardTitle: "Ingresar a Clubify",
+    cardTitle: "Ingresar a Grex Club",
     cardSubtitle: "Accedé al panel administrativo de tu club.",
     emailLabel: "Email",
     emailPlaceholder: "tu@club.com",
@@ -50,12 +50,12 @@ export const LOGIN_COPY: Record<AppLocale, LoginCopy> = {
     hidePassword: "Ocultar contraseña",
     submitIdle: "Ingresar",
     submitPending: "Ingresando...",
-    newClubPrefix: "¿Querés sumar tu club a Clubify?",
+    newClubPrefix: "¿Querés sumar tu club a Grex Club?",
     newClubLink: "Solicitá una demo",
     switchToLight: "Cambiar a modo claro",
     switchToDark: "Cambiar a modo oscuro",
     errors: {
-      noProfile: "Tu usuario no tiene un perfil habilitado en Clubify.",
+      noProfile: "Tu usuario no tiene un perfil habilitado en Grex Club.",
       inactive:
         "Tu cuenta está desactivada. Contactá al administrador del sistema.",
       invalidCredentials: "Email o contraseña incorrectos.",
@@ -63,7 +63,7 @@ export const LOGIN_COPY: Record<AppLocale, LoginCopy> = {
     },
   },
   "es-ES": {
-    backToHome: "Volver a Clubify",
+    backToHome: "Volver a Grex Club",
     heroTitleStart: "El panel oficial de tu club, ",
     heroTitleAccent: "siempre a mano",
     heroSubtitle:
@@ -74,7 +74,7 @@ export const LOGIN_COPY: Record<AppLocale, LoginCopy> = {
       "Modo claro y oscuro en todo el panel",
     ],
     trustFooter: "Acceso exclusivo para directivos y administradores autorizados.",
-    cardTitle: "Acceder a Clubify",
+    cardTitle: "Acceder a Grex Club",
     cardSubtitle: "Entra al panel de gestión de tu club.",
     emailLabel: "Correo electrónico",
     emailPlaceholder: "tu@club.com",
@@ -83,12 +83,12 @@ export const LOGIN_COPY: Record<AppLocale, LoginCopy> = {
     hidePassword: "Ocultar contraseña",
     submitIdle: "Acceder",
     submitPending: "Accediendo...",
-    newClubPrefix: "¿Quieres incorporar tu club a Clubify?",
+    newClubPrefix: "¿Quieres incorporar tu club a Grex Club?",
     newClubLink: "Solicita una demo",
     switchToLight: "Cambiar a modo claro",
     switchToDark: "Cambiar a modo oscuro",
     errors: {
-      noProfile: "Tu usuario no tiene un perfil habilitado en Clubify.",
+      noProfile: "Tu usuario no tiene un perfil habilitado en Grex Club.",
       inactive:
         "Tu cuenta está desactivada. Contacta con el administrador del sistema.",
       invalidCredentials: "Correo electrónico o contraseña incorrectos.",
@@ -96,7 +96,7 @@ export const LOGIN_COPY: Record<AppLocale, LoginCopy> = {
     },
   },
   en: {
-    backToHome: "Back to Clubify",
+    backToHome: "Back to Grex Club",
     heroTitleStart: "Your club's official dashboard, ",
     heroTitleAccent: "always at hand",
     heroSubtitle:
@@ -107,7 +107,7 @@ export const LOGIN_COPY: Record<AppLocale, LoginCopy> = {
       "Light and dark mode across the entire panel",
     ],
     trustFooter: "Restricted access for authorized club directors and admins.",
-    cardTitle: "Sign in to Clubify",
+    cardTitle: "Sign in to Grex Club",
     cardSubtitle: "Access your club's admin dashboard.",
     emailLabel: "Email",
     emailPlaceholder: "you@club.com",
@@ -116,12 +116,12 @@ export const LOGIN_COPY: Record<AppLocale, LoginCopy> = {
     hidePassword: "Hide password",
     submitIdle: "Sign in",
     submitPending: "Signing in...",
-    newClubPrefix: "Want to bring your club onto Clubify?",
+    newClubPrefix: "Want to bring your club onto Grex Club?",
     newClubLink: "Request a demo",
     switchToLight: "Switch to light mode",
     switchToDark: "Switch to dark mode",
     errors: {
-      noProfile: "Your account does not have an active profile in Clubify.",
+      noProfile: "Your account does not have an active profile in Grex Club.",
       inactive: "Your account is disabled. Please contact your system administrator.",
       invalidCredentials: "Incorrect email or password.",
       missingFields: "Please enter your email and password.",

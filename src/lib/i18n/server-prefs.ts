@@ -10,9 +10,9 @@ import {
   type AppLocale,
 } from "./types";
 
-export const LOCALE_COOKIE = "clubify_locale";
-export const CURRENCY_COOKIE = "clubify_currency";
-export const ADMIN_LOCALE_COOKIE = "clubify_admin_locale";
+export const LOCALE_COOKIE = "grex_locale";
+export const CURRENCY_COOKIE = "grex_currency";
+export const ADMIN_LOCALE_COOKIE = "grex_admin_locale";
 
 export function getPublicClubLocaleCookieName(slug: string): string {
   const sanitized = slug
@@ -20,7 +20,7 @@ export function getPublicClubLocaleCookieName(slug: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
-  return `clubify_club_locale_${sanitized || "default"}`;
+  return `grex_club_locale_${sanitized || "default"}`;
 }
 
 export async function getLandingPreferences(searchParams?: {

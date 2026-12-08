@@ -212,7 +212,7 @@ export const PUBLIC_CLUB_COPY: Record<AppLocale, PublicClubCopy> = {
   "es-AR": {
     metadata: {
       officialSiteSuffix: "Sitio Oficial",
-      notFoundTitle: "Club no encontrado | Clubify",
+      notFoundTitle: "Club no encontrado | Grex Club",
       clubDescriptionPrefix: "Sitio web oficial de",
       newsTitle: "Noticias",
       newsDescriptionPrefix: "Todas las noticias y novedades de",
@@ -426,7 +426,7 @@ export const PUBLIC_CLUB_COPY: Record<AppLocale, PublicClubCopy> = {
       rightsReserved: "Todos los derechos reservados.",
       adminAccess: "Acceso Admin",
       poweredBy: "Desarrollado con",
-      poweredByAria: "Desarrollado con Clubify",
+      poweredByAria: "Desarrollado con Grex Club",
     },
     suspended: {
       title: "Sitio temporalmente inactivo",
@@ -437,7 +437,7 @@ export const PUBLIC_CLUB_COPY: Record<AppLocale, PublicClubCopy> = {
   "es-ES": {
     metadata: {
       officialSiteSuffix: "Web Oficial",
-      notFoundTitle: "Club no encontrado | Clubify",
+      notFoundTitle: "Club no encontrado | Grex Club",
       clubDescriptionPrefix: "Web oficial de",
       newsTitle: "Noticias",
       newsDescriptionPrefix: "Todas las noticias y actualidad de",
@@ -651,7 +651,7 @@ export const PUBLIC_CLUB_COPY: Record<AppLocale, PublicClubCopy> = {
       rightsReserved: "Todos los derechos reservados.",
       adminAccess: "Acceso Admin",
       poweredBy: "Desarrollado con",
-      poweredByAria: "Desarrollado con Clubify",
+      poweredByAria: "Desarrollado con Grex Club",
     },
     suspended: {
       title: "Web temporalmente inactiva",
@@ -662,7 +662,7 @@ export const PUBLIC_CLUB_COPY: Record<AppLocale, PublicClubCopy> = {
   en: {
     metadata: {
       officialSiteSuffix: "Official Site",
-      notFoundTitle: "Club not found | Clubify",
+      notFoundTitle: "Club not found | Grex Club",
       clubDescriptionPrefix: "Official website of",
       newsTitle: "News",
       newsDescriptionPrefix: "Latest news and updates from",
@@ -873,7 +873,7 @@ export const PUBLIC_CLUB_COPY: Record<AppLocale, PublicClubCopy> = {
       rightsReserved: "All rights reserved.",
       adminAccess: "Admin Access",
       poweredBy: "Powered by",
-      poweredByAria: "Powered by Clubify",
+      poweredByAria: "Powered by Grex Club",
     },
     suspended: {
       title: "Site temporarily unavailable",

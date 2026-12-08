@@ -14,23 +14,27 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://somosclubify.vercel.app"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://grexclub.vercel.app"
   ),
-  title: "Clubify — Sitios web autoadministrables para clubes deportivos",
+  applicationName: "Grex Club",
+  title: {
+    default: "Grex Club — Presencia digital de primera",
+    template: "%s · Grex Club",
+  },
   description:
-    "La web oficial de tu club lista para jugar: partidos, planteles, noticias, socios y sponsors. Autoadministrable desde el celular.",
+    "Portales oficiales autoadministrables para clubes deportivos: partidos, planteles, noticias, socios y sponsors. Autoadministrable desde el celular.",
   openGraph: {
-    title: "Clubify — La web oficial de tu club, lista para jugar",
+    title: "Grex Club — Presencia digital de primera",
     description:
-      "Partidos, planteles, noticias, socios y sponsors. Autoadministrable desde el celular.",
+      "Portales oficiales autoadministrables para clubes deportivos: partidos, planteles, noticias, socios y sponsors.",
     locale: "es_AR",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Clubify — La web oficial de tu club, lista para jugar",
+    title: "Grex Club — Presencia digital de primera",
     description:
-      "Partidos, planteles, noticias, socios y sponsors. Autoadministrable desde el celular.",
+      "Portales oficiales autoadministrables para clubes deportivos: partidos, planteles, noticias, socios y sponsors.",
   },
 };
 

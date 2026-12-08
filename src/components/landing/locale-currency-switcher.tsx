@@ -12,8 +12,8 @@ import {
 } from "@/lib/i18n/types";
 import { cn } from "@/lib/utils";
 
-const LOCALE_COOKIE = "clubify_locale";
-const CURRENCY_COOKIE = "clubify_currency";
+const LOCALE_COOKIE = "grex_locale";
+const CURRENCY_COOKIE = "grex_currency";
 
 function setCookie(name: string, value: string) {
   document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${60 * 60 * 24 * 365}; SameSite=Lax`;

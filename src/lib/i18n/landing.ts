@@ -140,12 +140,12 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       switchToDark: "Cambiar a modo oscuro",
     },
     hero: {
-      badge: "Plataforma oficial para clubes deportivos",
+      badge: "Grex Club · Presencia digital de primera",
       titleStart: "La web oficial que tu club merece, ",
       titleAccent: "lista en minutos",
       subtitle:
         "Partidos, planteles, noticias, socios y sponsors en un sitio profesional con los colores y el escudo de tu institución. Fácil de actualizar desde el celular.",
-      ctaPrimary: "Quiero mi club en Clubify",
+      ctaPrimary: "Quiero mi club en Grex Club",
       ctaDemo: "Ver club demo",
       ctaPanel: "Ir al panel",
       trustItems: [
@@ -153,7 +153,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         "Colores y escudo propios",
         "Placas listas para WhatsApp e Instagram",
       ],
-      mockupUrlPrefix: "clubify.app/",
+      mockupUrlPrefix: "grexclub.app/",
       mockupLive: "Sitio oficial en vivo",
       mockupHeadline: "Temporada Oficial 2026",
       mockupSubheadline: "Primera División · Agenda, plantel y novedades",
@@ -233,7 +233,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
     },
     demo: {
       eyebrow: "Sitio en vivo",
-      title: "Mirá cómo se ve un club real en Clubify",
+      title: "Mirá cómo se ve un club real en Grex Club",
       subtitle:
         "Navegá nuestro club de ejemplo con portada, partidos, planteles, noticias y socios funcionando en tiempo real.",
       badge: "Demo oficial",
@@ -321,7 +321,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         },
         {
           q: "¿El Plan Pro permite usar nuestro dominio propio?",
-          a: "Sí. En el Plan Club tenés tu enlace directo dentro de Clubify y en el Plan Pro podés conectar el dominio propio de tu institución (como .com, .com.ar, .es u otro).",
+          a: "Sí. En el Plan Club tenés tu enlace directo dentro de Grex Club y en el Plan Pro podés conectar el dominio propio de tu institución (como .com, .com.ar, .es u otro).",
         },
         {
           q: "¿Cómo se abona el servicio mensual?",
@@ -348,12 +348,12 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       whatsappContactPrefix: "WhatsApp:",
     },
     whatsappMessages: {
-      heroDemo: "Hola! Quiero activar mi club en Clubify y pedir una demo.",
-      demoSection: "Hola! Vi la demo de Clubify y quiero consultar por mi club.",
-      planBasic: "Hola! Quiero consultar por el Plan Club de Clubify.",
-      planPro: "Hola! Quiero consultar por el Plan Pro de Clubify.",
-      finalCta: "Hola! Quiero información para sumar mi club a Clubify.",
-      emailSubject: "Consulta por Clubify",
+      heroDemo: "Hola! Quiero activar mi club en Grex Club y pedir una demo.",
+      demoSection: "Hola! Vi la demo de Grex Club y quiero consultar por mi club.",
+      planBasic: "Hola! Quiero consultar por el Plan Club de Grex Club.",
+      planPro: "Hola! Quiero consultar por el Plan Pro de Grex Club.",
+      finalCta: "Hola! Quiero información para sumar mi club a Grex Club.",
+      emailSubject: "Consulta por Grex Club",
       emailBody: "Hola, quiero información para activar el sitio web de mi club.",
     },
   },
@@ -374,12 +374,12 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       switchToDark: "Cambiar a modo oscuro",
     },
     hero: {
-      badge: "Plataforma oficial para clubes deportivos",
+      badge: "Grex Club · Presencia digital de primera",
       titleStart: "La web oficial que tu club merece, ",
       titleAccent: "lista en minutos",
       subtitle:
         "Partidos, plantillas, noticias, socios y patrocinadores en una web profesional con los colores y el escudo de tu entidad. Muy fácil de actualizar desde el móvil.",
-      ctaPrimary: "Quiero mi club en Clubify",
+      ctaPrimary: "Quiero mi club en Grex Club",
       ctaDemo: "Ver club demo",
       ctaPanel: "Ir al panel",
       trustItems: [
@@ -387,7 +387,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         "Colores y escudo propios",
         "Diseños listos para WhatsApp e Instagram",
       ],
-      mockupUrlPrefix: "clubify.app/",
+      mockupUrlPrefix: "grexclub.app/",
       mockupLive: "Web oficial en directo",
       mockupHeadline: "Temporada Oficial 2026",
       mockupSubheadline: "Primer Equipo · Calendario, plantilla y actualidad",
@@ -467,7 +467,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
     },
     demo: {
       eyebrow: "Web en directo",
-      title: "Descubre cómo se ve un club real en Clubify",
+      title: "Descubre cómo se ve un club real en Grex Club",
       subtitle:
         "Explora nuestro club de ejemplo con portada, partidos, plantillas, noticias y socios funcionando en tiempo real.",
       badge: "Demo oficial",
@@ -555,7 +555,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         },
         {
           q: "¿El Plan Pro permite usar nuestro dominio propio?",
-          a: "Sí. En el Plan Club tienes tu enlace directo en Clubify y en el Plan Pro puedes conectar el dominio propio de tu club (.es, .com, etc.).",
+          a: "Sí. En el Plan Club tienes tu enlace directo en Grex Club y en el Plan Pro puedes conectar el dominio propio de tu club (.es, .com, etc.).",
         },
         {
           q: "¿Cómo se abona el servicio mensual?",
@@ -582,12 +582,12 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       whatsappContactPrefix: "WhatsApp:",
     },
     whatsappMessages: {
-      heroDemo: "¡Hola! Quiero activar mi club en Clubify y solicitar una demo.",
-      demoSection: "¡Hola! He visto la demo de Clubify y quiero consultar por mi club.",
-      planBasic: "¡Hola! Quiero consultar por el Plan Club de Clubify.",
-      planPro: "¡Hola! Quiero consultar por el Plan Pro de Clubify.",
-      finalCta: "¡Hola! Quiero información para incorporar mi club a Clubify.",
-      emailSubject: "Consulta sobre Clubify",
+      heroDemo: "¡Hola! Quiero activar mi club en Grex Club y solicitar una demo.",
+      demoSection: "¡Hola! He visto la demo de Grex Club y quiero consultar por mi club.",
+      planBasic: "¡Hola! Quiero consultar por el Plan Club de Grex Club.",
+      planPro: "¡Hola! Quiero consultar por el Plan Pro de Grex Club.",
+      finalCta: "¡Hola! Quiero información para incorporar mi club a Grex Club.",
+      emailSubject: "Consulta sobre Grex Club",
       emailBody: "Hola, quiero información para activar la web de mi club.",
     },
   },
@@ -608,12 +608,12 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       switchToDark: "Switch to dark mode",
     },
     hero: {
-      badge: "Official platform for sports clubs",
+      badge: "Grex Club · First-division digital presence",
       titleStart: "The official website your club deserves, ",
       titleAccent: "ready in minutes",
       subtitle:
         "Fixtures, squads, news, memberships, and sponsors in a professional website tailored with your club's colors and crest. Effortless to update from your phone.",
-      ctaPrimary: "Launch my club on Clubify",
+      ctaPrimary: "Launch my club on Grex Club",
       ctaDemo: "View demo club",
       ctaPanel: "Go to dashboard",
       trustItems: [
@@ -621,7 +621,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         "Your own colors and crest",
         "Auto-generated graphics for WhatsApp & Instagram",
       ],
-      mockupUrlPrefix: "clubify.app/",
+      mockupUrlPrefix: "grexclub.app/",
       mockupLive: "Official live site",
       mockupHeadline: "Official Season 2026",
       mockupSubheadline: "First Team · Fixtures, squad & club news",
@@ -701,7 +701,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
     },
     demo: {
       eyebrow: "Live showcase",
-      title: "See how a real club looks on Clubify",
+      title: "See how a real club looks on Grex Club",
       subtitle:
         "Explore our live demo club with homepage hero, match center, squads, news, and membership pages.",
       badge: "Official demo",
@@ -789,7 +789,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         },
         {
           q: "Does the Pro Plan support our own custom domain?",
-          a: "Yes. On the Club Plan you get your direct Clubify link, and on the Pro Plan you can connect your institution's own custom domain.",
+          a: "Yes. On the Club Plan you get your direct Grex Club link, and on the Pro Plan you can connect your institution's own custom domain.",
         },
         {
           q: "How does monthly billing work?",
@@ -816,12 +816,12 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       whatsappContactPrefix: "WhatsApp:",
     },
     whatsappMessages: {
-      heroDemo: "Hi! I'd like to activate my club on Clubify and request a demo.",
-      demoSection: "Hi! I saw the Clubify demo and would like to ask about my club.",
-      planBasic: "Hi! I'd like to ask about the Clubify Club Plan.",
-      planPro: "Hi! I'd like to ask about the Clubify Pro Plan.",
-      finalCta: "Hi! I'd like more information to onboard my club onto Clubify.",
-      emailSubject: "Clubify inquiry",
+      heroDemo: "Hi! I'd like to activate my club on Grex Club and request a demo.",
+      demoSection: "Hi! I saw the Grex Club demo and would like to ask about my club.",
+      planBasic: "Hi! I'd like to ask about the Grex Club Club Plan.",
+      planPro: "Hi! I'd like to ask about the Grex Club Pro Plan.",
+      finalCta: "Hi! I'd like more information to onboard my club onto Grex Club.",
+      emailSubject: "Grex Club inquiry",
       emailBody: "Hi, I'd like more information to launch my club's official website.",
     },
   },

@@ -100,7 +100,7 @@ export const PLAN_COMPARISON: PlanFeatureRow[] = [
   },
   {
     label: "Dominio web",
-    basico: "Ruta en Clubify (/[slug])",
+    basico: "Ruta en Grex Club (/[slug])",
     pro: "Dominio propio habilitado",
   },
 ];

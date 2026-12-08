@@ -19,7 +19,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { ClubifyLogo } from "@/components/ClubifyLogo";
+import { BrandLogo } from "@/components/BrandLogo";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { CurrencySwitcher } from "@/components/landing/locale-currency-switcher";
 import { PlatformThemeProvider } from "@/components/platform/platform-theme";
@@ -65,7 +65,7 @@ function PlanContactButton({
   const waHref = buildPlatformWhatsAppUrl(whatsapp, waMessage);
   const mailHref = buildPlatformMailtoUrl(
     email,
-    `${planLabel} — Clubify`,
+    `${planLabel} — Grex Club`,
     waMessage
   );
   const href = waHref ?? mailHref;
@@ -684,7 +684,7 @@ export function ClubifyLanding({
       <footer className="border-t border-white/10 bg-[#071224] py-8 text-slate-300">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs sm:flex-row sm:px-6">
           <div className="flex items-center gap-3">
-            <ClubifyLogo variant="white" layout="full" className="h-7 w-auto" />
+            <BrandLogo variant="white" layout="full" className="h-7 w-auto" />
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4">

@@ -34,7 +34,7 @@ export function SuspendedClubView({
           {copy.description}
         </p>
         <p className="mt-8 text-xs font-medium text-slate-400">
-          Powered by Clubify
+          Powered by Grex Club
         </p>
       </div>
     </div>

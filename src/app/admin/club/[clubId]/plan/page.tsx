@@ -35,11 +35,11 @@ import { cn } from "@/lib/utils";
 
 const PLAN_TEXT = {
   "es-AR": {
-    manageInClubify: "Gestionar plan y pagos en Panel Clubify",
+    manageInClubify: "Gestionar plan y pagos en Panel Grex Club",
     suspendedTitle: "El club se encuentra suspendido",
     suspendedSuperAdmin:
-      "El sitio público muestra el aviso de sitio inactivo y los administradores del club solo tienen acceso a esta sección hasta reactivarlo desde el Panel Clubify.",
-    readOnlySubtitle: "Información de solo lectura administrada por Clubify.",
+      "El sitio público muestra el aviso de sitio inactivo y los administradores del club solo tienen acceso a esta sección hasta reactivarlo desde el Panel Grex Club.",
+    readOnlySubtitle: "Información de solo lectura administrada por Grex Club.",
     planStart: "Inicio del plan",
     planEnd: "Fin del plan",
     gracePrefix: "Límite de gracia",
@@ -57,7 +57,7 @@ const PLAN_TEXT = {
     proPlan: "Plan Pro",
     yourPlan: "Tu plan",
     paymentsTitle: "Historial de pagos",
-    paymentsDesc: "Pagos registrados manualmente por Clubify.",
+    paymentsDesc: "Pagos registrados manualmente por Grex Club.",
     noPayments: "Todavía no hay pagos registrados para este club.",
     dateCol: "Fecha",
     periodCol: "Período cubierto",
@@ -65,11 +65,11 @@ const PLAN_TEXT = {
     notesCol: "Detalle",
   },
   "es-ES": {
-    manageInClubify: "Gestionar plan y pagos en Panel Clubify",
+    manageInClubify: "Gestionar plan y pagos en Panel Grex Club",
     suspendedTitle: "El club se encuentra suspendido",
     suspendedSuperAdmin:
-      "El sitio público muestra el aviso de sitio inactivo y los administradores del club solo tienen acceso a esta sección hasta reactivarlo desde el Panel Clubify.",
-    readOnlySubtitle: "Información de solo lectura administrada por Clubify.",
+      "El sitio público muestra el aviso de sitio inactivo y los administradores del club solo tienen acceso a esta sección hasta reactivarlo desde el Panel Grex Club.",
+    readOnlySubtitle: "Información de solo lectura administrada por Grex Club.",
     planStart: "Inicio del plan",
     planEnd: "Fin del plan",
     gracePrefix: "Límite de gracia",
@@ -87,7 +87,7 @@ const PLAN_TEXT = {
     proPlan: "Plan Pro",
     yourPlan: "Tu plan",
     paymentsTitle: "Historial de pagos",
-    paymentsDesc: "Pagos registrados manualmente por Clubify.",
+    paymentsDesc: "Pagos registrados manualmente por Grex Club.",
     noPayments: "Todavía no hay pagos registrados para este club.",
     dateCol: "Fecha",
     periodCol: "Período cubierto",
@@ -95,11 +95,11 @@ const PLAN_TEXT = {
     notesCol: "Detalle",
   },
   en: {
-    manageInClubify: "Manage plan & payments in Clubify Panel",
+    manageInClubify: "Manage plan & payments in Grex Club Panel",
     suspendedTitle: "This club is suspended",
     suspendedSuperAdmin:
-      "The public site shows an inactive notice and club admins only have access to this section until reactivated from the Clubify Panel.",
-    readOnlySubtitle: "Read-only information managed by Clubify.",
+      "The public site shows an inactive notice and club admins only have access to this section until reactivated from the Grex Club Panel.",
+    readOnlySubtitle: "Read-only information managed by Grex Club.",
     planStart: "Plan start",
     planEnd: "Plan end",
     gracePrefix: "Grace period limit",
@@ -117,7 +117,7 @@ const PLAN_TEXT = {
     proPlan: "Pro Plan",
     yourPlan: "Your plan",
     paymentsTitle: "Payment history",
-    paymentsDesc: "Payments manually recorded by Clubify.",
+    paymentsDesc: "Payments manually recorded by Grex Club.",
     noPayments: "No payments recorded for this club yet.",
     dateCol: "Date",
     periodCol: "Period covered",

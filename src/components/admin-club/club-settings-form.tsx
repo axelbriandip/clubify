@@ -68,7 +68,7 @@ const SETTINGS_EXTRA: Record<
     slugHintEditable:
       "Solo minúsculas, números y guiones. Editarlo cambia la URL pública.",
     slugHintReadonly:
-      "El slug solo puede ser modificado por un administrador de Clubify.",
+      "El slug solo puede ser modificado por un administrador de Grex Club.",
     crestOriginalHint: "Versión principal a color (uso general).",
     crestWhiteHint: "Se utiliza sobre fondos oscuros o de color.",
     crestBlackHint: "Se utiliza sobre fondos claros o blancos.",
@@ -88,7 +88,7 @@ const SETTINGS_EXTRA: Record<
     slugHintEditable:
       "Solo minúsculas, números y guiones. Editarlo cambia la URL pública.",
     slugHintReadonly:
-      "El slug solo puede ser modificado por un administrador de Clubify.",
+      "El slug solo puede ser modificado por un administrador de Grex Club.",
     crestOriginalHint: "Versión principal a color (uso general).",
     crestWhiteHint: "Se utiliza sobre fondos oscuros o de color.",
     crestBlackHint: "Se utiliza sobre fondos claros o blancos.",
@@ -107,7 +107,7 @@ const SETTINGS_EXTRA: Record<
     invalidSecondary: "Secondary color must use #RRGGBB format.",
     slugHintEditable:
       "Lowercase letters, numbers, and hyphens only. Changing it updates the public URL.",
-    slugHintReadonly: "Only a Clubify administrator can change the slug.",
+    slugHintReadonly: "Only a Grex Club administrator can change the slug.",
     crestOriginalHint: "Main full-color version (general use).",
     crestWhiteHint: "Used over dark or colored backgrounds.",
     crestBlackHint: "Used over light or white backgrounds.",

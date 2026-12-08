@@ -37,12 +37,12 @@ export async function login(
   if (!profile) {
     await supabase.auth.signOut();
     return {
-      error: "Tu usuario no tiene un perfil asignado. Contactá a Clubify.",
+      error: "Tu usuario no tiene un perfil asignado. Contactá a Grex Club.",
     };
   }
   if (!profile.is_active) {
     await supabase.auth.signOut();
-    return { error: "Tu usuario está desactivado. Contactá a Clubify." };
+    return { error: "Tu usuario está desactivado. Contactá a Grex Club." };
   }
 
   // `next` solo se respeta si es una ruta interna (evita open redirect);

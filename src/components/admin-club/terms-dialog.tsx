@@ -27,11 +27,11 @@ const TERMS_TEXT: Record<
   "es-AR": {
     buttonLabel: "Ver términos y condiciones",
     title: "Términos y Condiciones del Servicio",
-    description: "Condiciones generales de uso de la plataforma Clubify (MVP).",
+    description: "Condiciones generales de uso de la plataforma Grex Club (MVP).",
     items: [
       {
         heading: "1. Objeto del servicio:",
-        body: "Clubify brinda al club una plataforma web autoadministrable para publicar información institucional, planteles, noticias, socios y sponsors según el plan contratado (Básico o Pro).",
+        body: "Grex Club brinda al club una plataforma web autoadministrable para publicar información institucional, planteles, noticias, socios y sponsors según el plan contratado (Básico o Pro).",
       },
       {
         heading: "2. Pagos y vigencia:",
@@ -47,18 +47,18 @@ const TERMS_TEXT: Record<
       },
       {
         heading: "5. Soporte y acceso técnico:",
-        body: "El equipo administrador de Clubify puede acceder al panel del club con fines de soporte técnico, configuración inicial o mantenimiento.",
+        body: "El equipo administrador de Grex Club puede acceder al panel del club con fines de soporte técnico, configuración inicial o mantenimiento.",
       },
     ],
   },
   "es-ES": {
     buttonLabel: "Ver términos y condiciones",
     title: "Términos y Condiciones del Servicio",
-    description: "Condiciones generales de uso de la plataforma Clubify (MVP).",
+    description: "Condiciones generales de uso de la plataforma Grex Club (MVP).",
     items: [
       {
         heading: "1. Objeto del servicio:",
-        body: "Clubify ofrece al club una plataforma web autoadministrable para publicar información institucional, plantillas, noticias, socios y patrocinadores según el plan contratado (Básico o Pro).",
+        body: "Grex Club ofrece al club una plataforma web autoadministrable para publicar información institucional, plantillas, noticias, socios y patrocinadores según el plan contratado (Básico o Pro).",
       },
       {
         heading: "2. Pagos y vigencia:",
@@ -74,18 +74,18 @@ const TERMS_TEXT: Record<
       },
       {
         heading: "5. Soporte y acceso técnico:",
-        body: "El equipo administrador de Clubify puede acceder al panel del club con fines de soporte técnico, configuración inicial o mantenimiento.",
+        body: "El equipo administrador de Grex Club puede acceder al panel del club con fines de soporte técnico, configuración inicial o mantenimiento.",
       },
     ],
   },
   en: {
     buttonLabel: "View terms & conditions",
     title: "Terms & Conditions of Service",
-    description: "General terms of use for the Clubify platform (MVP).",
+    description: "General terms of use for the Grex Club platform (MVP).",
     items: [
       {
         heading: "1. Scope of service:",
-        body: "Clubify provides the club with a self-managed web platform to publish institutional information, squads, news, membership info, and sponsors according to the subscribed plan (Basic or Pro).",
+        body: "Grex Club provides the club with a self-managed web platform to publish institutional information, squads, news, membership info, and sponsors according to the subscribed plan (Basic or Pro).",
       },
       {
         heading: "2. Payments & validity:",
@@ -101,7 +101,7 @@ const TERMS_TEXT: Record<
       },
       {
         heading: "5. Support & technical access:",
-        body: "The Clubify admin team may access the club's panel for technical support, initial setup, or maintenance.",
+        body: "The Grex Club admin team may access the club's panel for technical support, initial setup, or maintenance.",
       },
     ],
   },
