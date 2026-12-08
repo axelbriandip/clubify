@@ -147,6 +147,7 @@ export async function updateClubSettings(
     default_theme: payload.default_theme,
     logo_on_light: payload.logo_on_light,
     logo_on_dark: payload.logo_on_dark,
+    footer_tagline: payload.footer_tagline,
   };
   // Crítico por `trg_protect_club_columns`: solo SUPERADMIN envía `slug`.
   if (ctx.isSuperAdmin && payload.slug !== undefined) {
@@ -235,6 +236,7 @@ export async function updateClubSettings(
   }
 
   refreshClub(clubId);
+  revalidatePath(`/${payload.slug ?? ctx.club.slug}`, "layout");
   if (ctx.isSuperAdmin) revalidatePath("/superadmin", "layout");
   return { ok: true, message: "Ajustes del club guardados." };
 }

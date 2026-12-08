@@ -15,6 +15,7 @@ import {
 } from "@/lib/clubs";
 import { calculateAge, formatDate } from "@/lib/format";
 import { getPublicClubCopy } from "@/lib/i18n";
+import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import { DOMINANT_SIDE_LABELS } from "@/lib/planteles";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import {
@@ -100,7 +101,8 @@ export default async function PublicMemberDetailPage({
     ? `/${club.slug}/planteles?${backParams.toString()}`
     : `/${club.slug}/planteles`;
 
-  const copy = getPublicClubCopy(club.locale);
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
+  const copy = getPublicClubCopy(effectiveLocale);
   const age = calculateAge(member.birth_date, club.timezone);
   const originParts = [member.birth_city, member.birth_country].filter(
     (v): v is string => Boolean(v && v.trim())
@@ -242,7 +244,7 @@ export default async function PublicMemberDetailPage({
                     <div>
                       <dt className="sr-only">{copy.squads.birthDateSr}</dt>
                       <dd className="font-medium text-slate-100">
-                        {formatDate(member.birth_date, club.locale)}
+                        {formatDate(member.birth_date, effectiveLocale)}
                         {age !== null ? ` · ${age} ${copy.squads.yearsOld}` : ""}
                       </dd>
                     </div>

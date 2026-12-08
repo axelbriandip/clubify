@@ -4,6 +4,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import type { AppLocale } from "@/lib/i18n/types";
 import { createClient } from "@/lib/supabase/client";
 import {
   CLUB_ASSETS_BUCKET,
@@ -13,6 +16,43 @@ import {
   type AssetModule,
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+
+const UPLOAD_EXTRA: Record<
+  AppLocale,
+  {
+    uploadError: string;
+    uploadSuccess: string;
+    genericError: string;
+    uploadingLabel: string;
+    previewAlt: string;
+    emptyLabel: string;
+  }
+> = {
+  "es-AR": {
+    uploadError: "No se pudo subir la imagen. Intentá de nuevo.",
+    uploadSuccess: "Imagen subida. Guardá los cambios para aplicarla.",
+    genericError: "Ocurrió un error al subir la imagen.",
+    uploadingLabel: "Subiendo imagen…",
+    previewAlt: "Vista previa",
+    emptyLabel: "Sin imagen cargada",
+  },
+  "es-ES": {
+    uploadError: "No se pudo subir la imagen. Inténtalo de nuevo.",
+    uploadSuccess: "Imagen subida. Guarda los cambios para aplicarla.",
+    genericError: "Ocurrió un error al subir la imagen.",
+    uploadingLabel: "Subiendo imagen…",
+    previewAlt: "Vista previa",
+    emptyLabel: "Sin imagen cargada",
+  },
+  en: {
+    uploadError: "Could not upload image. Please try again.",
+    uploadSuccess: "Image uploaded. Save changes to apply it.",
+    genericError: "An error occurred while uploading the image.",
+    uploadingLabel: "Uploading image…",
+    previewAlt: "Preview",
+    emptyLabel: "No image uploaded",
+  },
+};
 
 export type PreviewTone = "neutral" | "dark" | "light";
 
@@ -54,6 +94,9 @@ export function ImageUpload({
   disabled?: boolean;
 }) {
   const inputId = useId();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = UPLOAD_EXTRA[adminLocale];
   const fileRef = useRef<HTMLInputElement>(null);
   const isControlled = value !== undefined;
   const [internal, setInternal] = useState<string | null>(defaultValue);
@@ -104,9 +147,7 @@ export function ImageUpload({
         });
 
       if (uploadError) {
-        toast.error(
-          uploadError.message || "No se pudo subir la imagen. Intentá de nuevo."
-        );
+        toast.error(uploadError.message || t.uploadError);
         return;
       }
 
@@ -127,9 +168,9 @@ export function ImageUpload({
       pendingUploadsRef.current.add(publicUrl);
       onSessionUpload?.(publicUrl);
       commitUrl(publicUrl);
-      toast.success("Imagen subida. Guardá los cambios para aplicarla.");
+      toast.success(t.uploadSuccess);
     } catch {
-      toast.error("Ocurrió un error al subir la imagen.");
+      toast.error(t.genericError);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -177,13 +218,13 @@ export function ImageUpload({
         {uploading ? (
           <div className="flex flex-col items-center gap-1.5 text-xs text-muted-foreground">
             <Loader2 className="size-5 animate-spin" />
-            <span>Subiendo imagen…</span>
+            <span>{t.uploadingLabel}</span>
           </div>
         ) : currentUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={currentUrl}
-            alt={label ?? "Vista previa"}
+            alt={label ?? t.previewAlt}
             className={cn(
               "max-h-full max-w-full rounded",
               aspect === "wide" ? "h-full w-full object-cover" : "object-contain"
@@ -201,7 +242,7 @@ export function ImageUpload({
             )}
           >
             <ImagePlus className="size-5" />
-            <span>Sin imagen cargada</span>
+            <span>{t.emptyLabel}</span>
           </div>
         )}
       </div>
@@ -216,7 +257,7 @@ export function ImageUpload({
           onClick={() => fileRef.current?.click()}
         >
           <Upload />
-          {currentUrl ? "Reemplazar" : "Subir imagen"}
+          {currentUrl ? copy.media.changeBtn : copy.media.uploadBtn}
         </Button>
         {currentUrl && (
           <Button
@@ -228,7 +269,7 @@ export function ImageUpload({
             onClick={handleRemove}
           >
             <Trash2 />
-            Quitar
+            {copy.media.removeBtn}
           </Button>
         )}
       </div>

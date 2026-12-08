@@ -16,6 +16,7 @@ import {
   type SquadMember,
 } from "@/lib/clubs";
 import { getPublicClubCopy } from "@/lib/i18n";
+import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import { normalizePlantelParams } from "@/lib/planteles";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import {
@@ -32,8 +33,9 @@ export async function generateMetadata({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) return { title: "Squads" };
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
   return {
-    title: getPublicClubCopy(club.locale).metadata.squadsTitle,
+    title: getPublicClubCopy(effectiveLocale).metadata.squadsTitle,
   };
 }
 
@@ -48,7 +50,8 @@ export default async function PublicPlantelesPage({
   const query = await searchParams;
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
-  const copy = getPublicClubCopy(club.locale);
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
+  const copy = getPublicClubCopy(effectiveLocale);
 
   const supabase = await createClient();
   const [{ data: disciplines }, { data: categories }, { data: roles }] =
@@ -119,7 +122,7 @@ export default async function PublicPlantelesPage({
         subtitle={copy.squads.pageSubtitle}
         breadcrumbCurrent={copy.squads.pageTitle}
         banner={resolveSectionBanner(club, "planteles")}
-        locale={club.locale}
+        locale={effectiveLocale}
       />
 
       <section className="py-10 sm:py-12">
@@ -127,7 +130,7 @@ export default async function PublicPlantelesPage({
           {disciplineList.length === 0 ? (
             <PublicEmptyState
               icon={Users}
-              locale={club.locale}
+              locale={effectiveLocale}
               description={copy.squads.emptyDisciplines}
             />
           ) : (
@@ -138,7 +141,7 @@ export default async function PublicPlantelesPage({
                 categories={categoryList}
                 activeDisciplineId={activeDisciplineId}
                 activeCategoryId={activeCategoryId}
-                locale={club.locale}
+                locale={effectiveLocale}
               />
 
               {activeDiscipline && (
@@ -163,13 +166,13 @@ export default async function PublicPlantelesPage({
               {!activeCategoryId ? (
                 <PublicEmptyState
                   icon={Users}
-                  locale={club.locale}
+                  locale={effectiveLocale}
                   description={copy.squads.emptyCategories}
                 />
               ) : playerGroups.length === 0 && staff.length === 0 ? (
                 <PublicEmptyState
                   icon={Users}
-                  locale={club.locale}
+                  locale={effectiveLocale}
                   description={copy.squads.emptyMembers}
                 />
               ) : (
@@ -204,7 +207,7 @@ export default async function PublicPlantelesPage({
                                 disciplineId={activeDisciplineId}
                                 categoryId={activeCategoryId}
                                 isPro={isPro}
-                                locale={club.locale}
+                                locale={effectiveLocale}
                                 timezone={club.timezone}
                               />
                             ))}
@@ -240,7 +243,7 @@ export default async function PublicPlantelesPage({
                             disciplineId={activeDisciplineId}
                             categoryId={activeCategoryId}
                             isPro={isPro}
-                            locale={club.locale}
+                            locale={effectiveLocale}
                             timezone={club.timezone}
                           />
                         ))}

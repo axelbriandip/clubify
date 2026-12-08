@@ -26,7 +26,106 @@ import {
 import { PlanBadge, StatusBadge } from "@/components/superadmin/status-badges";
 import { SECTION_BANNER_KEYS, type Club } from "@/lib/clubs";
 import { daysUntil, formatDate } from "@/lib/format";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import { normalizeLocale, type AppLocale } from "@/lib/i18n/types";
 import { cn } from "@/lib/utils";
+
+const DASHBOARD_EXTRA: Record<
+  AppLocale,
+  {
+    helloPrefix: string;
+    heroSummary: string;
+    editHomeBtn: string;
+    checklistTitle: string;
+    checklistDesc: (done: number, total: number) => string;
+    stepCrest: string;
+    stepCrestAction: string;
+    stepBanners: (done: number, total: number) => string;
+    stepBannersAction: string;
+    stepSlides: string;
+    stepSlidesAction: string;
+    stepContent: string;
+    stepContentAction: string;
+    planCardDesc: string;
+    overdueShort: (d: number) => string;
+    dueToday: string;
+    dueInDays: (d: number) => string;
+    visualIdentityTitle: string;
+    visualIdentityDesc: string;
+  }
+> = {
+  "es-AR": {
+    helloPrefix: "Hola,",
+    heroSummary:
+      "Resumen general de tu sitio público y accesos rápidos para administrar el club.",
+    editHomeBtn: "Editar portada",
+    checklistTitle: "Puesta a punto del sitio",
+    checklistDesc: (done, total) =>
+      `${done} de ${total} pasos completados para tener el club listo.`,
+    stepCrest: "Subir escudo oficial del club",
+    stepCrestAction: "Cargar escudo",
+    stepBanners: (done, total) =>
+      `Configurar portadas por sección (${done}/${total})`,
+    stepBannersAction: "Ir a portadas",
+    stepSlides: "Agregar al menos un slide en la portada principal",
+    stepSlidesAction: "Editar inicio",
+    stepContent: "Publicar noticias o cargar integrantes del plantel",
+    stepContentAction: "Cargar contenido",
+    planCardDesc: "Vigencia y próximo vencimiento de la suscripción.",
+    overdueShort: (d) => `Vencido hace ${d}d`,
+    dueToday: "Vence hoy",
+    dueInDays: (d) => `En ${d} días`,
+    visualIdentityTitle: "Identidad visual",
+    visualIdentityDesc: "Escudos, colores y portadas de cada sección.",
+  },
+  "es-ES": {
+    helloPrefix: "Hola,",
+    heroSummary:
+      "Resumen general de tu sitio público y accesos rápidos para administrar el club.",
+    editHomeBtn: "Editar portada",
+    checklistTitle: "Puesta a punto del sitio",
+    checklistDesc: (done, total) =>
+      `${done} de ${total} pasos completados para tener el club listo.`,
+    stepCrest: "Subir escudo oficial del club",
+    stepCrestAction: "Cargar escudo",
+    stepBanners: (done, total) =>
+      `Configurar portadas por sección (${done}/${total})`,
+    stepBannersAction: "Ir a portadas",
+    stepSlides: "Añadir al menos un slide en la portada principal",
+    stepSlidesAction: "Editar inicio",
+    stepContent: "Publicar noticias o cargar integrantes de la plantilla",
+    stepContentAction: "Cargar contenido",
+    planCardDesc: "Vigencia y próximo vencimiento de la suscripción.",
+    overdueShort: (d) => `Vencido hace ${d}d`,
+    dueToday: "Vence hoy",
+    dueInDays: (d) => `En ${d} días`,
+    visualIdentityTitle: "Identidad visual",
+    visualIdentityDesc: "Escudos, colores y portadas de cada sección.",
+  },
+  en: {
+    helloPrefix: "Hello,",
+    heroSummary:
+      "Overview of your public site and quick shortcuts to manage your club.",
+    editHomeBtn: "Edit home",
+    checklistTitle: "Site setup checklist",
+    checklistDesc: (done, total) =>
+      `${done} of ${total} steps completed to get your club ready.`,
+    stepCrest: "Upload official club crest",
+    stepCrestAction: "Upload crest",
+    stepBanners: (done, total) => `Configure section banners (${done}/${total})`,
+    stepBannersAction: "Go to banners",
+    stepSlides: "Add at least one slide to the main home carousel",
+    stepSlidesAction: "Edit home",
+    stepContent: "Publish news or add squad members",
+    stepContentAction: "Add content",
+    planCardDesc: "Current validity and next subscription expiration.",
+    overdueShort: (d) => `Overdue ${d}d`,
+    dueToday: "Due today",
+    dueInDays: (d) => `In ${d} days`,
+    visualIdentityTitle: "Visual identity",
+    visualIdentityDesc: "Crests, colors, and section banners.",
+  },
+};
 
 export type ClubDashboardStats = {
   slidesCount: number;
@@ -43,56 +142,66 @@ export function DashboardOverview({
   stats,
   isSuperAdmin,
   isSuspended,
+  adminLocale,
 }: {
   club: Club;
   stats: ClubDashboardStats;
   isSuperAdmin: boolean;
   isSuspended: boolean;
+  adminLocale?: AppLocale;
 }) {
+  const locale = normalizeLocale(adminLocale ?? club.locale);
+  const copy = getAdminClubCopy(locale);
+  const t = DASHBOARD_EXTRA[locale];
   const base = `/admin/club/${club.id}`;
   const displayName = club.short_name || club.name;
   const endDays = club.plan_end_date ? daysUntil(club.plan_end_date) : null;
 
   const statCards = [
     {
-      label: "Portada (Slides)",
+      label: copy.dashboard.slidesLabel,
       value: stats.slidesCount,
-      hint: stats.slidesCount === 0 ? "Sin slides activos" : "En carrusel principal",
+      hint:
+        stats.slidesCount === 0
+          ? copy.dashboard.slidesEmpty
+          : copy.dashboard.slidesActive,
       href: `${base}/inicio`,
       icon: ImageIcon,
     },
     {
-      label: "Partidos cargados",
+      label: copy.dashboard.matchesLabel,
       value: stats.matchesCount,
-      hint: "Agenda y resultados",
+      hint: copy.dashboard.matchesHint,
       href: `${base}/inicio`,
       icon: Calendar,
     },
     {
-      label: "Planteles",
+      label: copy.dashboard.squadsLabel,
       value: stats.squadCount,
-      hint: "Jugadores y cuerpo técnico",
+      hint: copy.dashboard.squadsHint,
       href: `${base}/planteles`,
       icon: UsersRound,
     },
     {
-      label: "Noticias",
+      label: copy.dashboard.newsLabel,
       value: stats.newsCount,
-      hint: "Novedades publicadas",
+      hint: copy.dashboard.newsHint,
       href: `${base}/noticias`,
       icon: Newspaper,
     },
     {
-      label: "Sponsors",
+      label: copy.dashboard.sponsorsLabel,
       value: stats.sponsorsCount,
-      hint: "Auspiciantes visibles",
+      hint: copy.dashboard.sponsorsHint,
       href: `${base}/sponsors`,
       icon: Megaphone,
     },
     {
-      label: "Socios",
-      value: stats.hasMembershipInfo ? "Activo" : "Pendiente",
-      hint: stats.hasMembershipInfo ? "Información cargada" : "Falta configurar",
+      label: copy.dashboard.membersLabel,
+      value: stats.hasMembershipInfo ? copy.common.active : copy.common.pending,
+      hint: stats.hasMembershipInfo
+        ? copy.dashboard.membersConfigured
+        : copy.dashboard.membersPending,
       href: `${base}/socios`,
       icon: Users,
     },
@@ -101,28 +210,28 @@ export function DashboardOverview({
   const hasCrest = Boolean(club.logo_original_url || club.logo_white_url || club.logo_black_url);
   const checklist = [
     {
-      label: "Subir escudo oficial del club",
+      label: t.stepCrest,
       done: hasCrest,
       href: `${base}/ajustes`,
-      action: "Cargar escudo",
+      action: t.stepCrestAction,
     },
     {
-      label: `Configurar portadas por sección (${stats.configuredBannersCount}/${SECTION_BANNER_KEYS.length})`,
+      label: t.stepBanners(stats.configuredBannersCount, SECTION_BANNER_KEYS.length),
       done: stats.configuredBannersCount > 0,
       href: `${base}/ajustes`,
-      action: "Ir a portadas",
+      action: t.stepBannersAction,
     },
     {
-      label: "Agregar al menos un slide en la portada principal",
+      label: t.stepSlides,
       done: stats.slidesCount > 0,
       href: `${base}/inicio`,
-      action: "Editar inicio",
+      action: t.stepSlidesAction,
     },
     {
-      label: "Publicar noticias o cargar integrantes del plantel",
+      label: t.stepContent,
       done: stats.newsCount > 0 || stats.squadCount > 0,
       href: stats.newsCount === 0 ? `${base}/noticias` : `${base}/planteles`,
-      action: "Cargar contenido",
+      action: t.stepContentAction,
     },
   ];
 
@@ -135,14 +244,12 @@ export function DashboardOverview({
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              Hola, {displayName}
+              {t.helloPrefix} {displayName}
             </h1>
             <PlanBadge plan={club.plan_type} />
             <StatusBadge status={club.status} />
           </div>
-          <p className="text-sm text-muted-foreground">
-            Resumen general de tu sitio público y accesos rápidos para administrar el club.
-          </p>
+          <p className="text-sm text-muted-foreground">{t.heroSummary}</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -155,7 +262,7 @@ export function DashboardOverview({
             className="min-h-10 ring-1 ring-black/10 hover:opacity-90 dark:ring-white/15"
           >
             <Home className="size-4" />
-            Editar portada
+            {t.editHomeBtn}
           </Button>
           <Button
             variant="outline"
@@ -168,7 +275,7 @@ export function DashboardOverview({
               />
             }
           >
-            Ver sitio público
+            {copy.dashboard.viewSite}
             <ExternalLink className="size-4" />
           </Button>
         </div>
@@ -177,9 +284,7 @@ export function DashboardOverview({
       {isSuperAdmin && isSuspended && (
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <span>
-            Este club está <strong>suspendido</strong>. Como SuperAdmin podés navegar y editar todo el panel, mientras que el club solo puede acceder a Mi Plan.
-          </span>
+          <span>{copy.common.suspendedBanner}</span>
         </div>
       )}
 
@@ -226,9 +331,9 @@ export function DashboardOverview({
         <Card className="lg:col-span-3">
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div>
-              <CardTitle>Puesta a punto del sitio</CardTitle>
+              <CardTitle>{t.checklistTitle}</CardTitle>
               <CardDescription>
-                {completedSteps} de {checklist.length} pasos completados para tener el club listo.
+                {t.checklistDesc(completedSteps, checklist.length)}
               </CardDescription>
             </div>
             <span
@@ -283,18 +388,18 @@ export function DashboardOverview({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <CreditCard className="size-4 text-muted-foreground" />
-                Estado de tu plan
+                {copy.dashboard.planCardTitle}
               </CardTitle>
-              <CardDescription>
-                Vigencia y próximo vencimiento de la suscripción.
-              </CardDescription>
+              <CardDescription>{t.planCardDesc}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between rounded-xl border border-border bg-muted/35 px-3.5 py-3">
                 <div>
-                  <p className="text-xs text-muted-foreground">Vencimiento</p>
+                  <p className="text-xs text-muted-foreground">
+                    {copy.dashboard.endDateLabel}
+                  </p>
                   <p className="text-sm font-semibold text-foreground">
-                    {formatDate(club.plan_end_date)}
+                    {formatDate(club.plan_end_date, locale)}
                   </p>
                 </div>
                 {endDays !== null && (
@@ -309,10 +414,10 @@ export function DashboardOverview({
                     )}
                   >
                     {endDays < 0
-                      ? `Vencido hace ${Math.abs(endDays)}d`
+                      ? t.overdueShort(Math.abs(endDays))
                       : endDays === 0
-                        ? "Vence hoy"
-                        : `En ${endDays} días`}
+                        ? t.dueToday
+                        : t.dueInDays(endDays)}
                   </span>
                 )}
               </div>
@@ -322,7 +427,7 @@ export function DashboardOverview({
                 className="min-h-10 w-full justify-between"
                 render={<Link href={`${base}/plan`} />}
               >
-                Ver detalle de Mi Plan
+                {copy.dashboard.managePlanBtn}
                 <ArrowRight className="size-4" />
               </Button>
             </CardContent>
@@ -332,11 +437,9 @@ export function DashboardOverview({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Settings className="size-4 text-muted-foreground" />
-                Identidad visual
+                {t.visualIdentityTitle}
               </CardTitle>
-              <CardDescription>
-                Escudos, colores y portadas de cada sección.
-              </CardDescription>
+              <CardDescription>{t.visualIdentityDesc}</CardDescription>
             </CardHeader>
             <CardContent>
               <Button
@@ -344,7 +447,7 @@ export function DashboardOverview({
                 className="min-h-10 w-full justify-between"
                 render={<Link href={`${base}/ajustes`} />}
               >
-                Abrir Ajustes del Club
+                {copy.dashboard.editSettingsBtn}
                 <ArrowRight className="size-4" />
               </Button>
             </CardContent>

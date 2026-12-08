@@ -8,6 +8,7 @@ import {
   ClubThemeToggle,
   useClubTheme,
 } from "@/components/public/club-theme-shell";
+import { PublicClubLocaleSelector } from "@/components/shared/locale-selector";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -17,7 +18,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import type { Discipline, SquadCategory } from "@/lib/clubs";
-import { getPublicClubCopy } from "@/lib/i18n";
+import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 import {
   getClubInitials,
   pickClubCrest,
@@ -31,6 +32,7 @@ type PublicNavbarProps = {
   theme: ClubTheme;
   disciplines: Discipline[];
   categories: SquadCategory[];
+  locale?: AppLocale;
 };
 
 type OpenDropdown = "club" | "planteles" | null;
@@ -39,6 +41,7 @@ export function PublicNavbar({
   club,
   disciplines,
   categories,
+  locale,
 }: PublicNavbarProps) {
   const pathname = usePathname();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -71,7 +74,8 @@ export function PublicNavbar({
 
   const { theme: clubMode } = useClubTheme();
   const basePath = `/${club.slug}`;
-  const copy = getPublicClubCopy(club.locale);
+  const effectiveLocale = locale ?? club.locale ?? DEFAULT_LOCALE;
+  const copy = getPublicClubCopy(effectiveLocale);
   const activeLogoUrl = pickClubCrest(club, clubMode);
   const darkLogoUrl = pickClubCrest(club, "dark");
   const displayName = club.short_name || club.name;
@@ -356,7 +360,12 @@ export function PublicNavbar({
             <ActiveIndicator active={isSociosActive} />
           </Link>
 
-          <div className="pl-2">
+          <div className="flex items-center gap-1.5 pl-2">
+            <PublicClubLocaleSelector
+              slug={club.slug}
+              locale={effectiveLocale}
+              ariaLabel="Language"
+            />
             <ClubThemeToggle
               lightLabel={copy.nav.switchToLight}
               darkLabel={copy.nav.switchToDark}
@@ -415,6 +424,15 @@ export function PublicNavbar({
                   </span>
                 </SheetTitle>
               </SheetHeader>
+
+              <div className="border-b border-[var(--club-border)] px-4 py-3">
+                <PublicClubLocaleSelector
+                  slug={club.slug}
+                  locale={effectiveLocale}
+                  ariaLabel="Language"
+                  className="w-full justify-center"
+                />
+              </div>
 
               <nav className="flex flex-col gap-1 p-4" aria-label={copy.nav.mobileMenuAria}>
                 <Link

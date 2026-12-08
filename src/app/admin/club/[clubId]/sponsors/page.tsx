@@ -3,6 +3,8 @@ import { AlertTriangle } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { SponsorsManager } from "@/components/admin-club/sponsors-manager";
 import { requireClubAccess } from "@/lib/auth-guard";
+import { getAdminClubCopy } from "@/lib/i18n";
+import { resolveAdminClubLocale } from "@/lib/i18n/server-prefs";
 import {
   SPONSOR_CATEGORY_COLUMNS,
   SPONSOR_COLUMNS,
@@ -42,21 +44,20 @@ export default async function ClubSponsorsPage({
   ]);
 
   const limits = PLAN_LIMITS[club.plan_type];
+  const adminLocale = await resolveAdminClubLocale(club.locale);
+  const copy = getAdminClubCopy(adminLocale);
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Sponsors"
-        description={`Organizá los niveles y auspiciantes de ${club.short_name || club.name}.`}
+        title={copy.sponsorsModule.title}
+        description={`${copy.sponsorsModule.description} ${club.short_name || club.name}.`}
       />
 
       {isSuperAdmin && isSuspended && (
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <span>
-            Este club está <strong>suspendido</strong>. Como SuperAdmin podés
-            editar sus sponsors normalmente.
-          </span>
+          <span>{copy.common.suspendedBanner}</span>
         </div>
       )}
 

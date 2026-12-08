@@ -43,6 +43,7 @@ import { DisciplineRolesDialog } from "@/components/admin-club/discipline-roles-
 import { DisciplinesDialog } from "@/components/admin-club/disciplines-dialog";
 import { SquadCategoriesDialog } from "@/components/admin-club/squad-categories-dialog";
 import { SquadMemberDialog } from "@/components/admin-club/squad-member-dialog";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import { deleteSquadMember } from "@/app/admin/club/[clubId]/planteles-actions";
 import type {
   Discipline,
@@ -51,7 +52,208 @@ import type {
   SquadMember,
 } from "@/lib/clubs";
 import { calculateAge } from "@/lib/format";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import type { AppLocale } from "@/lib/i18n/types";
 import { sortSquadMembers, type MemberFilter } from "@/lib/planteles";
+
+const PLANTELES_EXTRA: Record<
+  AppLocale,
+  {
+    deletedToast: string;
+    proBadge: string;
+    noRole: string;
+    yearsOld: string;
+    viewCard: string;
+    basicPlanNotice: string;
+    overLimitPre: string;
+    overLimitDisc: (count: number, max: number) => string;
+    overLimitAnd: string;
+    overLimitCat: (name: string, count: number, max: number) => string;
+    overLimitPost: string;
+    step1Discipline: string;
+    positionsBtn: string;
+    manageBtn: string;
+    selectDiscAria: string;
+    noDisciplinesOpt: string;
+    step2Category: string;
+    featuredInHome: string;
+    selectCatAria: string;
+    noCatInDisc: string;
+    createDiscFirst: string;
+    noDiscTitle: string;
+    noDiscDesc: string;
+    createFirstDiscBtn: string;
+    noCatTitle: (disc: string) => string;
+    noCatDesc: string;
+    createFirstCatBtn: string;
+    cardDesc: string;
+    allFilter: (n: number) => string;
+    searchPlaceholder: string;
+    searchAria: string;
+    noMembersTitle: string;
+    noMembersDesc: string;
+    addFirstMemberBtn: string;
+    noSearchTitle: string;
+    noSearchDesc: string;
+    clearFiltersBtn: string;
+    noPlayersInView: string;
+    noStaffInView: string;
+    deleteTitle: string;
+    deleteConfirmPre: string;
+    deleteConfirmPost: string;
+  }
+> = {
+  "es-AR": {
+    deletedToast: "Integrante eliminado.",
+    proBadge: "Ficha PRO",
+    noRole: "Sin posición/cargo",
+    yearsOld: "años",
+    viewCard: "Ver ficha",
+    basicPlanNotice:
+      "En el Plan Básico se muestra la grilla estándar de planteles. La ficha individual detallada (ciudad/país, lado hábil, biografía y trayectoria) es exclusiva del Plan Pro — si ya tenías datos cargados, se conservan intactos.",
+    overLimitPre: "Tu club supera los límites de plan en",
+    overLimitDisc: (count, max) => `Disciplinas (${count}/${max})`,
+    overLimitAnd: " y ",
+    overLimitCat: (name, count, max) =>
+      `Categorías en ${name} (${count}/${max})`,
+    overLimitPost:
+      ". Podés seguir gestionando y eliminando lo existente, pero no crear nuevos hasta quedar debajo del tope o pasar al Plan Pro.",
+    step1Discipline: "1. Disciplina",
+    positionsBtn: "Posiciones",
+    manageBtn: "Gestionar",
+    selectDiscAria: "Seleccionar disciplina",
+    noDisciplinesOpt: "Sin disciplinas cargadas",
+    step2Category: "2. Categoría",
+    featuredInHome: "Destacada en Inicio",
+    selectCatAria: "Seleccionar categoría",
+    noCatInDisc: "Sin categorías en esta disciplina",
+    createDiscFirst: "Primero creá una disciplina",
+    noDiscTitle: "Todavía no creaste disciplinas",
+    noDiscDesc:
+      "Para cargar jugadores y cuerpo técnico, primero creá al menos una disciplina (ej: Fútbol, Básquet o Hockey).",
+    createFirstDiscBtn: "Crear primera disciplina",
+    noCatTitle: (disc) => `La disciplina ${disc} todavía no tiene categorías`,
+    noCatDesc:
+      "Creá una división o plantel (ej: Primera, Reserva, Sub-17) para empezar a cargar integrantes.",
+    createFirstCatBtn: "Crear primera categoría",
+    cardDesc: "Jugadores ordenados por dorsal y cuerpo técnico por apellido.",
+    allFilter: (n) => `Todos (${n})`,
+    searchPlaceholder: "Buscar por nombre, dorsal…",
+    searchAria: "Buscar integrantes",
+    noMembersTitle: "Todavía no cargaste integrantes en esta categoría",
+    noMembersDesc:
+      "Agregá jugadores o miembros del cuerpo técnico para mostrar el plantel en el sitio.",
+    addFirstMemberBtn: "Agregar primer integrante",
+    noSearchTitle: "Ningún integrante coincide con la búsqueda",
+    noSearchDesc: "Probá limpiar el buscador o cambiar el filtro.",
+    clearFiltersBtn: "Limpiar filtros",
+    noPlayersInView: "Sin jugadores en esta vista.",
+    noStaffInView: "Sin miembros de cuerpo técnico en esta vista.",
+    deleteTitle: "¿Eliminar integrante?",
+    deleteConfirmPre: "Se eliminará a",
+    deleteConfirmPost: "y sus imágenes asociadas.",
+  },
+  "es-ES": {
+    deletedToast: "Integrante eliminado.",
+    proBadge: "Ficha PRO",
+    noRole: "Sin posición/cargo",
+    yearsOld: "años",
+    viewCard: "Ver ficha",
+    basicPlanNotice:
+      "En el Plan Básico se muestra la cuadrícula estándar de plantillas. La ficha individual detallada (ciudad/país, lado hábil, biografía y trayectoria) es exclusiva del Plan Pro — si ya tenías datos guardados, se conservan intactos.",
+    overLimitPre: "Tu club supera los límites del plan en",
+    overLimitDisc: (count, max) => `Disciplinas (${count}/${max})`,
+    overLimitAnd: " y ",
+    overLimitCat: (name, count, max) =>
+      `Categorías en ${name} (${count}/${max})`,
+    overLimitPost:
+      ". Puedes seguir gestionando y eliminando lo existente, pero no crear nuevos hasta quedar por debajo del límite o pasar al Plan Pro.",
+    step1Discipline: "1. Disciplina",
+    positionsBtn: "Posiciones",
+    manageBtn: "Gestionar",
+    selectDiscAria: "Seleccionar disciplina",
+    noDisciplinesOpt: "Sin disciplinas creadas",
+    step2Category: "2. Categoría",
+    featuredInHome: "Destacada en Inicio",
+    selectCatAria: "Seleccionar categoría",
+    noCatInDisc: "Sin categorías en esta disciplina",
+    createDiscFirst: "Primero crea una disciplina",
+    noDiscTitle: "Todavía no has creado disciplinas",
+    noDiscDesc:
+      "Para añadir jugadores y cuerpo técnico, primero crea al menos una disciplina (ej: Fútbol, Baloncesto o Hockey).",
+    createFirstDiscBtn: "Crear primera disciplina",
+    noCatTitle: (disc) => `La disciplina ${disc} todavía no tiene categorías`,
+    noCatDesc:
+      "Crea una división o plantilla (ej: Primera, Filial, Sub-17) para empezar a añadir integrantes.",
+    createFirstCatBtn: "Crear primera categoría",
+    cardDesc: "Jugadores ordenados por dorsal y cuerpo técnico por apellido.",
+    allFilter: (n) => `Todos (${n})`,
+    searchPlaceholder: "Buscar por nombre, dorsal…",
+    searchAria: "Buscar integrantes",
+    noMembersTitle: "Todavía no has añadido integrantes en esta categoría",
+    noMembersDesc:
+      "Añade jugadores o miembros del cuerpo técnico para mostrar la plantilla en el sitio.",
+    addFirstMemberBtn: "Añadir primer integrante",
+    noSearchTitle: "Ningún integrante coincide con la búsqueda",
+    noSearchDesc: "Prueba a limpiar el buscador o cambiar el filtro.",
+    clearFiltersBtn: "Limpiar filtros",
+    noPlayersInView: "Sin jugadores en esta vista.",
+    noStaffInView: "Sin miembros de cuerpo técnico en esta vista.",
+    deleteTitle: "¿Eliminar integrante?",
+    deleteConfirmPre: "Se eliminará a",
+    deleteConfirmPost: "y sus imágenes asociadas.",
+  },
+  en: {
+    deletedToast: "Member deleted.",
+    proBadge: "PRO Profile",
+    noRole: "No position/role",
+    yearsOld: "yrs",
+    viewCard: "View profile",
+    basicPlanNotice:
+      "On the Basic Plan, the standard squad grid is shown. Detailed individual profiles (city/country, dominant side, bio, and career history) are exclusive to the Pro Plan — any previously saved data is preserved.",
+    overLimitPre: "Your club exceeds plan limits in",
+    overLimitDisc: (count, max) => `Disciplines (${count}/${max})`,
+    overLimitAnd: " and ",
+    overLimitCat: (name, count, max) =>
+      `Categories in ${name} (${count}/${max})`,
+    overLimitPost:
+      ". You can still manage and delete existing items, but cannot create new ones until below the limit or upgraded to Pro.",
+    step1Discipline: "1. Discipline",
+    positionsBtn: "Positions",
+    manageBtn: "Manage",
+    selectDiscAria: "Select discipline",
+    noDisciplinesOpt: "No disciplines added",
+    step2Category: "2. Category",
+    featuredInHome: "Featured on Home",
+    selectCatAria: "Select category",
+    noCatInDisc: "No categories in this discipline",
+    createDiscFirst: "Create a discipline first",
+    noDiscTitle: "No disciplines created yet",
+    noDiscDesc:
+      "To add players and coaching staff, first create at least one discipline (e.g. Soccer, Basketball, or Hockey).",
+    createFirstDiscBtn: "Create first discipline",
+    noCatTitle: (disc) => `${disc} has no categories yet`,
+    noCatDesc:
+      "Create a division or squad (e.g. First Team, Reserve, U-17) to start adding members.",
+    createFirstCatBtn: "Create first category",
+    cardDesc: "Players sorted by jersey number and staff by last name.",
+    allFilter: (n) => `All (${n})`,
+    searchPlaceholder: "Search by name, number…",
+    searchAria: "Search members",
+    noMembersTitle: "No members added in this category yet",
+    noMembersDesc:
+      "Add players or coaching staff members to display the squad on your site.",
+    addFirstMemberBtn: "Add first member",
+    noSearchTitle: "No members match your search",
+    noSearchDesc: "Try clearing the search box or changing the filter.",
+    clearFiltersBtn: "Clear filters",
+    noPlayersInView: "No players in this view.",
+    noStaffInView: "No coaching staff in this view.",
+    deleteTitle: "Delete member?",
+    deleteConfirmPre: "This will delete",
+    deleteConfirmPost: "and their associated images.",
+  },
+};
 
 function MemberAvatar({ member }: { member: SquadMember }) {
   if (member.photo_url) {
@@ -103,6 +305,9 @@ export function PlantelesManager({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = PLANTELES_EXTRA[adminLocale];
   const [pending, startTransition] = useTransition();
 
   const [disciplinesOpen, setDisciplinesOpen] = useState(false);
@@ -160,7 +365,7 @@ export function PlantelesManager({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Integrante eliminado.");
+      toast.success(result.message ?? t.deletedToast);
       setDeletingMember(null);
       router.refresh();
     });
@@ -219,13 +424,13 @@ export function PlantelesManager({
                   variant="outline"
                   className="border-violet-200 bg-violet-50 text-[10px] text-violet-700 dark:border-violet-800/60 dark:bg-violet-950/50 dark:text-violet-300"
                 >
-                  Ficha PRO
+                  {t.proBadge}
                 </Badge>
               )}
             </div>
             <p className="truncate text-xs text-muted-foreground">
-              {m.position_or_role || "Sin posición/cargo"}
-              {age !== null ? ` · ${age} años` : ""}
+              {m.position_or_role || t.noRole}
+              {age !== null ? ` · ${age} ${t.yearsOld}` : ""}
             </p>
           </div>
         </div>
@@ -241,7 +446,7 @@ export function PlantelesManager({
                 <a href={detailHref} target="_blank" rel="noopener noreferrer" />
               }
             >
-              Ver ficha
+              {t.viewCard}
               <ExternalLink className="size-3.5" />
             </Button>
           )}
@@ -253,7 +458,7 @@ export function PlantelesManager({
             onClick={() => setMemberDialog(m)}
           >
             <Pencil />
-            Editar
+            {copy.common.edit}
           </Button>
           <Button
             type="button"
@@ -262,7 +467,7 @@ export function PlantelesManager({
             className="size-10 text-destructive sm:size-8"
             disabled={pending}
             onClick={() => setDeletingMember(m)}
-            aria-label={`Eliminar a ${m.first_name} ${m.last_name}`}
+            aria-label={`${copy.common.delete} ${m.first_name} ${m.last_name}`}
           >
             <Trash2 />
           </Button>
@@ -276,12 +481,7 @@ export function PlantelesManager({
       {!isPro && (
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
           <Sparkles className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          <span>
-            En el <strong>Plan Básico</strong> se muestra la grilla estándar de
-            planteles. La ficha individual detallada (ciudad/país, lado hábil,
-            biografía y trayectoria) es exclusiva del <strong>Plan Pro</strong>{" "}
-            — si ya tenías datos cargados, se conservan intactos.
-          </span>
+          <span>{t.basicPlanNotice}</span>
         </div>
       )}
 
@@ -289,16 +489,19 @@ export function PlantelesManager({
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span>
-            Tu club supera los límites de plan en{" "}
-            {overDisciplines
-              ? `Disciplinas (${disciplines.length}/${maxDisciplines})`
+            {t.overLimitPre}{" "}
+            {overDisciplines && maxDisciplines !== null
+              ? t.overLimitDisc(disciplines.length, maxDisciplines)
               : ""}
-            {overDisciplines && overCategories ? " y " : ""}
-            {overCategories
-              ? `Categorías en ${activeDiscipline?.name} (${categoriesInDiscipline.length}/${maxCategoriesPerDiscipline})`
+            {overDisciplines && overCategories ? t.overLimitAnd : ""}
+            {overCategories && maxCategoriesPerDiscipline !== null
+              ? t.overLimitCat(
+                  activeDiscipline?.name ?? "",
+                  categoriesInDiscipline.length,
+                  maxCategoriesPerDiscipline
+                )
               : ""}
-            . Podés seguir gestionando y eliminando lo existente, pero no crear
-            nuevos hasta quedar debajo del tope o pasar al Plan Pro.
+            {t.overLimitPost}
           </span>
         </div>
       )}
@@ -309,11 +512,13 @@ export function PlantelesManager({
           <div className="space-y-2.5 rounded-xl border border-border bg-muted/20 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold">1. Disciplina</span>
+                <span className="text-sm font-semibold">
+                  {t.step1Discipline}
+                </span>
                 <Badge variant="secondary">
                   {maxDisciplines !== null
                     ? `${disciplines.length} / ${maxDisciplines}`
-                    : `${disciplines.length} · Ilimitadas`}
+                    : `${disciplines.length} · ${copy.common.unlimited}`}
                 </Badge>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -326,7 +531,7 @@ export function PlantelesManager({
                   onClick={() => setRolesOpen(true)}
                 >
                   <Briefcase className="size-3.5" />
-                  Posiciones
+                  {t.positionsBtn}
                 </Button>
                 <Button
                   type="button"
@@ -336,7 +541,7 @@ export function PlantelesManager({
                   onClick={() => setDisciplinesOpen(true)}
                 >
                   <Settings2 className="size-3.5" />
-                  Gestionar
+                  {t.manageBtn}
                 </Button>
               </div>
             </div>
@@ -345,10 +550,10 @@ export function PlantelesManager({
               value={activeDiscipline?.id ?? ""}
               onChange={(e) => handleSelectDiscipline(e.target.value)}
               disabled={disciplines.length === 0}
-              aria-label="Seleccionar disciplina"
+              aria-label={t.selectDiscAria}
             >
               {disciplines.length === 0 ? (
-                <option value="">Sin disciplinas cargadas</option>
+                <option value="">{t.noDisciplinesOpt}</option>
               ) : (
                 disciplines.map((d) => (
                   <option key={d.id} value={d.id}>
@@ -362,12 +567,12 @@ export function PlantelesManager({
           <div className="space-y-2.5 rounded-xl border border-border bg-muted/20 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold">2. Categoría</span>
+                <span className="text-sm font-semibold">{t.step2Category}</span>
                 {activeDiscipline && (
                   <Badge variant="secondary">
                     {maxCategoriesPerDiscipline !== null
                       ? `${categoriesInDiscipline.length} / ${maxCategoriesPerDiscipline}`
-                      : `${categoriesInDiscipline.length} · Ilimitadas`}
+                      : `${categoriesInDiscipline.length} · ${copy.common.unlimited}`}
                   </Badge>
                 )}
                 {activeCategory && activeCategory.id === featuredCategoryId && (
@@ -375,7 +580,7 @@ export function PlantelesManager({
                     variant="outline"
                     className="border-amber-200 bg-amber-50 text-[10px] text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300"
                   >
-                    Destacada en Inicio
+                    {t.featuredInHome}
                   </Badge>
                 )}
               </div>
@@ -388,7 +593,7 @@ export function PlantelesManager({
                 onClick={() => setCategoriesOpen(true)}
               >
                 <Layers className="size-3.5" />
-                Gestionar
+                {t.manageBtn}
               </Button>
             </div>
             <NativeSelect
@@ -396,13 +601,11 @@ export function PlantelesManager({
               value={activeCategory?.id ?? ""}
               onChange={(e) => handleSelectCategory(e.target.value)}
               disabled={categoriesInDiscipline.length === 0}
-              aria-label="Seleccionar categoría"
+              aria-label={t.selectCatAria}
             >
               {categoriesInDiscipline.length === 0 ? (
                 <option value="">
-                  {activeDiscipline
-                    ? "Sin categorías en esta disciplina"
-                    : "Primero creá una disciplina"}
+                  {activeDiscipline ? t.noCatInDisc : t.createDiscFirst}
                 </option>
               ) : (
                 categoriesInDiscipline.map((c) => (
@@ -421,8 +624,8 @@ export function PlantelesManager({
       {!activeDiscipline ? (
         <AdminEmptyState
           icon={Layers}
-          title="Todavía no creaste disciplinas"
-          description="Para cargar jugadores y cuerpo técnico, primero creá al menos una disciplina (ej: Fútbol, Básquet o Hockey)."
+          title={t.noDiscTitle}
+          description={t.noDiscDesc}
           action={
             <Button
               type="button"
@@ -430,15 +633,15 @@ export function PlantelesManager({
               onClick={() => setDisciplinesOpen(true)}
             >
               <Plus />
-              Crear primera disciplina
+              {t.createFirstDiscBtn}
             </Button>
           }
         />
       ) : !activeCategory ? (
         <AdminEmptyState
           icon={Users}
-          title={`La disciplina ${activeDiscipline.name} todavía no tiene categorías`}
-          description="Creá una división o plantel (ej: Primera, Reserva, Sub-17) para empezar a cargar integrantes."
+          title={t.noCatTitle(activeDiscipline.name)}
+          description={t.noCatDesc}
           action={
             <Button
               type="button"
@@ -446,7 +649,7 @@ export function PlantelesManager({
               onClick={() => setCategoriesOpen(true)}
             >
               <Plus />
-              Crear primera categoría
+              {t.createFirstCatBtn}
             </Button>
           }
         />
@@ -461,16 +664,14 @@ export function PlantelesManager({
                   </CardTitle>
                   <Badge variant="secondary">{members.length}</Badge>
                 </div>
-                <CardDescription>
-                  Jugadores ordenados por dorsal y cuerpo técnico por apellido.
-                </CardDescription>
+                <CardDescription>{t.cardDesc}</CardDescription>
               </div>
               <Button
                 className="min-h-11 w-full sm:min-h-9 sm:w-auto"
                 onClick={() => setMemberDialog("new")}
               >
                 <Plus />
-                Agregar integrante
+                {copy.plantelesModule.addMemberBtn}
               </Button>
             </div>
           </CardHeader>
@@ -480,14 +681,14 @@ export function PlantelesManager({
               <div className="flex flex-wrap gap-1.5">
                 {(
                   [
-                    ["all", `Todos (${members.length})`],
+                    ["all", t.allFilter(members.length)],
                     [
                       "PLAYER",
-                      `Jugadores (${members.filter((m) => m.member_type === "PLAYER").length})`,
+                      `${copy.plantelesModule.playersLabel} (${members.filter((m) => m.member_type === "PLAYER").length})`,
                     ],
                     [
                       "STAFF",
-                      `Cuerpo Técnico (${members.filter((m) => m.member_type === "STAFF").length})`,
+                      `${copy.plantelesModule.staffLabel} (${members.filter((m) => m.member_type === "STAFF").length})`,
                     ],
                   ] as const
                 ).map(([key, label]) => (
@@ -509,9 +710,9 @@ export function PlantelesManager({
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Buscar por nombre, dorsal…"
+                  placeholder={t.searchPlaceholder}
                   className="min-h-10 pl-8 sm:min-h-9"
-                  aria-label="Buscar integrantes"
+                  aria-label={t.searchAria}
                 />
               </div>
             </div>
@@ -520,8 +721,8 @@ export function PlantelesManager({
               members.length === 0 ? (
                 <AdminEmptyState
                   icon={Users}
-                  title="Todavía no cargaste integrantes en esta categoría"
-                  description="Agregá jugadores o miembros del cuerpo técnico para mostrar el plantel en el sitio."
+                  title={t.noMembersTitle}
+                  description={t.noMembersDesc}
                   action={
                     <Button
                       type="button"
@@ -529,15 +730,15 @@ export function PlantelesManager({
                       onClick={() => setMemberDialog("new")}
                     >
                       <Plus />
-                      Agregar primer integrante
+                      {t.addFirstMemberBtn}
                     </Button>
                   }
                 />
               ) : (
                 <AdminEmptyState
                   icon={Search}
-                  title="Ningún integrante coincide con la búsqueda"
-                  description="Probá limpiar el buscador o cambiar el filtro."
+                  title={t.noSearchTitle}
+                  description={t.noSearchDesc}
                   action={
                     <Button
                       type="button"
@@ -548,7 +749,7 @@ export function PlantelesManager({
                         setFilter("all");
                       }}
                     >
-                      Limpiar filtros
+                      {t.clearFiltersBtn}
                     </Button>
                   }
                 />
@@ -559,12 +760,14 @@ export function PlantelesManager({
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 border-b pb-2">
                       <Users className="size-4 text-muted-foreground" />
-                      <h3 className="text-sm font-semibold">Jugadores</h3>
+                      <h3 className="text-sm font-semibold">
+                        {copy.plantelesModule.playersLabel}
+                      </h3>
                       <Badge variant="outline">{players.length}</Badge>
                     </div>
                     {players.length === 0 ? (
                       <p className="text-xs text-muted-foreground">
-                        Sin jugadores en esta vista.
+                        {t.noPlayersInView}
                       </p>
                     ) : (
                       <div className="grid gap-3 md:grid-cols-2">
@@ -578,12 +781,14 @@ export function PlantelesManager({
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 border-b pb-2">
                       <UserCheck className="size-4 text-muted-foreground" />
-                      <h3 className="text-sm font-semibold">Cuerpo Técnico</h3>
+                      <h3 className="text-sm font-semibold">
+                        {copy.plantelesModule.staffLabel}
+                      </h3>
                       <Badge variant="outline">{staff.length}</Badge>
                     </div>
                     {staff.length === 0 ? (
                       <p className="text-xs text-muted-foreground">
-                        Sin miembros de cuerpo técnico en esta vista.
+                        {t.noStaffInView}
                       </p>
                     ) : (
                       <div className="grid gap-3 md:grid-cols-2">
@@ -650,24 +855,26 @@ export function PlantelesManager({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar integrante?</AlertDialogTitle>
+            <AlertDialogTitle>{t.deleteTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              Se eliminará a{" "}
+              {t.deleteConfirmPre}{" "}
               <strong className="text-foreground">
                 {deletingMember?.first_name} {deletingMember?.last_name}
               </strong>{" "}
-              y sus imágenes asociadas.
+              {t.deleteConfirmPost}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              {copy.common.cancel}
+            </AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={confirmDeleteMember}
               disabled={pending}
             >
               {pending && <Loader2 className="animate-spin" />}
-              Eliminar
+              {copy.common.delete}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

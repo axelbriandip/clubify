@@ -32,10 +32,11 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { AdminThemeToggle } from "@/components/admin/admin-theme-toggle";
+import { AdminClubLocaleSelector } from "@/components/shared/locale-selector";
 import { PlanBadge, StatusBadge } from "@/components/superadmin/status-badges";
 import { logout } from "@/app/login/actions";
 import type { Club } from "@/lib/clubs";
-import { getAdminClubCopy } from "@/lib/i18n";
+import { getAdminClubCopy, type AppLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
@@ -100,6 +101,7 @@ function ClubAvatar({
 
 export function ClubShell({
   club,
+  adminLocale,
   userEmail,
   isSuperAdmin,
   isSuspended,
@@ -118,6 +120,7 @@ export function ClubShell({
     | "primary_color"
     | "locale"
   >;
+  adminLocale?: AppLocale;
   userEmail: string | null;
   isSuperAdmin: boolean;
   isSuspended: boolean;
@@ -125,7 +128,8 @@ export function ClubShell({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const copy = getAdminClubCopy(club.locale);
+  const effectiveLocale = adminLocale ?? club.locale;
+  const copy = getAdminClubCopy(effectiveLocale);
 
   const base = `/admin/club/${club.id}`;
   const lockNavigation = !isSuperAdmin && isSuspended;
@@ -280,19 +284,25 @@ export function ClubShell({
       </div>
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-        {renderNavGroup("General", generalItems)}
-        {renderNavGroup("Sitio web", siteItems)}
-        {renderNavGroup("Administración", adminItems)}
+        {renderNavGroup(copy.nav.generalGroup, generalItems)}
+        {renderNavGroup(copy.nav.siteGroup, siteItems)}
+        {renderNavGroup(copy.nav.adminGroup, adminItems)}
       </nav>
 
       <div className="space-y-2.5 border-t border-border p-3">
+        <AdminClubLocaleSelector
+          locale={effectiveLocale}
+          ariaLabel={copy.nav.languageSelectorAria}
+          className="w-full justify-between md:hidden"
+        />
+
         <a
           href={`/${club.slug}`}
           target="_blank"
           rel="noopener noreferrer"
           className="flex min-h-10 items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
         >
-          <span className="truncate">Ver sitio público</span>
+          <span className="truncate">{copy.nav.viewPublicSite}</span>
           <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
         </a>
 
@@ -309,7 +319,7 @@ export function ClubShell({
             className="min-h-10 w-full justify-start gap-2.5 px-3 text-muted-foreground hover:text-foreground"
           >
             <LogOut className="size-4" />
-            Cerrar sesión
+            {copy.nav.logout}
           </Button>
         </form>
       </div>
@@ -331,7 +341,7 @@ export function ClubShell({
               <span className="flex items-center gap-2">
                 <ShieldAlert className="size-3.5 shrink-0 text-amber-400" />
                 <span>
-                  Viendo panel como <strong>SuperAdmin</strong> —{" "}
+                  {copy.nav.superadminViewingPrefix}{" "}
                   <span className="font-medium">{club.name}</span>
                 </span>
               </span>
@@ -340,7 +350,7 @@ export function ClubShell({
                 className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2.5 py-1 font-medium text-white transition-colors hover:bg-white/20"
               >
                 <ArrowLeft className="size-3" />
-                Volver a SuperAdmin
+                {copy.nav.backToSuperadmin}
               </Link>
             </div>
           </div>
@@ -386,6 +396,11 @@ export function ClubShell({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <AdminClubLocaleSelector
+              locale={effectiveLocale}
+              ariaLabel={copy.nav.languageSelectorAria}
+              className="hidden sm:inline-flex"
+            />
             <AdminThemeToggle compact className="md:hidden" />
             <AdminThemeToggle className="hidden md:inline-flex" />
 
@@ -395,8 +410,8 @@ export function ClubShell({
               rel="noopener noreferrer"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
-              <span className="hidden sm:inline">Ver sitio</span>
-              <span className="sm:hidden">Sitio</span>
+              <span className="hidden sm:inline">{copy.nav.viewPublicSite}</span>
+              <span className="sm:hidden">Web</span>
               <ExternalLink className="size-3.5 text-muted-foreground" />
             </a>
           </div>

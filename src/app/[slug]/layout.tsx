@@ -8,6 +8,7 @@ import { PublicNavbar } from "@/components/public/public-navbar";
 import { SponsorsSection } from "@/components/public/sponsors-section";
 import { SuspendedClubView } from "@/components/public/suspended-club-view";
 import { getPublicClubCopy } from "@/lib/i18n";
+import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import {
   getPublicAdminHref,
   getPublicClubBySlug,
@@ -44,7 +45,8 @@ export async function generateMetadata({
 
   const label = club.short_name || club.name;
   const iconUrl = pickClubIconUrl(club);
-  const metaCopy = getPublicClubCopy(club.locale).metadata;
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
+  const metaCopy = getPublicClubCopy(effectiveLocale).metadata;
 
   return {
     title: {
@@ -78,10 +80,17 @@ export default async function PublicClubLayout({
   if (!club) notFound();
 
   const fontVars = `${barlowCondensed.variable} ${plusJakartaSans.variable}`;
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
 
   // Bloqueo absoluto para clubes suspendidos (incluyendo usuarios logueados).
   if (club.status === "SUSPENDIDO") {
-    return <SuspendedClubView club={club} fontClassName={fontVars} />;
+    return (
+      <SuspendedClubView
+        club={club}
+        fontClassName={fontVars}
+        locale={effectiveLocale}
+      />
+    );
   }
 
   const theme = getClubTheme(club.primary_color, club.secondary_color);
@@ -121,14 +130,20 @@ export default async function PublicClubLayout({
         theme={theme}
         disciplines={navData.disciplines}
         categories={navData.categories}
+        locale={effectiveLocale}
       />
       <main className="flex-1">{children}</main>
       <SponsorsSection
         categories={categories}
         sponsors={sponsors}
-        locale={club.locale}
+        locale={effectiveLocale}
       />
-      <PublicFooter club={club} contact={contact} adminHref={adminHref} />
+      <PublicFooter
+        club={club}
+        contact={contact}
+        adminHref={adminHref}
+        locale={effectiveLocale}
+      />
     </ClubThemeProvider>
   );
 }

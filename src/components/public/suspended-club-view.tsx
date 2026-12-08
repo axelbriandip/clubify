@@ -1,18 +1,20 @@
 import { PauseCircle } from "lucide-react";
 import { ClubCrest } from "@/components/public/club-crest";
-import { getPublicClubCopy } from "@/lib/i18n";
+import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 import type { PublicClub } from "@/lib/public-helpers";
 
 type SuspendedClubViewProps = {
   club: PublicClub;
   fontClassName?: string;
+  locale?: AppLocale;
 };
 
 export function SuspendedClubView({
   club,
   fontClassName,
+  locale,
 }: SuspendedClubViewProps) {
-  const copy = getPublicClubCopy(club.locale).suspended;
+  const copy = getPublicClubCopy(locale ?? club.locale ?? DEFAULT_LOCALE).suspended;
   return (
     <div
       className={`club-public-root flex min-h-screen flex-col items-center justify-center bg-[#f8fafc] px-4 py-16 text-center text-slate-900 ${fontClassName ?? ""}`}

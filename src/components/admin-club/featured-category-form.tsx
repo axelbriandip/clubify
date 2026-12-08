@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import { updateFeaturedCategory } from "@/app/admin/club/[clubId]/actions";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,6 +16,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { Discipline, SquadCategory } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
 
 type FeaturedCategoryFormProps = {
   clubId: string;
@@ -29,6 +31,8 @@ export function FeaturedCategoryForm({
   disciplines,
   categories,
 }: FeaturedCategoryFormProps) {
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
   const [selectedId, setSelectedId] = useState(currentCategoryId ?? "");
   const [isPending, startTransition] = useTransition();
 
@@ -43,7 +47,7 @@ export function FeaturedCategoryForm({
         toast.error(res.error);
         return;
       }
-      toast.success(res.message ?? "Categoría destacada actualizada.");
+      toast.success(res.message ?? copy.settings.savedToast);
     });
   }
 
@@ -52,12 +56,10 @@ export function FeaturedCategoryForm({
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg">
           <UsersRound className="size-5 text-muted-foreground" />
-          Plantel destacado en Inicio
+          {copy.inicio.featuredCategoryTitle}
         </CardTitle>
         <CardDescription>
-          Elegí qué categoría se muestra en el carrusel de jugadores de la
-          portada pública. Si dejás &ldquo;Automático&rdquo;, se usará la
-          primera categoría que tenga jugadores cargados.
+          {copy.inicio.featuredCategoryDescription}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -66,7 +68,9 @@ export function FeaturedCategoryForm({
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
         >
           <div className="flex-1 space-y-1.5">
-            <Label htmlFor="featured_category_id">Categoría destacada</Label>
+            <Label htmlFor="featured_category_id">
+              {copy.inicio.featuredCategoryLabel}
+            </Label>
             <NativeSelect
               id="featured_category_id"
               name="featured_category_id"
@@ -74,9 +78,7 @@ export function FeaturedCategoryForm({
               onChange={(e) => setSelectedId(e.target.value)}
               disabled={isPending}
             >
-              <option value="">
-                Automático (primera categoría con jugadores)
-              </option>
+              <option value="">{copy.inicio.featuredCategoryAuto}</option>
               {disciplines.map((disc) => {
                 const cats = categories.filter(
                   (c) => c.discipline_id === disc.id
@@ -99,7 +101,7 @@ export function FeaturedCategoryForm({
             disabled={isPending}
             className="min-h-11 w-full sm:min-h-9 sm:w-auto"
           >
-            {isPending ? "Guardando..." : "Guardar"}
+            {isPending ? copy.common.saving : copy.common.save}
           </Button>
         </form>
       </CardContent>

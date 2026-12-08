@@ -71,6 +71,8 @@ create table if not exists public.clubs (
                        check (logo_on_light in ('auto', 'original', 'black', 'white')),
   logo_on_dark       text not null default 'auto'
                        check (logo_on_dark in ('auto', 'original', 'white', 'black')),
+  footer_tagline     text
+                       check (footer_tagline is null or char_length(footer_tagline) <= 100),
   created_at         timestamptz not null default now()
 );
 

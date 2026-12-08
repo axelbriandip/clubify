@@ -5,12 +5,23 @@ import {
   LOCALE_META,
   isAppCurrency,
   isAppLocale,
+  normalizeLocale,
   type AppCurrency,
   type AppLocale,
 } from "./types";
 
 export const LOCALE_COOKIE = "clubify_locale";
 export const CURRENCY_COOKIE = "clubify_currency";
+export const ADMIN_LOCALE_COOKIE = "clubify_admin_locale";
+
+export function getPublicClubLocaleCookieName(slug: string): string {
+  const sanitized = slug
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return `clubify_club_locale_${sanitized || "default"}`;
+}
 
 export async function getLandingPreferences(searchParams?: {
   lang?: string | string[];
@@ -41,4 +52,31 @@ export async function getLandingPreferences(searchParams?: {
       : LOCALE_META[locale].defaultCurrency;
 
   return { locale, currency };
+}
+
+export async function resolvePublicClubLocale(
+  slug: string,
+  defaultLocale?: unknown
+): Promise<AppLocale> {
+  const fallback = normalizeLocale(defaultLocale);
+  try {
+    const cookieStore = await cookies();
+    const raw = cookieStore.get(getPublicClubLocaleCookieName(slug))?.value;
+    return isAppLocale(raw) ? raw : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function resolveAdminClubLocale(
+  clubLocale?: unknown
+): Promise<AppLocale> {
+  const fallback = normalizeLocale(clubLocale);
+  try {
+    const cookieStore = await cookies();
+    const raw = cookieStore.get(ADMIN_LOCALE_COOKIE)?.value;
+    return isAppLocale(raw) ? raw : fallback;
+  } catch {
+    return fallback;
+  }
 }

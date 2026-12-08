@@ -8,7 +8,79 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateOwnProfile } from "@/app/admin/club/[clubId]/actions";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import type { ClubAdminProfile } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import type { AppLocale } from "@/lib/i18n/types";
+
+const PROFILE_TEXT: Record<
+  AppLocale,
+  {
+    savedToast: string;
+    emailLabel: string;
+    roleLabel: string;
+    roleSuperAdmin: string;
+    roleClubAdmin: string;
+    firstNameLabel: string;
+    firstNamePlaceholder: string;
+    lastNameLabel: string;
+    lastNamePlaceholder: string;
+    jobTitleLabel: string;
+    jobTitlePlaceholder: string;
+    phoneLabel: string;
+    phonePlaceholder: string;
+    saveBtn: string;
+  }
+> = {
+  "es-AR": {
+    savedToast: "Datos actualizados.",
+    emailLabel: "Email",
+    roleLabel: "Rol",
+    roleSuperAdmin: "SuperAdmin Clubify",
+    roleClubAdmin: "Administrador del Club",
+    firstNameLabel: "Nombre",
+    firstNamePlaceholder: "Tu nombre",
+    lastNameLabel: "Apellido",
+    lastNamePlaceholder: "Tu apellido",
+    jobTitleLabel: "Cargo en el club",
+    jobTitlePlaceholder: "Ej: Presidente, CM, Secretario",
+    phoneLabel: "Teléfono (WhatsApp)",
+    phonePlaceholder: "+54 9 11 …",
+    saveBtn: "Guardar datos",
+  },
+  "es-ES": {
+    savedToast: "Datos actualizados.",
+    emailLabel: "Correo electrónico",
+    roleLabel: "Rol",
+    roleSuperAdmin: "SuperAdmin Clubify",
+    roleClubAdmin: "Administrador del Club",
+    firstNameLabel: "Nombre",
+    firstNamePlaceholder: "Tu nombre",
+    lastNameLabel: "Apellidos",
+    lastNamePlaceholder: "Tus apellidos",
+    jobTitleLabel: "Cargo en el club",
+    jobTitlePlaceholder: "Ej: Presidente, CM, Secretario",
+    phoneLabel: "Teléfono (WhatsApp)",
+    phonePlaceholder: "+34 600 …",
+    saveBtn: "Guardar datos",
+  },
+  en: {
+    savedToast: "Profile updated.",
+    emailLabel: "Email",
+    roleLabel: "Role",
+    roleSuperAdmin: "Clubify SuperAdmin",
+    roleClubAdmin: "Club Administrator",
+    firstNameLabel: "First name",
+    firstNamePlaceholder: "Your first name",
+    lastNameLabel: "Last name",
+    lastNamePlaceholder: "Your last name",
+    jobTitleLabel: "Club role / title",
+    jobTitlePlaceholder: "e.g. President, Social Media, Secretary",
+    phoneLabel: "Phone (WhatsApp)",
+    phonePlaceholder: "+1 555 …",
+    saveBtn: "Save profile",
+  },
+};
 
 export function UserProfileForm({
   clubId,
@@ -18,6 +90,10 @@ export function UserProfileForm({
   profile: ClubAdminProfile;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const _copy = getAdminClubCopy(adminLocale);
+  void _copy;
+  const t = PROFILE_TEXT[adminLocale];
   const [pending, startTransition] = useTransition();
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -29,7 +105,7 @@ export function UserProfileForm({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Datos actualizados.");
+      toast.success(result.message ?? t.savedToast);
       router.refresh();
     });
   }
@@ -38,7 +114,7 @@ export function UserProfileForm({
     <form onSubmit={onSubmit} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="up-email">Email</Label>
+          <Label htmlFor="up-email">{t.emailLabel}</Label>
           <Input
             id="up-email"
             value={profile.email ?? ""}
@@ -48,13 +124,13 @@ export function UserProfileForm({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="up-role">Rol</Label>
+          <Label htmlFor="up-role">{t.roleLabel}</Label>
           <Input
             id="up-role"
             value={
               profile.role === "SUPERADMIN"
-                ? "SuperAdmin Clubify"
-                : "Administrador del Club"
+                ? t.roleSuperAdmin
+                : t.roleClubAdmin
             }
             disabled
             readOnly
@@ -62,40 +138,40 @@ export function UserProfileForm({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="up-first-name">Nombre</Label>
+          <Label htmlFor="up-first-name">{t.firstNameLabel}</Label>
           <Input
             id="up-first-name"
             name="first_name"
             defaultValue={profile.first_name ?? ""}
-            placeholder="Tu nombre"
+            placeholder={t.firstNamePlaceholder}
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="up-last-name">Apellido</Label>
+          <Label htmlFor="up-last-name">{t.lastNameLabel}</Label>
           <Input
             id="up-last-name"
             name="last_name"
             defaultValue={profile.last_name ?? ""}
-            placeholder="Tu apellido"
+            placeholder={t.lastNamePlaceholder}
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="up-job-title">Cargo en el club</Label>
+          <Label htmlFor="up-job-title">{t.jobTitleLabel}</Label>
           <Input
             id="up-job-title"
             name="job_title"
             defaultValue={profile.job_title ?? ""}
-            placeholder="Ej: Presidente, CM, Secretario"
+            placeholder={t.jobTitlePlaceholder}
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="up-phone">Teléfono (WhatsApp)</Label>
+          <Label htmlFor="up-phone">{t.phoneLabel}</Label>
           <Input
             id="up-phone"
             name="phone"
             type="tel"
             defaultValue={profile.phone ?? ""}
-            placeholder="+54 9 11 …"
+            placeholder={t.phonePlaceholder}
           />
         </div>
       </div>
@@ -103,7 +179,7 @@ export function UserProfileForm({
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
           {pending && <Loader2 className="animate-spin" />}
-          Guardar datos
+          {t.saveBtn}
         </Button>
       </div>
     </form>

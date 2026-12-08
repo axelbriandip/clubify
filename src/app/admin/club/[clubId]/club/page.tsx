@@ -15,6 +15,8 @@ import {
   type ClubContact,
   type ClubHistoryMilestone,
 } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import { resolveAdminClubLocale } from "@/lib/i18n/server-prefs";
 import { PLAN_LIMITS } from "@/lib/plan-limits";
 
 export default async function ClubInstitutionalPage({
@@ -31,6 +33,9 @@ export default async function ClubInstitutionalPage({
   if (!isSuperAdmin && isSuspended) {
     redirect(`/admin/club/${clubId}/plan`);
   }
+
+  const adminLocale = await resolveAdminClubLocale(club.locale);
+  const copy = getAdminClubCopy(adminLocale);
 
   const [
     { data: authorities },
@@ -71,8 +76,8 @@ export default async function ClubInstitutionalPage({
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Club"
-        description={`Autoridades, Quiénes Somos, Historia y datos de Contacto de ${club.short_name || club.name}.`}
+        title={copy.clubModule.title}
+        description={`${copy.clubModule.description} ${club.short_name || club.name}.`}
         actions={
           <div className="flex flex-wrap gap-1.5">
             <Button
@@ -87,7 +92,7 @@ export default async function ClubInstitutionalPage({
                 />
               }
             >
-              Quiénes Somos
+              {copy.clubModule.tabs.about}
               <ExternalLink className="size-3.5" />
             </Button>
             <Button
@@ -102,7 +107,7 @@ export default async function ClubInstitutionalPage({
                 />
               }
             >
-              Historia
+              {copy.clubModule.tabs.history}
               <ExternalLink className="size-3.5" />
             </Button>
             <Button
@@ -117,7 +122,7 @@ export default async function ClubInstitutionalPage({
                 />
               }
             >
-              Contacto
+              {copy.clubModule.tabs.contact}
               <ExternalLink className="size-3.5" />
             </Button>
           </div>
@@ -127,10 +132,7 @@ export default async function ClubInstitutionalPage({
       {isSuperAdmin && isSuspended && (
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          <span>
-            Este club está <strong>suspendido</strong>. Como SuperAdmin podés
-            editar su información institucional normalmente.
-          </span>
+          <span>{copy.common.suspendedBanner}</span>
         </div>
       )}
 

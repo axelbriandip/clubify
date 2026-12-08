@@ -16,6 +16,7 @@ import {
   type MembershipInfo,
 } from "@/lib/clubs";
 import { getPublicClubCopy } from "@/lib/i18n";
+import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import {
   getBannerImageStyle,
@@ -32,8 +33,9 @@ export async function generateMetadata({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) return { title: "Members" };
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
   return {
-    title: getPublicClubCopy(club.locale).metadata.membershipTitle,
+    title: getPublicClubCopy(effectiveLocale).metadata.membershipTitle,
   };
 }
 
@@ -45,7 +47,8 @@ export default async function PublicSociosPage({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
-  const copy = getPublicClubCopy(club.locale);
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
+  const copy = getPublicClubCopy(effectiveLocale);
 
   const supabase = await createClient();
   const { data: info } = await supabase
@@ -73,7 +76,7 @@ export default async function PublicSociosPage({
   const cta = resolveMembershipCta(
     info?.join_url_or_phone,
     club.short_name || club.name,
-    club.locale
+    effectiveLocale
   );
   const sociosBanner = resolveSectionBanner(club, "socios");
 
@@ -94,7 +97,7 @@ export default async function PublicSociosPage({
         subtitle={info?.subtitle ?? undefined}
         breadcrumbCurrent={copy.membership.pageTitle}
         banner={sociosBanner}
-        locale={club.locale}
+        locale={effectiveLocale}
       />
 
       <section className="py-12 sm:py-14">
@@ -102,7 +105,7 @@ export default async function PublicSociosPage({
           {!hasContent ? (
             <PublicEmptyState
               icon={UserPlus}
-              locale={club.locale}
+              locale={effectiveLocale}
               description={copy.membership.emptyDescription}
               actionLabel={copy.membership.goToContact}
               actionHref={`/${club.slug}/club/contacto`}

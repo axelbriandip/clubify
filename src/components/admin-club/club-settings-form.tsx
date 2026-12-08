@@ -32,6 +32,8 @@ import {
   DEFAULT_LOCALE,
   LOCALE_META,
   getAdminClubCopy,
+  normalizeLocale,
+  type AppLocale,
 } from "@/lib/i18n";
 import { getContrastForeground, isDarkHexColor } from "@/lib/public-helpers";
 import { CLUB_TIMEZONES, DEFAULT_TIME_ZONE } from "@/lib/timezones";
@@ -39,12 +41,96 @@ import { isValidHexColor } from "@/lib/validation";
 
 const DEFAULT_PRIMARY = "#0f172a";
 
+const SETTINGS_EXTRA: Record<
+  AppLocale,
+  {
+    invalidPrimary: string;
+    invalidSecondary: string;
+    slugHintEditable: string;
+    slugHintReadonly: string;
+    crestOriginalHint: string;
+    crestWhiteHint: string;
+    crestBlackHint: string;
+    navbarPreviewTitle: string;
+    previewHome: string;
+    previewClub: string;
+    previewSquads: string;
+    previewNews: string;
+    previewJoin: string;
+    accentLightLabel: string;
+    accentDarkLabel: string;
+    activeSectionLabel: string;
+  }
+> = {
+  "es-AR": {
+    invalidPrimary: "El color principal debe tener formato #RRGGBB.",
+    invalidSecondary: "El color secundario debe tener formato #RRGGBB.",
+    slugHintEditable:
+      "Solo minúsculas, números y guiones. Editarlo cambia la URL pública.",
+    slugHintReadonly:
+      "El slug solo puede ser modificado por un administrador de Clubify.",
+    crestOriginalHint: "Versión principal a color (uso general).",
+    crestWhiteHint: "Se utiliza sobre fondos oscuros o de color.",
+    crestBlackHint: "Se utiliza sobre fondos claros o blancos.",
+    navbarPreviewTitle: "Vista previa en barra pública",
+    previewHome: "Inicio",
+    previewClub: "Club",
+    previewSquads: "Planteles",
+    previewNews: "Noticias",
+    previewJoin: "Asociate",
+    accentLightLabel: "Acento en modo claro",
+    accentDarkLabel: "Acento en modo oscuro",
+    activeSectionLabel: "Sección activa",
+  },
+  "es-ES": {
+    invalidPrimary: "El color principal debe tener formato #RRGGBB.",
+    invalidSecondary: "El color secundario debe tener formato #RRGGBB.",
+    slugHintEditable:
+      "Solo minúsculas, números y guiones. Editarlo cambia la URL pública.",
+    slugHintReadonly:
+      "El slug solo puede ser modificado por un administrador de Clubify.",
+    crestOriginalHint: "Versión principal a color (uso general).",
+    crestWhiteHint: "Se utiliza sobre fondos oscuros o de color.",
+    crestBlackHint: "Se utiliza sobre fondos claros o blancos.",
+    navbarPreviewTitle: "Vista previa en barra pública",
+    previewHome: "Inicio",
+    previewClub: "Club",
+    previewSquads: "Plantillas",
+    previewNews: "Noticias",
+    previewJoin: "Hazte socio",
+    accentLightLabel: "Acento en modo claro",
+    accentDarkLabel: "Acento en modo oscuro",
+    activeSectionLabel: "Sección activa",
+  },
+  en: {
+    invalidPrimary: "Primary color must use #RRGGBB format.",
+    invalidSecondary: "Secondary color must use #RRGGBB format.",
+    slugHintEditable:
+      "Lowercase letters, numbers, and hyphens only. Changing it updates the public URL.",
+    slugHintReadonly: "Only a Clubify administrator can change the slug.",
+    crestOriginalHint: "Main full-color version (general use).",
+    crestWhiteHint: "Used over dark or colored backgrounds.",
+    crestBlackHint: "Used over light or white backgrounds.",
+    navbarPreviewTitle: "Public navbar preview",
+    previewHome: "Home",
+    previewClub: "Club",
+    previewSquads: "Squads",
+    previewNews: "News",
+    previewJoin: "Join us",
+    accentLightLabel: "Light mode accent",
+    accentDarkLabel: "Dark mode accent",
+    activeSectionLabel: "Active section",
+  },
+};
+
 export function ClubSettingsForm({
   club,
   canEditSlug,
+  adminLocale,
 }: {
   club: Club;
   canEditSlug: boolean;
+  adminLocale?: AppLocale;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -71,7 +157,9 @@ export function ClubSettingsForm({
   const [defaultTheme, setDefaultTheme] = useState<ClubThemeMode>(
     club.default_theme ?? "light"
   );
-  const copy = getAdminClubCopy(club.locale);
+  const effectiveLocale = normalizeLocale(adminLocale ?? club.locale);
+  const copy = getAdminClubCopy(effectiveLocale);
+  const extra = SETTINGS_EXTRA[effectiveLocale];
 
   const [primaryColor, setPrimaryColor] = useState(
     club.primary_color || DEFAULT_PRIMARY
@@ -91,11 +179,11 @@ export function ClubSettingsForm({
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!isValidHexColor(primaryColor)) {
-      toast.error("El color principal debe tener formato #RRGGBB.");
+      toast.error(extra.invalidPrimary);
       return;
     }
     if (secondaryColor && !isValidHexColor(secondaryColor)) {
-      toast.error("El color secundario debe tener formato #RRGGBB.");
+      toast.error(extra.invalidSecondary);
       return;
     }
 
@@ -106,7 +194,7 @@ export function ClubSettingsForm({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Ajustes guardados.");
+      toast.success(result.message ?? copy.settings.savedToast);
       router.refresh();
     });
   }
@@ -116,14 +204,12 @@ export function ClubSettingsForm({
       {/* Identidad */}
       <Card>
         <CardHeader>
-          <CardTitle>Identidad del club</CardTitle>
-          <CardDescription>
-            Nombre visible en el sitio público y dirección web del club.
-          </CardDescription>
+          <CardTitle>{copy.settings.identityTitle}</CardTitle>
+          <CardDescription>{copy.settings.identityDescription}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="cs-name">Nombre completo del club *</Label>
+            <Label htmlFor="cs-name">{copy.settings.nameLabel}</Label>
             <Input
               id="cs-name"
               name="name"
@@ -133,17 +219,34 @@ export function ClubSettingsForm({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="cs-short">Nombre corto</Label>
+            <Label htmlFor="cs-short">{copy.settings.shortNameLabel}</Label>
             <Input
               id="cs-short"
               name="short_name"
               value={shortName}
               onChange={(e) => setShortName(e.target.value)}
-              placeholder="Ej: Central"
+              placeholder={copy.settings.shortNamePlaceholder}
             />
           </div>
           <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="cs-slug">Slug (ruta pública /{slug})</Label>
+            <Label htmlFor="cs-footer-tagline">
+              {copy.settings.footerTaglineLabel}
+            </Label>
+            <Input
+              id="cs-footer-tagline"
+              name="footer_tagline"
+              maxLength={100}
+              defaultValue={club.footer_tagline ?? ""}
+              placeholder={copy.settings.footerTaglinePlaceholder}
+            />
+            <p className="text-xs text-muted-foreground">
+              {copy.settings.footerTaglineHint}
+            </p>
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="cs-slug">
+              {copy.settings.slugLabel} /{slug})
+            </Label>
             <Input
               id="cs-slug"
               name={canEditSlug ? "slug" : undefined}
@@ -156,9 +259,7 @@ export function ClubSettingsForm({
               className={!canEditSlug ? "bg-muted/60" : undefined}
             />
             <p className="text-xs text-muted-foreground">
-              {canEditSlug
-                ? "Solo minúsculas, números y guiones. Editarlo cambia la URL pública."
-                : "El slug solo puede ser modificado por un administrador de Clubify."}
+              {canEditSlug ? extra.slugHintEditable : extra.slugHintReadonly}
             </p>
           </div>
         </CardContent>
@@ -230,45 +331,42 @@ export function ClubSettingsForm({
       {/* Escudos */}
       <Card>
         <CardHeader>
-          <CardTitle>Escudos</CardTitle>
-          <CardDescription>
-            Te recomendamos subir archivos PNG con fondo transparente (hasta 5 MB
-            en PNG, JPG o WEBP).
-          </CardDescription>
+          <CardTitle>{copy.settings.crestsTitle}</CardTitle>
+          <CardDescription>{copy.settings.crestsDescription}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6 md:grid-cols-3">
           <ImageUpload
             clubId={club.id}
             module="logos"
             name="logo_original_url"
-            label="Escudo original"
+            label={copy.settings.crestOriginalLabel}
             value={logoOriginal}
             savedUrl={club.logo_original_url}
             onChange={setLogoOriginal}
             previewTone="neutral"
-            hint="Versión principal a color (uso general)."
+            hint={extra.crestOriginalHint}
           />
           <ImageUpload
             clubId={club.id}
             module="logos"
             name="logo_white_url"
-            label="Escudo blanco"
+            label={copy.settings.crestWhiteLabel}
             value={logoWhite}
             savedUrl={club.logo_white_url}
             onChange={setLogoWhite}
             previewTone="dark"
-            hint="Se utiliza sobre fondos oscuros o de color."
+            hint={extra.crestWhiteHint}
           />
           <ImageUpload
             clubId={club.id}
             module="logos"
             name="logo_black_url"
-            label="Escudo negro"
+            label={copy.settings.crestBlackLabel}
             value={logoBlack}
             savedUrl={club.logo_black_url}
             onChange={setLogoBlack}
             previewTone="light"
-            hint="Se utiliza sobre fondos claros o blancos."
+            hint={extra.crestBlackHint}
           />
         </CardContent>
       </Card>
@@ -429,7 +527,7 @@ export function ClubSettingsForm({
               label={copy.themeAndLogos.primaryColorLabel}
               value={primaryColor}
               onChange={setPrimaryColor}
-              locale={club.locale}
+              locale={effectiveLocale}
               legacyNoteLabel={copy.themeAndLogos.legacyColorNote}
             />
 
@@ -439,7 +537,7 @@ export function ClubSettingsForm({
               label={copy.themeAndLogos.secondaryColorLabel}
               value={secondaryColor}
               onChange={setSecondaryColor}
-              locale={club.locale}
+              locale={effectiveLocale}
               optional
               noneLabel={copy.themeAndLogos.noSecondaryColor}
               clearLabel={copy.themeAndLogos.clearSecondaryColor}
@@ -470,7 +568,7 @@ export function ClubSettingsForm({
               <div className="space-y-4">
                 <div className="space-y-2">
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Vista previa en barra pública
+                    {extra.navbarPreviewTitle}
                   </p>
                   <div
                     className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border px-4 py-3 shadow-sm transition-colors"
@@ -513,11 +611,11 @@ export function ClubSettingsForm({
 
                     <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
                       <span className="underline underline-offset-4">
-                        Inicio
+                        {extra.previewHome}
                       </span>
-                      <span className="opacity-80">Club</span>
-                      <span className="opacity-80">Planteles</span>
-                      <span className="opacity-80">Noticias</span>
+                      <span className="opacity-80">{extra.previewClub}</span>
+                      <span className="opacity-80">{extra.previewSquads}</span>
+                      <span className="opacity-80">{extra.previewNews}</span>
                       <span
                         className="rounded-md px-2.5 py-1 font-semibold"
                         style={{
@@ -529,7 +627,7 @@ export function ClubSettingsForm({
                           color: validSecondary ? secondaryFg : primaryFg,
                         }}
                       >
-                        Asociate
+                        {extra.previewJoin}
                       </span>
                     </div>
                   </div>
@@ -538,24 +636,24 @@ export function ClubSettingsForm({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-slate-900">
                     <span className="text-xs font-medium text-slate-600">
-                      Acento en modo claro
+                      {extra.accentLightLabel}
                     </span>
                     <span
                       className="rounded-md px-2.5 py-1 text-xs font-semibold"
                       style={{ color: adminTheme.accentLight }}
                     >
-                      Sección activa
+                      {extra.activeSectionLabel}
                     </span>
                   </div>
                   <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-zinc-100">
                     <span className="text-xs font-medium text-zinc-400">
-                      Acento en modo oscuro
+                      {extra.accentDarkLabel}
                     </span>
                     <span
                       className="rounded-md px-2.5 py-1 text-xs font-semibold"
                       style={{ color: adminTheme.accentDark }}
                     >
-                      Sección activa
+                      {extra.activeSectionLabel}
                     </span>
                   </div>
                 </div>
@@ -568,7 +666,7 @@ export function ClubSettingsForm({
       <div className="flex justify-end">
         <Button type="submit" size="lg" disabled={pending} className="w-full sm:w-auto">
           {pending && <Loader2 className="animate-spin" />}
-          Guardar ajustes
+          {copy.settings.saveButton}
         </Button>
       </div>
     </form>

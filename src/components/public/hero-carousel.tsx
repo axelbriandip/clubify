@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import type { HeroSlide } from "@/lib/clubs";
-import { getPublicClubCopy } from "@/lib/i18n";
+import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 import {
   getClubInitials,
   pickClubCrest,
@@ -19,14 +19,16 @@ type HeroCarouselProps = {
   theme: ClubTheme;
   slides: HeroSlide[];
   hasMatchesOverlap?: boolean;
+  locale?: AppLocale;
 };
 
 export function HeroCarousel({
   club,
   slides,
   hasMatchesOverlap = false,
+  locale,
 }: HeroCarouselProps) {
-  const copy = getPublicClubCopy(club.locale);
+  const copy = getPublicClubCopy(locale ?? club.locale ?? DEFAULT_LOCALE);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 

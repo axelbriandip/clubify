@@ -46,6 +46,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ImageUpload } from "@/components/admin-club/image-upload";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import {
   createHeroSlide,
   deleteHeroSlide,
@@ -53,6 +54,8 @@ import {
   updateHeroSlide,
 } from "@/app/admin/club/[clubId]/actions";
 import type { HeroSlide } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import type { AppLocale } from "@/lib/i18n/types";
 import {
   EXTERNAL_URL_OPTION,
   PUBLIC_ROUTES,
@@ -64,6 +67,164 @@ import { removeManagedAssets } from "@/lib/storage";
 
 const MIN_SLIDES = 3;
 const MAX_SLIDES = 5;
+
+const HERO_EXTRA: Record<
+  AppLocale,
+  {
+    slideSaved: string;
+    slideDeleted: string;
+    dialogDesc: string;
+    step1: string;
+    panoramicLabel: string;
+    imageHint: string;
+    step2: string;
+    titlePlaceholder: string;
+    textPlaceholder: string;
+    step3: string;
+    btnTextPlaceholder: string;
+    noLink: string;
+    customExternal: string;
+    externalUrlLabel: string;
+    carouselTitle: string;
+    carouselDesc: (min: number, max: number) => string;
+    minLockNote: (min: number) => string;
+    missingOne: string;
+    missingMany: (n: number) => string;
+    missingHint: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    addFirstBtn: string;
+    noImage: string;
+    untitledSlide: string;
+    defaultButtonLabel: string;
+    moveUp: string;
+    moveDown: string;
+    minRequiredTitle: string;
+    deleteTitle: string;
+    deleteConfirmPrefix: string;
+    deleteConfirmSuffix: string;
+    thisSlide: string;
+  }
+> = {
+  "es-AR": {
+    slideSaved: "Slide guardado.",
+    slideDeleted: "Slide eliminado.",
+    dialogDesc:
+      "Recomendamos imágenes horizontales (formato 16:9) de buena calidad.",
+    step1: "1. Imagen de fondo",
+    panoramicLabel: "Foto panorámica (16:9)",
+    imageHint: "PNG, JPG o WEBP hasta 5 MB.",
+    step2: "2. Textos del slide",
+    titlePlaceholder: "Ej: Bienvenidos al Club",
+    textPlaceholder: "Descripción breve sobre la imagen…",
+    step3: "3. Botón de acción (opcional)",
+    btnTextPlaceholder: "Ej: Asociate hoy",
+    noLink: "Sin enlace",
+    customExternal: "Enlace externo personalizado (https://…)",
+    externalUrlLabel: "URL externa *",
+    carouselTitle: "Carrusel principal (Hero)",
+    carouselDesc: (min, max) =>
+      `Debe tener entre ${min} y ${max} slides ordenados.`,
+    minLockNote: (min) =>
+      `Cuando hay ${min} o menos no podés eliminar, pero podés editarlos o reemplazarlos.`,
+    missingOne: "Te falta 1 slide para llegar al mínimo de 3.",
+    missingMany: (n) => `Te faltan ${n} slides para llegar al mínimo de 3.`,
+    missingHint:
+      "Agregá diapositivas con imagen y texto para completar la portada de inicio.",
+    emptyTitle: "Todavía no cargaste slides",
+    emptyDesc:
+      "Agregá entre 3 y 5 imágenes panorámicas para armar el carrusel principal de tu portada.",
+    addFirstBtn: "Agregar primer slide",
+    noImage: "Sin imagen",
+    untitledSlide: "Slide sin título",
+    defaultButtonLabel: "Botón",
+    moveUp: "Subir",
+    moveDown: "Bajar",
+    minRequiredTitle: "Mínimo 3 slides obligatorios",
+    deleteTitle: "¿Eliminar este slide?",
+    deleteConfirmPrefix: "Se borrará",
+    deleteConfirmSuffix: "del carrusel principal.",
+    thisSlide: "este slide",
+  },
+  "es-ES": {
+    slideSaved: "Slide guardado.",
+    slideDeleted: "Slide eliminado.",
+    dialogDesc:
+      "Recomendamos imágenes horizontales (formato 16:9) de buena calidad.",
+    step1: "1. Imagen de fondo",
+    panoramicLabel: "Foto panorámica (16:9)",
+    imageHint: "PNG, JPG o WEBP hasta 5 MB.",
+    step2: "2. Textos del slide",
+    titlePlaceholder: "Ej: Bienvenidos al Club",
+    textPlaceholder: "Descripción breve sobre la imagen…",
+    step3: "3. Botón de acción (opcional)",
+    btnTextPlaceholder: "Ej: Hazte socio hoy",
+    noLink: "Sin enlace",
+    customExternal: "Enlace externo personalizado (https://…)",
+    externalUrlLabel: "URL externa *",
+    carouselTitle: "Carrusel principal (Hero)",
+    carouselDesc: (min, max) =>
+      `Debe tener entre ${min} y ${max} slides ordenados.`,
+    minLockNote: (min) =>
+      `Cuando hay ${min} o menos no puedes eliminar, pero puedes editarlos o reemplazarlos.`,
+    missingOne: "Te falta 1 slide para llegar al mínimo de 3.",
+    missingMany: (n) => `Te faltan ${n} slides para llegar al mínimo de 3.`,
+    missingHint:
+      "Añade diapositivas con imagen y texto para completar la portada de inicio.",
+    emptyTitle: "Todavía no has añadido slides",
+    emptyDesc:
+      "Añade entre 3 y 5 imágenes panorámicas para crear el carrusel principal de tu portada.",
+    addFirstBtn: "Añadir primer slide",
+    noImage: "Sin imagen",
+    untitledSlide: "Slide sin título",
+    defaultButtonLabel: "Botón",
+    moveUp: "Subir",
+    moveDown: "Bajar",
+    minRequiredTitle: "Mínimo 3 slides obligatorios",
+    deleteTitle: "¿Eliminar este slide?",
+    deleteConfirmPrefix: "Se borrará",
+    deleteConfirmSuffix: "del carrusel principal.",
+    thisSlide: "este slide",
+  },
+  en: {
+    slideSaved: "Slide saved.",
+    slideDeleted: "Slide deleted.",
+    dialogDesc: "We recommend high-quality landscape (16:9) images.",
+    step1: "1. Background image",
+    panoramicLabel: "Panoramic photo (16:9)",
+    imageHint: "PNG, JPG, or WEBP up to 5 MB.",
+    step2: "2. Slide text",
+    titlePlaceholder: "e.g. Welcome to our Club",
+    textPlaceholder: "Short description over the image…",
+    step3: "3. Action button (optional)",
+    btnTextPlaceholder: "e.g. Join today",
+    noLink: "No link",
+    customExternal: "Custom external link (https://…)",
+    externalUrlLabel: "External URL *",
+    carouselTitle: "Main carousel (Hero)",
+    carouselDesc: (min, max) => `Must have between ${min} and ${max} ordered slides.`,
+    minLockNote: (min) =>
+      `With ${min} or fewer slides you cannot delete, but you can edit or replace them.`,
+    missingOne: "You need 1 more slide to reach the minimum of 3.",
+    missingMany: (n) => `You need ${n} more slides to reach the minimum of 3.`,
+    missingHint:
+      "Add slides with an image and text to complete the home hero.",
+    emptyTitle: "No slides added yet",
+    emptyDesc:
+      "Add between 3 and 5 panoramic images to build the main home carousel.",
+    addFirstBtn: "Add first slide",
+    noImage: "No image",
+    untitledSlide: "Untitled slide",
+    defaultButtonLabel: "Button",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    minRequiredTitle: "Minimum 3 slides required",
+    deleteTitle: "Delete this slide?",
+    deleteConfirmPrefix: "This will remove",
+    deleteConfirmSuffix: "from the main carousel.",
+    thisSlide: "this slide",
+  },
+};
 
 function SlideEditorDialog({
   clubId,
@@ -77,6 +238,9 @@ function SlideEditorDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = HERO_EXTRA[adminLocale];
   const [pending, startTransition] = useTransition();
   const [imageUrl, setImageUrl] = useState<string | null>(
     slide?.image_url ?? null
@@ -113,7 +277,7 @@ function SlideEditorDialog({
       }
 
       sessionUploadsRef.current = [];
-      toast.success(result.message ?? "Slide guardado.");
+      toast.success(result.message ?? t.slideSaved);
       onOpenChange(false);
       router.refresh();
     });
@@ -128,71 +292,73 @@ function SlideEditorDialog({
     >
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{slide ? "Editar slide" : "Nuevo slide"}</DialogTitle>
-          <DialogDescription>
-            Recomendamos imágenes horizontales (formato 16:9) de buena calidad.
-          </DialogDescription>
+          <DialogTitle>
+            {slide ? copy.inicio.editSlideTitle : copy.inicio.newSlideTitle}
+          </DialogTitle>
+          <DialogDescription>{t.dialogDesc}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={onSubmit} className="space-y-5">
           <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3.5">
             <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              1. Imagen de fondo
+              {t.step1}
             </p>
             <ImageUpload
               clubId={clubId}
               module="hero"
               name="image_url"
-              label="Foto panorámica (16:9)"
+              label={t.panoramicLabel}
               value={imageUrl}
               onChange={setImageUrl}
               onSessionUpload={(url) => sessionUploadsRef.current.push(url)}
               aspect="wide"
-              hint="PNG, JPG o WEBP hasta 5 MB."
+              hint={t.imageHint}
             />
           </div>
 
           <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3.5">
             <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              2. Textos del slide
+              {t.step2}
             </p>
             <div className="space-y-1.5">
-              <Label htmlFor="hs-title">Título</Label>
+              <Label htmlFor="hs-title">{copy.inicio.slideTitleLabel}</Label>
               <Input
                 id="hs-title"
                 name="title"
                 defaultValue={slide?.title ?? ""}
-                placeholder="Ej: Bienvenidos al Club"
+                placeholder={t.titlePlaceholder}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="hs-text">Bajada / Descripción</Label>
+              <Label htmlFor="hs-text">{copy.inicio.slideTextLabel}</Label>
               <Textarea
                 id="hs-text"
                 name="text"
                 rows={3}
                 defaultValue={slide?.text ?? ""}
-                placeholder="Descripción breve sobre la imagen…"
+                placeholder={t.textPlaceholder}
               />
             </div>
           </div>
 
           <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3.5">
             <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              3. Botón de acción (opcional)
+              {t.step3}
             </p>
             <div className="space-y-1.5">
-              <Label htmlFor="hs-btn-text">Texto del botón</Label>
+              <Label htmlFor="hs-btn-text">{copy.inicio.slideBtnTextLabel}</Label>
               <Input
                 id="hs-btn-text"
                 name="button_text"
                 defaultValue={slide?.button_text ?? ""}
-                placeholder="Ej: Asociate hoy"
+                placeholder={t.btnTextPlaceholder}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="hs-btn-url-mode">Destino del botón</Label>
+              <Label htmlFor="hs-btn-url-mode">
+                {copy.inicio.slideBtnUrlLabel}
+              </Label>
               <NativeSelect
                 id="hs-btn-url-mode"
                 name="button_url_mode"
@@ -203,20 +369,20 @@ function SlideEditorDialog({
                   if (val !== EXTERNAL_URL_OPTION) setExternalUrl("");
                 }}
               >
-                <option value="">Sin enlace</option>
+                <option value="">{t.noLink}</option>
                 {PUBLIC_ROUTES.map((r) => (
                   <option key={r.value} value={r.value}>
                     {r.label} ({r.value})
                   </option>
                 ))}
                 <option value={EXTERNAL_URL_OPTION}>
-                  Enlace externo personalizado (https://…)
+                  {t.customExternal}
                 </option>
               </NativeSelect>
             </div>
             {urlMode === EXTERNAL_URL_OPTION && (
               <div className="space-y-1.5">
-                <Label htmlFor="hs-btn-url-ext">URL externa *</Label>
+                <Label htmlFor="hs-btn-url-ext">{t.externalUrlLabel}</Label>
                 <Input
                   id="hs-btn-url-ext"
                   name="button_url_external"
@@ -238,11 +404,11 @@ function SlideEditorDialog({
               disabled={pending}
               onClick={() => void handleCancel()}
             >
-              Cancelar
+              {copy.common.cancel}
             </Button>
             <Button type="submit" className="min-h-10 sm:min-h-9" disabled={pending}>
               {pending && <Loader2 className="animate-spin" />}
-              {slide ? "Guardar cambios" : "Agregar slide"}
+              {copy.common.save}
             </Button>
           </DialogFooter>
         </form>
@@ -259,6 +425,9 @@ export function HeroSlidesManager({
   slides: HeroSlide[];
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = HERO_EXTRA[adminLocale];
   const [editing, setEditing] = useState<HeroSlide | "new" | null>(null);
   const [deleting, setDeleting] = useState<HeroSlide | null>(null);
   const [pending, startTransition] = useTransition();
@@ -288,7 +457,7 @@ export function HeroSlidesManager({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Slide eliminado.");
+      toast.success(result.message ?? t.slideDeleted);
       setDeleting(null);
       router.refresh();
     });
@@ -300,20 +469,14 @@ export function HeroSlidesManager({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <CardTitle>Carrusel principal (Hero)</CardTitle>
+              <CardTitle>{t.carouselTitle}</CardTitle>
               <Badge variant="secondary">
                 {count} / {MAX_SLIDES}
               </Badge>
             </div>
             <CardDescription>
-              Debe tener entre {MIN_SLIDES} y {MAX_SLIDES} slides ordenados.
-              {!canDelete && count > 0 && (
-                <span>
-                  {" "}
-                  Cuando hay {MIN_SLIDES} o menos no podés eliminar, pero podés
-                  editarlos o reemplazarlos.
-                </span>
-              )}
+              {t.carouselDesc(MIN_SLIDES, MAX_SLIDES)}
+              {!canDelete && count > 0 && <span> {t.minLockNote(MIN_SLIDES)}</span>}
             </CardDescription>
           </div>
           <Button
@@ -322,7 +485,7 @@ export function HeroSlidesManager({
             className="min-h-11 w-full sm:min-h-9 sm:w-auto"
           >
             <Plus />
-            Agregar slide
+            {copy.inicio.addSlideBtn}
           </Button>
         </div>
       </CardHeader>
@@ -334,12 +497,11 @@ export function HeroSlidesManager({
             <div>
               <p className="font-medium">
                 {missingCount === 1
-                  ? "Te falta 1 slide para llegar al mínimo de 3."
-                  : `Te faltan ${missingCount} slides para llegar al mínimo de 3.`}
+                  ? t.missingOne
+                  : t.missingMany(missingCount)}
               </p>
               <p className="text-xs text-amber-800 dark:text-amber-300/90">
-                Agregá diapositivas con imagen y texto para completar la portada
-                de inicio.
+                {t.missingHint}
               </p>
             </div>
           </div>
@@ -348,8 +510,8 @@ export function HeroSlidesManager({
         {count === 0 ? (
           <AdminEmptyState
             icon={ImageIcon}
-            title="Todavía no cargaste slides"
-            description="Agregá entre 3 y 5 imágenes panorámicas para armar el carrusel principal de tu portada."
+            title={t.emptyTitle}
+            description={t.emptyDesc}
             action={
               <Button
                 type="button"
@@ -357,7 +519,7 @@ export function HeroSlidesManager({
                 onClick={() => setEditing("new")}
               >
                 <Plus />
-                Agregar primer slide
+                {t.addFirstBtn}
               </Button>
             }
           />
@@ -378,7 +540,7 @@ export function HeroSlidesManager({
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                      Sin imagen
+                      {t.noImage}
                     </div>
                   )}
                 </div>
@@ -387,7 +549,7 @@ export function HeroSlidesManager({
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="outline">#{idx + 1}</Badge>
                     <p className="truncate font-semibold text-foreground">
-                      {s.title || "Slide sin título"}
+                      {s.title || t.untitledSlide}
                     </p>
                   </div>
                   {s.text && (
@@ -398,7 +560,7 @@ export function HeroSlidesManager({
                   {(s.button_text || s.button_url) && (
                     <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                       <ExternalLink className="size-3 shrink-0" />
-                      <span>{s.button_text || "Botón"}</span>
+                      <span>{s.button_text || t.defaultButtonLabel}</span>
                       {s.button_url && (
                         <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
                           {formatButtonUrlLabel(s.button_url)}
@@ -417,8 +579,8 @@ export function HeroSlidesManager({
                       className="size-11 sm:size-8"
                       disabled={idx === 0 || pending}
                       onClick={() => onMove(s.id, "up")}
-                      title="Subir"
-                      aria-label="Subir slide"
+                      title={t.moveUp}
+                      aria-label={t.moveUp}
                     >
                       <ArrowUp />
                     </Button>
@@ -429,8 +591,8 @@ export function HeroSlidesManager({
                       className="size-11 sm:size-8"
                       disabled={idx === count - 1 || pending}
                       onClick={() => onMove(s.id, "down")}
-                      title="Bajar"
-                      aria-label="Bajar slide"
+                      title={t.moveDown}
+                      aria-label={t.moveDown}
                     >
                       <ArrowDown />
                     </Button>
@@ -444,7 +606,7 @@ export function HeroSlidesManager({
                       onClick={() => setEditing(s)}
                     >
                       <Pencil />
-                      Editar
+                      {copy.common.edit}
                     </Button>
                     <Button
                       type="button"
@@ -453,11 +615,9 @@ export function HeroSlidesManager({
                       className="size-11 text-destructive sm:size-8"
                       disabled={!canDelete || pending}
                       title={
-                        canDelete
-                          ? "Eliminar slide"
-                          : "Mínimo 3 slides obligatorios"
+                        canDelete ? copy.common.delete : t.minRequiredTitle
                       }
-                      aria-label="Eliminar slide"
+                      aria-label={copy.common.delete}
                       onClick={() => setDeleting(s)}
                     >
                       <Trash2 />
@@ -486,24 +646,26 @@ export function HeroSlidesManager({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar este slide?</AlertDialogTitle>
+            <AlertDialogTitle>{t.deleteTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              Se borrará{" "}
+              {t.deleteConfirmPrefix}{" "}
               <strong className="text-foreground">
-                {deleting?.title || "este slide"}
+                {deleting?.title || t.thisSlide}
               </strong>{" "}
-              del carrusel principal.
+              {t.deleteConfirmSuffix}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              {copy.common.cancel}
+            </AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={confirmDelete}
               disabled={pending}
             >
               {pending && <Loader2 className="animate-spin" />}
-              Eliminar
+              {copy.common.delete}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

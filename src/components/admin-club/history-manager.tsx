@@ -44,6 +44,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ImageUpload } from "@/components/admin-club/image-upload";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import {
   createHistoryMilestone,
   deleteHistoryMilestone,
@@ -51,8 +52,136 @@ import {
   updateHistoryMilestone,
 } from "@/app/admin/club/[clubId]/phase4-actions";
 import type { ClubHistoryMilestone } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import type { AppLocale } from "@/lib/i18n/types";
 import { removeManagedAssets } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/client";
+
+const HISTORY_EXTRA: Record<
+  AppLocale,
+  {
+    savedToast: string;
+    deletedToast: string;
+    editTitle: string;
+    newTitle: string;
+    dialogDesc: string;
+    dateLabel: string;
+    datePlaceholder: string;
+    titleLabel: string;
+    titlePlaceholder: string;
+    subtitleLabel: string;
+    subtitlePlaceholder: string;
+    contentLabel: string;
+    contentPlaceholder: string;
+    photoLabel: string;
+    photoHint: string;
+    milestoneSingular: string;
+    milestonePlural: string;
+    overLimitNotice: (count: number, limit: number) => string;
+    atLimitNotice: (limit: number) => string;
+    emptyTitle: string;
+    emptyDesc: string;
+    addFirstBtn: string;
+    moveUp: string;
+    moveDown: string;
+    deleteTitle: string;
+    deleteConfirmPre: string;
+  }
+> = {
+  "es-AR": {
+    savedToast: "Hito guardado.",
+    deletedToast: "Hito eliminado.",
+    editTitle: "Editar hito histórico",
+    newTitle: "Nuevo hito histórico",
+    dialogDesc: "Momento clave de la línea de tiempo del club.",
+    dateLabel: "Fecha o año *",
+    datePlaceholder: "Ej: 1924 o 14 de mayo de 1985",
+    titleLabel: "Título *",
+    titlePlaceholder: "Ej: Fundación del club",
+    subtitleLabel: "Subtítulo (opcional)",
+    subtitlePlaceholder: "Ej: Los primeros pasos en el barrio",
+    contentLabel: "Relato (opcional)",
+    contentPlaceholder: "Contá qué pasó en ese momento…",
+    photoLabel: "Foto histórica (opcional)",
+    photoHint: "PNG, JPG o WEBP hasta 5 MB.",
+    milestoneSingular: "hito",
+    milestonePlural: "hitos",
+    overLimitNotice: (count, limit) =>
+      `Tenés ${count} hitos cargados y tu plan actual permite hasta ${limit}. Podés ver, editar, reordenar y eliminar los existentes, pero no agregar nuevos hasta quedar debajo del límite o pasar al Plan Pro.`,
+    atLimitNotice: (limit) =>
+      `Alcanzaste el límite de ${limit} hitos históricos de tu plan actual. Eliminá uno para cargar otro o pasá al Plan Pro para hitos ilimitados.`,
+    emptyTitle: "Todavía no cargaste hitos históricos",
+    emptyDesc:
+      "Armá la línea de tiempo con la fundación, ascensos, títulos o inauguraciones del club.",
+    addFirstBtn: "Agregar primer hito",
+    moveUp: "Subir",
+    moveDown: "Bajar",
+    deleteTitle: "¿Eliminar este hito histórico?",
+    deleteConfirmPre: "Se borrará",
+  },
+  "es-ES": {
+    savedToast: "Hito guardado.",
+    deletedToast: "Hito eliminado.",
+    editTitle: "Editar hito histórico",
+    newTitle: "Nuevo hito histórico",
+    dialogDesc: "Momento clave de la línea temporal del club.",
+    dateLabel: "Fecha o año *",
+    datePlaceholder: "Ej: 1924 o 14 de mayo de 1985",
+    titleLabel: "Título *",
+    titlePlaceholder: "Ej: Fundación del club",
+    subtitleLabel: "Subtítulo (opcional)",
+    subtitlePlaceholder: "Ej: Los primeros pasos en el barrio",
+    contentLabel: "Relato (opcional)",
+    contentPlaceholder: "Cuenta qué ocurrió en ese momento…",
+    photoLabel: "Foto histórica (opcional)",
+    photoHint: "PNG, JPG o WEBP hasta 5 MB.",
+    milestoneSingular: "hito",
+    milestonePlural: "hitos",
+    overLimitNotice: (count, limit) =>
+      `Tienes ${count} hitos cargados y tu plan actual permite hasta ${limit}. Puedes ver, editar, reordenar y eliminar los existentes, pero no añadir nuevos hasta quedar por debajo del límite o pasar al Plan Pro.`,
+    atLimitNotice: (limit) =>
+      `Has alcanzado el límite de ${limit} hitos históricos de tu plan actual. Elimina uno para añadir otro o pasa al Plan Pro para hitos ilimitados.`,
+    emptyTitle: "Todavía no has añadido hitos históricos",
+    emptyDesc:
+      "Crea la línea temporal con la fundación, ascensos, títulos o inauguraciones del club.",
+    addFirstBtn: "Añadir primer hito",
+    moveUp: "Subir",
+    moveDown: "Bajar",
+    deleteTitle: "¿Eliminar este hito histórico?",
+    deleteConfirmPre: "Se borrará",
+  },
+  en: {
+    savedToast: "Milestone saved.",
+    deletedToast: "Milestone deleted.",
+    editTitle: "Edit historical milestone",
+    newTitle: "New historical milestone",
+    dialogDesc: "Key moment on the club's timeline.",
+    dateLabel: "Date or year *",
+    datePlaceholder: "e.g. 1924 or May 14, 1985",
+    titleLabel: "Title *",
+    titlePlaceholder: "e.g. Club founded",
+    subtitleLabel: "Subtitle (optional)",
+    subtitlePlaceholder: "e.g. First steps in the neighborhood",
+    contentLabel: "Story (optional)",
+    contentPlaceholder: "Tell what happened at that moment…",
+    photoLabel: "Historical photo (optional)",
+    photoHint: "PNG, JPG, or WEBP up to 5 MB.",
+    milestoneSingular: "milestone",
+    milestonePlural: "milestones",
+    overLimitNotice: (count, limit) =>
+      `You have ${count} milestones and your current plan allows up to ${limit}. You can view, edit, reorder, and delete existing ones, but cannot add new ones until below the limit or upgraded to Pro.`,
+    atLimitNotice: (limit) =>
+      `You reached the limit of ${limit} historical milestones for your current plan. Delete one to add another or upgrade to Pro for unlimited milestones.`,
+    emptyTitle: "No historical milestones added yet",
+    emptyDesc:
+      "Build the timeline with your club's founding, promotions, titles, or stadium openings.",
+    addFirstBtn: "Add first milestone",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    deleteTitle: "Delete this historical milestone?",
+    deleteConfirmPre: "This will delete",
+  },
+};
 
 function MilestoneDialog({
   clubId,
@@ -66,6 +195,9 @@ function MilestoneDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = HISTORY_EXTRA[adminLocale];
   const [pending, startTransition] = useTransition();
   const [imageUrl, setImageUrl] = useState<string | null>(
     milestone?.image_url ?? null
@@ -99,7 +231,7 @@ function MilestoneDialog({
       }
 
       sessionUploadsRef.current = [];
-      toast.success(result.message ?? "Hito guardado.");
+      toast.success(result.message ?? t.savedToast);
       onOpenChange(false);
       router.refresh();
     });
@@ -114,56 +246,52 @@ function MilestoneDialog({
     >
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            {milestone ? "Editar hito histórico" : "Nuevo hito histórico"}
-          </DialogTitle>
-          <DialogDescription>
-            Momento clave de la línea de tiempo del club.
-          </DialogDescription>
+          <DialogTitle>{milestone ? t.editTitle : t.newTitle}</DialogTitle>
+          <DialogDescription>{t.dialogDesc}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="hm-date">Fecha o año *</Label>
+              <Label htmlFor="hm-date">{t.dateLabel}</Label>
               <Input
                 id="hm-date"
                 name="date_label"
                 required
                 defaultValue={milestone?.date_label ?? ""}
-                placeholder="Ej: 1924 o 14 de mayo de 1985"
+                placeholder={t.datePlaceholder}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="hm-title">Título *</Label>
+              <Label htmlFor="hm-title">{t.titleLabel}</Label>
               <Input
                 id="hm-title"
                 name="title"
                 required
                 defaultValue={milestone?.title ?? ""}
-                placeholder="Ej: Fundación del club"
+                placeholder={t.titlePlaceholder}
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="hm-subtitle">Subtítulo (opcional)</Label>
+            <Label htmlFor="hm-subtitle">{t.subtitleLabel}</Label>
             <Input
               id="hm-subtitle"
               name="subtitle"
               defaultValue={milestone?.subtitle ?? ""}
-              placeholder="Ej: Los primeros pasos en el barrio"
+              placeholder={t.subtitlePlaceholder}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="hm-content">Relato (opcional)</Label>
+            <Label htmlFor="hm-content">{t.contentLabel}</Label>
             <Textarea
               id="hm-content"
               name="content"
               rows={4}
               defaultValue={milestone?.content ?? ""}
-              placeholder="Contá qué pasó en ese momento…"
+              placeholder={t.contentPlaceholder}
             />
           </div>
 
@@ -171,13 +299,13 @@ function MilestoneDialog({
             clubId={clubId}
             module="history"
             name="image_url"
-            label="Foto histórica (opcional)"
+            label={t.photoLabel}
             value={imageUrl}
             savedUrl={milestone?.image_url ?? null}
             onChange={setImageUrl}
             onSessionUpload={(url) => sessionUploadsRef.current.push(url)}
             aspect="wide"
-            hint="PNG, JPG o WEBP hasta 5 MB."
+            hint={t.photoHint}
           />
 
           <DialogFooter>
@@ -187,11 +315,11 @@ function MilestoneDialog({
               disabled={pending}
               onClick={() => void handleCancel()}
             >
-              Cancelar
+              {copy.common.cancel}
             </Button>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="animate-spin" />}
-              {milestone ? "Guardar cambios" : "Agregar hito"}
+              {copy.common.save}
             </Button>
           </DialogFooter>
         </form>
@@ -210,6 +338,9 @@ export function HistoryManager({
   limit: number | null;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = HISTORY_EXTRA[adminLocale];
   const [editing, setEditing] = useState<ClubHistoryMilestone | "new" | null>(
     null
   );
@@ -240,7 +371,7 @@ export function HistoryManager({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Hito eliminado.");
+      toast.success(result.message ?? t.deletedToast);
       setDeleting(null);
       router.refresh();
     });
@@ -252,16 +383,15 @@ export function HistoryManager({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <CardTitle>Historia (Hitos cronológicos)</CardTitle>
+              <CardTitle>{copy.clubModule.historyTitle}</CardTitle>
               <Badge variant={atOrOverLimit ? "outline" : "secondary"}>
                 {limit !== null
                   ? `${count} / ${limit}`
-                  : `${count} ${count === 1 ? "hito" : "hitos"} · Ilimitados`}
+                  : `${count} ${count === 1 ? t.milestoneSingular : t.milestonePlural} · ${copy.common.unlimited}`}
               </Badge>
             </div>
             <CardDescription>
-              Hitos cronológicos visibles en la línea de tiempo del sitio
-              público.
+              {copy.clubModule.historyDescription}
             </CardDescription>
           </div>
           <Button
@@ -270,7 +400,7 @@ export function HistoryManager({
             className="min-h-11 w-full sm:min-h-9 sm:w-auto"
           >
             <Plus />
-            Agregar hito
+            {copy.clubModule.addMilestoneBtn}
           </Button>
         </div>
       </CardHeader>
@@ -279,29 +409,20 @@ export function HistoryManager({
         {overLimit ? (
           <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span>
-              Tenés <strong>{count}</strong> hitos cargados y tu plan actual
-              permite hasta <strong>{limit}</strong>. Podés ver, editar,
-              reordenar y eliminar los existentes, pero no agregar nuevos hasta
-              quedar debajo del límite o pasar al Plan Pro.
-            </span>
+            <span>{t.overLimitNotice(count, limit!)}</span>
           </div>
         ) : atOrOverLimit ? (
           <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span>
-              Alcanzaste el límite de <strong>{limit}</strong> hitos históricos
-              de tu plan actual. Eliminá uno para cargar otro o pasá al Plan Pro
-              para hitos ilimitados.
-            </span>
+            <span>{t.atLimitNotice(limit!)}</span>
           </div>
         ) : null}
 
         {count === 0 ? (
           <AdminEmptyState
             icon={History}
-            title="Todavía no cargaste hitos históricos"
-            description="Armá la línea de tiempo con la fundación, ascensos, títulos o inauguraciones del club."
+            title={t.emptyTitle}
+            description={t.emptyDesc}
             action={
               <Button
                 type="button"
@@ -310,7 +431,7 @@ export function HistoryManager({
                 onClick={() => setEditing("new")}
               >
                 <Plus />
-                Agregar primer hito
+                {t.addFirstBtn}
               </Button>
             }
           />
@@ -366,8 +487,8 @@ export function HistoryManager({
                       className="size-10 sm:size-8"
                       disabled={idx === 0 || pending}
                       onClick={() => onMove(m.id, "up")}
-                      title="Subir"
-                      aria-label="Subir hito"
+                      title={t.moveUp}
+                      aria-label={t.moveUp}
                     >
                       <ArrowUp />
                     </Button>
@@ -378,8 +499,8 @@ export function HistoryManager({
                       className="size-10 sm:size-8"
                       disabled={idx === count - 1 || pending}
                       onClick={() => onMove(m.id, "down")}
-                      title="Bajar"
-                      aria-label="Bajar hito"
+                      title={t.moveDown}
+                      aria-label={t.moveDown}
                     >
                       <ArrowDown />
                     </Button>
@@ -393,7 +514,7 @@ export function HistoryManager({
                       onClick={() => setEditing(m)}
                     >
                       <Pencil />
-                      Editar
+                      {copy.common.edit}
                     </Button>
                     <Button
                       type="button"
@@ -402,8 +523,8 @@ export function HistoryManager({
                       className="size-10 text-destructive sm:size-8"
                       disabled={pending}
                       onClick={() => setDeleting(m)}
-                      title="Eliminar"
-                      aria-label="Eliminar hito"
+                      title={copy.common.delete}
+                      aria-label={copy.common.delete}
                     >
                       <Trash2 />
                     </Button>
@@ -431,9 +552,9 @@ export function HistoryManager({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar este hito histórico?</AlertDialogTitle>
+            <AlertDialogTitle>{t.deleteTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              Se borrará{" "}
+              {t.deleteConfirmPre}{" "}
               <strong className="text-foreground">
                 {deleting?.date_label} — {deleting?.title}
               </strong>
@@ -441,14 +562,16 @@ export function HistoryManager({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              {copy.common.cancel}
+            </AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={confirmDelete}
               disabled={pending}
             >
               {pending && <Loader2 className="animate-spin" />}
-              Eliminar
+              {copy.common.delete}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

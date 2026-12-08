@@ -39,7 +39,77 @@ import {
   moveSquadCategory,
   updateSquadCategory,
 } from "@/app/admin/club/[clubId]/planteles-actions";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import type { Discipline, SquadCategory } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import type { AppLocale } from "@/lib/i18n/types";
+
+const SQUAD_CAT_EXTRA: Record<
+  AppLocale,
+  {
+    createdToast: string;
+    updatedToast: string;
+    deletedToast: string;
+    titlePrefix: string;
+    description: string;
+    overLimit: (limit: number) => string;
+    placeholder: string;
+    ariaNew: string;
+    emptyPrefix: string;
+    deleteTitle: string;
+    deletePre: string;
+    deletePost: string;
+  }
+> = {
+  "es-AR": {
+    createdToast: "Categoría creada.",
+    updatedToast: "Categoría actualizada.",
+    deletedToast: "Categoría eliminada.",
+    titlePrefix: "Categorías de",
+    description:
+      "Divisiones o planteles dentro de esta disciplina (ej: Primera, Reserva, Sub-17).",
+    overLimit: (limit) =>
+      `Superás el límite de ${limit} categorías por disciplina de tu plan actual. Podés editar, reordenar y eliminar existentes, pero no agregar nuevas.`,
+    placeholder: "Nueva categoría…",
+    ariaNew: "Nombre de la nueva categoría",
+    emptyPrefix: "Todavía no cargaste categorías en",
+    deleteTitle: "¿Eliminar categoría?",
+    deletePre: "Se eliminará",
+    deletePost: "Solo se puede eliminar si no tiene integrantes asignados.",
+  },
+  "es-ES": {
+    createdToast: "Categoría creada.",
+    updatedToast: "Categoría actualizada.",
+    deletedToast: "Categoría eliminada.",
+    titlePrefix: "Categorías de",
+    description:
+      "Divisiones o plantillas dentro de esta disciplina (ej: Primera, Filial, Sub-17).",
+    overLimit: (limit) =>
+      `Superas el límite de ${limit} categorías por disciplina de tu plan actual. Puedes editar, reordenar y eliminar existentes, pero no añadir nuevas.`,
+    placeholder: "Nueva categoría…",
+    ariaNew: "Nombre de la nueva categoría",
+    emptyPrefix: "Todavía no has añadido categorías en",
+    deleteTitle: "¿Eliminar categoría?",
+    deletePre: "Se eliminará",
+    deletePost: "Solo se puede eliminar si no tiene integrantes asignados.",
+  },
+  en: {
+    createdToast: "Category created.",
+    updatedToast: "Category updated.",
+    deletedToast: "Category deleted.",
+    titlePrefix: "Categories in",
+    description:
+      "Divisions or squads within this discipline (e.g. First Team, Reserve, U-17).",
+    overLimit: (limit) =>
+      `You exceed the limit of ${limit} categories per discipline on your current plan. You can edit, reorder, and delete existing ones, but cannot add new ones.`,
+    placeholder: "New category…",
+    ariaNew: "New category name",
+    emptyPrefix: "No categories added yet in",
+    deleteTitle: "Delete category?",
+    deletePre: "This will delete",
+    deletePost: "Can only be deleted if it has no assigned members.",
+  },
+};
 
 export function SquadCategoriesDialog({
   clubId,
@@ -59,6 +129,9 @@ export function SquadCategoriesDialog({
   onSelectCategory?: (id: string) => void;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = SQUAD_CAT_EXTRA[adminLocale];
   const [pending, startTransition] = useTransition();
   const [newName, setNewName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -79,7 +152,7 @@ export function SquadCategoriesDialog({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Categoría creada.");
+      toast.success(result.message ?? t.createdToast);
       setNewName("");
       if (result.data?.id) onSelectCategory?.(result.data.id);
       router.refresh();
@@ -96,7 +169,7 @@ export function SquadCategoriesDialog({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Categoría actualizada.");
+      toast.success(result.message ?? t.updatedToast);
       setEditingId(null);
       setEditingName("");
       router.refresh();
@@ -121,7 +194,7 @@ export function SquadCategoriesDialog({
         setDeleting(null);
         return;
       }
-      toast.success(result.message ?? "Categoría eliminada.");
+      toast.success(result.message ?? t.deletedToast);
       setDeleting(null);
       router.refresh();
     });
@@ -142,27 +215,22 @@ export function SquadCategoriesDialog({
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <div className="flex flex-wrap items-center gap-2">
-              <DialogTitle>Categorías de {discipline.name}</DialogTitle>
+              <DialogTitle>
+                {t.titlePrefix} {discipline.name}
+              </DialogTitle>
               <Badge variant={atOrOverLimit ? "outline" : "secondary"}>
                 {limit !== null
                   ? `${count} / ${limit}`
-                  : `${count} · Ilimitadas`}
+                  : `${count} · ${copy.common.unlimited}`}
               </Badge>
             </div>
-            <DialogDescription>
-              Divisiones o planteles dentro de esta disciplina (ej: Primera,
-              Reserva, Sub-17).
-            </DialogDescription>
+            <DialogDescription>{t.description}</DialogDescription>
           </DialogHeader>
 
           {overLimit && (
             <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-              <span>
-                Superás el límite de {limit} categorías por disciplina de tu
-                plan actual. Podés editar, reordenar y eliminar existentes, pero
-                no agregar nuevas.
-              </span>
+              <span>{t.overLimit(limit!)}</span>
             </div>
           )}
 
@@ -173,22 +241,22 @@ export function SquadCategoriesDialog({
               disabled={atOrOverLimit || pending}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="Nueva categoría…"
-              aria-label="Nombre de la nueva categoría"
+              placeholder={t.placeholder}
+              aria-label={t.ariaNew}
             />
             <Button
               type="submit"
               disabled={atOrOverLimit || pending || !newName.trim()}
             >
               {pending ? <Loader2 className="animate-spin" /> : <Plus />}
-              Agregar
+              {copy.common.add}
             </Button>
           </form>
 
           <div className="divide-y rounded-xl border">
             {count === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">
-                Todavía no cargaste categorías en {discipline.name}.
+                {t.emptyPrefix} {discipline.name}.
               </p>
             ) : (
               categories.map((c, idx) => (
@@ -300,22 +368,24 @@ export function SquadCategoriesDialog({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar categoría?</AlertDialogTitle>
+            <AlertDialogTitle>{t.deleteTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              Se eliminará{" "}
-              <strong className="text-foreground">{deleting?.name}</strong>.
-              Solo se puede eliminar si no tiene integrantes asignados.
+              {t.deletePre}{" "}
+              <strong className="text-foreground">{deleting?.name}</strong>.{" "}
+              {t.deletePost}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              {copy.common.cancel}
+            </AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={confirmDelete}
               disabled={pending}
             >
               {pending && <Loader2 className="animate-spin" />}
-              Eliminar
+              {copy.common.delete}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -28,7 +28,7 @@ import { normalizeTimeZone } from "@/lib/timezones";
 import { normalizeKnownPublicRoute } from "@/lib/public-routes";
 
 export const PUBLIC_CLUB_COLUMNS =
-  "id, name, short_name, slug, plan_type, status, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, featured_category_id, section_banner_url, section_banners, locale, timezone, default_theme, logo_on_light, logo_on_dark";
+  "id, name, short_name, slug, plan_type, status, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, featured_category_id, section_banner_url, section_banners, locale, timezone, default_theme, logo_on_light, logo_on_dark, footer_tagline";
 
 export type PublicClub = {
   id: string;
@@ -50,6 +50,7 @@ export type PublicClub = {
   default_theme?: ClubThemeMode;
   logo_on_light?: LogoOnLightMode;
   logo_on_dark?: LogoOnDarkMode;
+  footer_tagline?: string | null;
 };
 
 export function pickClubCrest(

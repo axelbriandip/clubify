@@ -18,7 +18,54 @@ import {
   deleteMatchCategory,
   updateMatchCategory,
 } from "@/app/admin/club/[clubId]/actions";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import type { MatchCategory } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import type { AppLocale } from "@/lib/i18n/types";
+
+const MATCH_CAT_TEXT: Record<
+  AppLocale,
+  {
+    description: string;
+    placeholder: string;
+    ariaNew: string;
+    empty: string;
+    createdToast: string;
+    updatedToast: string;
+    deletedToast: string;
+  }
+> = {
+  "es-AR": {
+    description:
+      "Creá las categorías (ej: Primera, Reserva, Femenino, Sub-17) para etiquetar los bloques de partidos.",
+    placeholder: "Nueva categoría…",
+    ariaNew: "Nombre de la nueva categoría",
+    empty: "Todavía no creaste categorías.",
+    createdToast: "Categoría creada.",
+    updatedToast: "Categoría actualizada.",
+    deletedToast: "Categoría eliminada.",
+  },
+  "es-ES": {
+    description:
+      "Crea las categorías (ej: Primera, Filial, Femenino, Sub-17) para etiquetar los bloques de partidos.",
+    placeholder: "Nueva categoría…",
+    ariaNew: "Nombre de la nueva categoría",
+    empty: "Todavía no has creado categorías.",
+    createdToast: "Categoría creada.",
+    updatedToast: "Categoría actualizada.",
+    deletedToast: "Categoría eliminada.",
+  },
+  en: {
+    description:
+      "Create categories (e.g. First Team, Reserve, Women, U-17) to tag match blocks.",
+    placeholder: "New category…",
+    ariaNew: "New category name",
+    empty: "No categories created yet.",
+    createdToast: "Category created.",
+    updatedToast: "Category updated.",
+    deletedToast: "Category deleted.",
+  },
+};
 
 export function MatchCategoriesDialog({
   clubId,
@@ -32,6 +79,9 @@ export function MatchCategoriesDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = MATCH_CAT_TEXT[adminLocale];
   const [pending, startTransition] = useTransition();
   const [newName, setNewName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -46,7 +96,7 @@ export function MatchCategoriesDialog({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Categoría creada.");
+      toast.success(result.message ?? t.createdToast);
       setNewName("");
       router.refresh();
     });
@@ -61,7 +111,7 @@ export function MatchCategoriesDialog({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Categoría actualizada.");
+      toast.success(result.message ?? t.updatedToast);
       setEditingId(null);
       setEditingName("");
       router.refresh();
@@ -75,7 +125,7 @@ export function MatchCategoriesDialog({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Categoría eliminada.");
+      toast.success(result.message ?? t.deletedToast);
       if (editingId === category.id) setEditingId(null);
       router.refresh();
     });
@@ -94,11 +144,8 @@ export function MatchCategoriesDialog({
     >
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Categorías de partidos</DialogTitle>
-          <DialogDescription>
-            Creá las categorías (ej: Primera, Reserva, Femenino, Sub-17) para
-            etiquetar los bloques de partidos.
-          </DialogDescription>
+          <DialogTitle>{copy.inicio.matchCategoriesTitle}</DialogTitle>
+          <DialogDescription>{t.description}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={onCreate} className="flex gap-2">
@@ -107,19 +154,19 @@ export function MatchCategoriesDialog({
             required
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="Nueva categoría…"
-            aria-label="Nombre de la nueva categoría"
+            placeholder={t.placeholder}
+            aria-label={t.ariaNew}
           />
           <Button type="submit" disabled={pending || !newName.trim()}>
             {pending ? <Loader2 className="animate-spin" /> : <Plus />}
-            Agregar
+            {copy.common.add}
           </Button>
         </form>
 
         <div className="divide-y rounded-xl border">
           {categories.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              Todavía no creaste categorías.
+              {t.empty}
             </p>
           ) : (
             categories.map((cat) => (

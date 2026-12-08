@@ -39,7 +39,100 @@ import {
   moveDisciplineRole,
   updateDisciplineRole,
 } from "@/app/admin/club/[clubId]/planteles-actions";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import type { Discipline, DisciplineRole, MemberType } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import type { AppLocale } from "@/lib/i18n/types";
+
+const ROLES_EXTRA: Record<
+  AppLocale,
+  {
+    playerPlaceholder: string;
+    staffPlaceholder: string;
+    addedToast: string;
+    updatedToast: string;
+    deletedToast: string;
+    newPlayerAria: string;
+    newStaffAria: string;
+    emptyPlayer: string;
+    emptyStaff: string;
+    titlePrefix: string;
+    description: string;
+    tabPlayerPrefix: string;
+    tabStaffPrefix: string;
+    deletePlayerTitle: string;
+    deleteStaffTitle: string;
+    deletePre: string;
+    deleteMid: string;
+    deletePost: string;
+  }
+> = {
+  "es-AR": {
+    playerPlaceholder: "Ej: Arquero, Defensor, Base, Pilar…",
+    staffPlaceholder: "Ej: Director Técnico, Preparador Físico…",
+    addedToast: "Agregado.",
+    updatedToast: "Actualizado.",
+    deletedToast: "Eliminado.",
+    newPlayerAria: "Nueva posición",
+    newStaffAria: "Nuevo cargo",
+    emptyPlayer: "Todavía no cargaste posiciones para esta disciplina.",
+    emptyStaff:
+      "Todavía no cargaste cargos de cuerpo técnico para esta disciplina.",
+    titlePrefix: "Posiciones y cargos —",
+    description:
+      "Administrá las posiciones de jugadores y cargos del cuerpo técnico para esta disciplina.",
+    tabPlayerPrefix: "Posiciones (Jugadores)",
+    tabStaffPrefix: "Cargos (Cuerpo Técnico)",
+    deletePlayerTitle: "¿Eliminar esta posición?",
+    deleteStaffTitle: "¿Eliminar este cargo?",
+    deletePre: "Se eliminará",
+    deleteMid: "de",
+    deletePost: "Solo se puede eliminar si ningún integrante lo tiene asignado.",
+  },
+  "es-ES": {
+    playerPlaceholder: "Ej: Portero, Defensa, Base, Pilar…",
+    staffPlaceholder: "Ej: Entrenador, Preparador Físico…",
+    addedToast: "Añadido.",
+    updatedToast: "Actualizado.",
+    deletedToast: "Eliminado.",
+    newPlayerAria: "Nueva posición",
+    newStaffAria: "Nuevo cargo",
+    emptyPlayer: "Todavía no has añadido posiciones para esta disciplina.",
+    emptyStaff:
+      "Todavía no has añadido cargos del cuerpo técnico para esta disciplina.",
+    titlePrefix: "Posiciones y cargos —",
+    description:
+      "Administra las posiciones de jugadores y cargos del cuerpo técnico para esta disciplina.",
+    tabPlayerPrefix: "Posiciones (Jugadores)",
+    tabStaffPrefix: "Cargos (Cuerpo Técnico)",
+    deletePlayerTitle: "¿Eliminar esta posición?",
+    deleteStaffTitle: "¿Eliminar este cargo?",
+    deletePre: "Se eliminará",
+    deleteMid: "de",
+    deletePost: "Solo se puede eliminar si ningún integrante lo tiene asignado.",
+  },
+  en: {
+    playerPlaceholder: "e.g. Goalkeeper, Defender, Point Guard…",
+    staffPlaceholder: "e.g. Head Coach, Fitness Coach…",
+    addedToast: "Added.",
+    updatedToast: "Updated.",
+    deletedToast: "Deleted.",
+    newPlayerAria: "New position",
+    newStaffAria: "New staff role",
+    emptyPlayer: "No positions added for this discipline yet.",
+    emptyStaff: "No coaching staff roles added for this discipline yet.",
+    titlePrefix: "Positions & roles —",
+    description:
+      "Manage player positions and coaching staff roles for this discipline.",
+    tabPlayerPrefix: "Positions (Players)",
+    tabStaffPrefix: "Roles (Coaching Staff)",
+    deletePlayerTitle: "Delete this position?",
+    deleteStaffTitle: "Delete this role?",
+    deletePre: "This will remove",
+    deleteMid: "from",
+    deletePost: "Can only be deleted if no member is assigned to it.",
+  },
+};
 
 function RolesListTab({
   clubId,
@@ -55,15 +148,16 @@ function RolesListTab({
   onAskDelete: (role: DisciplineRole) => void;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = ROLES_EXTRA[adminLocale];
   const [pending, startTransition] = useTransition();
   const [newName, setNewName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
 
   const isPlayer = memberType === "PLAYER";
-  const placeholder = isPlayer
-    ? "Ej: Arquero, Defensor, Base, Pilar…"
-    : "Ej: Director Técnico, Preparador Físico…";
+  const placeholder = isPlayer ? t.playerPlaceholder : t.staffPlaceholder;
 
   function onCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -78,7 +172,7 @@ function RolesListTab({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Agregado.");
+      toast.success(result.message ?? t.addedToast);
       setNewName("");
       router.refresh();
     });
@@ -93,7 +187,7 @@ function RolesListTab({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Actualizado.");
+      toast.success(result.message ?? t.updatedToast);
       setEditingId(null);
       setEditingName("");
       router.refresh();
@@ -116,20 +210,18 @@ function RolesListTab({
           onChange={(e) => setNewName(e.target.value)}
           placeholder={placeholder}
           disabled={pending}
-          aria-label={isPlayer ? "Nueva posición" : "Nuevo cargo"}
+          aria-label={isPlayer ? t.newPlayerAria : t.newStaffAria}
         />
         <Button type="submit" disabled={pending || !newName.trim()}>
           {pending ? <Loader2 className="animate-spin" /> : <Plus />}
-          Agregar
+          {copy.common.add}
         </Button>
       </form>
 
       <div className="divide-y rounded-xl border">
         {roles.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
-            {isPlayer
-              ? "Todavía no cargaste posiciones para esta disciplina."
-              : "Todavía no cargaste cargos de cuerpo técnico para esta disciplina."}
+            {isPlayer ? t.emptyPlayer : t.emptyStaff}
           </p>
         ) : (
           roles.map((r, idx) => (
@@ -248,6 +340,9 @@ export function DisciplineRolesDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = ROLES_EXTRA[adminLocale];
   const [pending, startTransition] = useTransition();
   const [deleting, setDeleting] = useState<DisciplineRole | null>(null);
 
@@ -265,7 +360,7 @@ export function DisciplineRolesDialog({
         setDeleting(null);
         return;
       }
-      toast.success(result.message ?? "Eliminado.");
+      toast.success(result.message ?? t.deletedToast);
       setDeleting(null);
       router.refresh();
     });
@@ -277,21 +372,18 @@ export function DisciplineRolesDialog({
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              Posiciones y cargos — {discipline.name}
+              {t.titlePrefix} {discipline.name}
             </DialogTitle>
-            <DialogDescription>
-              Administrá las posiciones de jugadores y cargos del cuerpo técnico
-              para esta disciplina.
-            </DialogDescription>
+            <DialogDescription>{t.description}</DialogDescription>
           </DialogHeader>
 
           <Tabs defaultValue="PLAYER">
             <TabsList className="grid h-auto w-full grid-cols-1 gap-1 sm:grid-cols-2">
               <TabsTrigger value="PLAYER" className="min-h-10 sm:min-h-8">
-                Posiciones (Jugadores) · {playerRoles.length}
+                {t.tabPlayerPrefix} · {playerRoles.length}
               </TabsTrigger>
               <TabsTrigger value="STAFF" className="min-h-10 sm:min-h-8">
-                Cargos (Cuerpo Técnico) · {staffRoles.length}
+                {t.tabStaffPrefix} · {staffRoles.length}
               </TabsTrigger>
             </TabsList>
 
@@ -325,28 +417,27 @@ export function DisciplineRolesDialog({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              ¿Eliminar{" "}
               {deleting?.member_type === "PLAYER"
-                ? "esta posición"
-                : "este cargo"}
-              ?
+                ? t.deletePlayerTitle
+                : t.deleteStaffTitle}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Se eliminará{" "}
-              <strong className="text-foreground">{deleting?.name}</strong> de{" "}
-              {discipline.name}. Solo se puede eliminar si ningún integrante lo
-              tiene asignado.
+              {t.deletePre}{" "}
+              <strong className="text-foreground">{deleting?.name}</strong>{" "}
+              {t.deleteMid} {discipline.name}. {t.deletePost}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              {copy.common.cancel}
+            </AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={confirmDelete}
               disabled={pending}
             >
               {pending && <Loader2 className="animate-spin" />}
-              Eliminar
+              {copy.common.delete}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

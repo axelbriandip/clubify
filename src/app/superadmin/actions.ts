@@ -109,6 +109,7 @@ export async function createClubWithAdmin(
   }
 
   refresh();
+  revalidatePath(`/${club.slug}`, "layout");
   return {
     ok: true,
     message: droppedDomain
@@ -146,6 +147,7 @@ export async function updateClub(
   if (error) return { ok: false, error: translateError(error) };
 
   refresh();
+  revalidatePath(`/${club.slug}`, "layout");
   return {
     ok: true,
     message: domainCleared

@@ -50,6 +50,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ImageUpload } from "@/components/admin-club/image-upload";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import {
   createSponsor,
   createSponsorCategory,
@@ -61,9 +62,310 @@ import {
   updateSponsorCategory,
 } from "@/app/admin/club/[clubId]/phase4-actions";
 import type { PlanType, Sponsor, SponsorCategory } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import type { AppLocale } from "@/lib/i18n/types";
 import { sanitizeExternalHttpUrl } from "@/lib/public-helpers";
 import { removeManagedAssets } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/client";
+
+const SPONSORS_EXTRA: Record<
+  AppLocale,
+  {
+    catSavedToast: string;
+    catEditTitle: string;
+    catNewTitle: string;
+    catDesc: string;
+    catNameLabel: string;
+    catNamePlaceholder: string;
+    catNameRequired: string;
+    catCreatedToast: string;
+    selectCatError: string;
+    spSavedToast: string;
+    spEditTitle: string;
+    spNewTitle: string;
+    spDesc: string;
+    spNameLabel: string;
+    spNamePlaceholder: string;
+    catRequiredLabel: string;
+    newCatBtn: string;
+    createCatTitle: string;
+    catLimitTitle: (max: number) => string;
+    selectCatOpt: string;
+    inlineCatPlaceholder: string;
+    inlineCatAria: string;
+    logoLabel: string;
+    logoHint: string;
+    webLabel: string;
+    officialSponsorsName: string;
+    quickCatCreated: string;
+    catDeletedToast: string;
+    spDeletedToast: string;
+    noLogo: string;
+    noWebsite: string;
+    moveBefore: string;
+    moveAfter: string;
+    catSingular: string;
+    catPlural: string;
+    newCatBtnLabel: string;
+    overLimitPre: string;
+    overLimitCats: (c: number, m: number) => string;
+    overLimitSponsors: (c: number, m: number) => string;
+    overLimitPost: string;
+    atLimitBoth: (ms: number, mc: number, catWord: string) => string;
+    atLimitSponsors: (ms: number) => string;
+    atLimitCats: (mc: number, catWord: string) => string;
+    atLimitHint: string;
+    levelsTitle: string;
+    levelsDesc: string;
+    emptyCatsTitle: string;
+    emptyCatsDesc: string;
+    quickCreateBtn: string;
+    createCatBtn: string;
+    moveUp: string;
+    moveDown: string;
+    sponsorsCardDesc: string;
+    emptySpNoCatDesc: string;
+    emptySpWithCatDesc: string;
+    addFirstSpBtn: string;
+    emptyInCat: string;
+    uncategorizedTitle: string;
+    deleteCatTitle: string;
+    deleteCatPre: string;
+    deleteCatPost: string;
+    deleteSpTitle: string;
+    deleteSpPre: string;
+    deleteSpPost: string;
+  }
+> = {
+  "es-AR": {
+    catSavedToast: "Categoría guardada.",
+    catEditTitle: "Editar categoría",
+    catNewTitle: "Nueva categoría de sponsors",
+    catDesc:
+      "Agrupa a tus auspiciantes (ej: Main Sponsor, Oro, Plata, Sponsors Oficiales).",
+    catNameLabel: "Nombre *",
+    catNamePlaceholder: "Ej: Main Sponsor, Oro, Sponsors Oficiales",
+    catNameRequired: "El nombre de la categoría es obligatorio.",
+    catCreatedToast: "Categoría creada.",
+    selectCatError: "Seleccioná o creá una categoría para el sponsor.",
+    spSavedToast: "Sponsor guardado.",
+    spEditTitle: "Editar sponsor",
+    spNewTitle: "Nuevo sponsor",
+    spDesc: "Cargá el logo y la categoría del auspiciante.",
+    spNameLabel: "Nombre *",
+    spNamePlaceholder: "Ej: Empresa S.A.",
+    catRequiredLabel: "Categoría *",
+    newCatBtn: "Nueva",
+    createCatTitle: "Crear nueva categoría",
+    catLimitTitle: (max) => `Límite de ${max} categorías alcanzado`,
+    selectCatOpt: "Seleccioná una categoría…",
+    inlineCatPlaceholder: "Ej: Main Sponsor, Sponsors Oficiales…",
+    inlineCatAria: "Nueva categoría de sponsor",
+    logoLabel: "Logo (PNG con fondo transparente recomendado)",
+    logoHint: "PNG, JPG o WEBP hasta 5 MB.",
+    webLabel: "Sitio web o red (opcional)",
+    officialSponsorsName: "Sponsors Oficiales",
+    quickCatCreated: "Categoría “Sponsors Oficiales” creada.",
+    catDeletedToast: "Categoría eliminada.",
+    spDeletedToast: "Sponsor eliminado.",
+    noLogo: "Sin logo cargado",
+    noWebsite: "Sin sitio web",
+    moveBefore: "Mover antes",
+    moveAfter: "Mover después",
+    catSingular: "categoría",
+    catPlural: "categorías",
+    newCatBtnLabel: "Nueva categoría",
+    overLimitPre: "Tu club supera los límites del plan actual (",
+    overLimitCats: (c, m) => `Categorías: ${c}/${m}`,
+    overLimitSponsors: (c, m) => `Sponsors: ${c}/${m}`,
+    overLimitPost:
+      "). Podés ver, editar, reordenar y eliminar los existentes, pero no cargar nuevos hasta quedar debajo del tope o pasar al Plan Pro.",
+    atLimitBoth: (ms, mc, catWord) =>
+      `Alcanzaste el tope de ${ms} sponsors y ${mc} ${catWord} de tu plan actual.`,
+    atLimitSponsors: (ms) =>
+      `Alcanzaste el tope de ${ms} sponsors de tu plan actual.`,
+    atLimitCats: (mc, catWord) =>
+      `Alcanzaste el tope de ${mc} ${catWord} de tu plan actual.`,
+    atLimitHint:
+      "Podés editar o eliminar los existentes, o pasar al Plan Pro para ampliar los límites.",
+    levelsTitle: "Categorías / Niveles",
+    levelsDesc: "Definí los niveles o agrupaciones para mostrar arriba del footer.",
+    emptyCatsTitle: "Todavía no creaste categorías de sponsors",
+    emptyCatsDesc:
+      "Creá al menos un nivel (ej: Sponsors Oficiales o Main Sponsor) para organizar tus auspiciantes.",
+    quickCreateBtn: "Crear “Sponsors Oficiales”",
+    createCatBtn: "Crear categoría",
+    moveUp: "Subir",
+    moveDown: "Bajar",
+    sponsorsCardDesc:
+      "Logos agrupados por categoría y ordenados según aparecerán en el carrusel público.",
+    emptySpNoCatDesc:
+      "Creá una categoría arriba o directamente al agregar tu primer auspiciante.",
+    emptySpWithCatDesc:
+      "Sumá los logos y sitios web de tus auspiciantes para mostrarlos en el sitio.",
+    addFirstSpBtn: "Agregar primer sponsor",
+    emptyInCat: "Sin sponsors asignados en esta categoría.",
+    uncategorizedTitle: "Sin categoría",
+    deleteCatTitle: "¿Eliminar categoría?",
+    deleteCatPre: "Se eliminará la categoría",
+    deleteCatPost: "Solo se puede eliminar si no tiene sponsors asignados.",
+    deleteSpTitle: "¿Eliminar sponsor?",
+    deleteSpPre: "Se eliminará",
+    deleteSpPost: "y su logo del almacenamiento.",
+  },
+  "es-ES": {
+    catSavedToast: "Categoría guardada.",
+    catEditTitle: "Editar categoría",
+    catNewTitle: "Nueva categoría de patrocinadores",
+    catDesc:
+      "Agrupa a tus patrocinadores (ej: Patrocinador Principal, Oro, Plata, Oficiales).",
+    catNameLabel: "Nombre *",
+    catNamePlaceholder: "Ej: Patrocinador Principal, Oro, Oficiales",
+    catNameRequired: "El nombre de la categoría es obligatorio.",
+    catCreatedToast: "Categoría creada.",
+    selectCatError: "Selecciona o crea una categoría para el patrocinador.",
+    spSavedToast: "Patrocinador guardado.",
+    spEditTitle: "Editar patrocinador",
+    spNewTitle: "Nuevo patrocinador",
+    spDesc: "Sube el logotipo y la categoría del patrocinador.",
+    spNameLabel: "Nombre *",
+    spNamePlaceholder: "Ej: Empresa S.L.",
+    catRequiredLabel: "Categoría *",
+    newCatBtn: "Nueva",
+    createCatTitle: "Crear nueva categoría",
+    catLimitTitle: (max) => `Límite de ${max} categorías alcanzado`,
+    selectCatOpt: "Selecciona una categoría…",
+    inlineCatPlaceholder: "Ej: Patrocinador Principal, Oficiales…",
+    inlineCatAria: "Nueva categoría de patrocinador",
+    logoLabel: "Logotipo (PNG con fondo transparente recomendado)",
+    logoHint: "PNG, JPG o WEBP hasta 5 MB.",
+    webLabel: "Sitio web o red (opcional)",
+    officialSponsorsName: "Patrocinadores Oficiales",
+    quickCatCreated: "Categoría “Patrocinadores Oficiales” creada.",
+    catDeletedToast: "Categoría eliminada.",
+    spDeletedToast: "Patrocinador eliminado.",
+    noLogo: "Sin logotipo",
+    noWebsite: "Sin sitio web",
+    moveBefore: "Mover antes",
+    moveAfter: "Mover después",
+    catSingular: "categoría",
+    catPlural: "categorías",
+    newCatBtnLabel: "Nueva categoría",
+    overLimitPre: "Tu club supera los límites del plan actual (",
+    overLimitCats: (c, m) => `Categorías: ${c}/${m}`,
+    overLimitSponsors: (c, m) => `Patrocinadores: ${c}/${m}`,
+    overLimitPost:
+      "). Puedes ver, editar, reordenar y eliminar los existentes, pero no añadir nuevos hasta quedar por debajo del límite o pasar al Plan Pro.",
+    atLimitBoth: (ms, mc, catWord) =>
+      `Has alcanzado el límite de ${ms} patrocinadores y ${mc} ${catWord} de tu plan actual.`,
+    atLimitSponsors: (ms) =>
+      `Has alcanzado el límite de ${ms} patrocinadores de tu plan actual.`,
+    atLimitCats: (mc, catWord) =>
+      `Has alcanzado el límite de ${mc} ${catWord} de tu plan actual.`,
+    atLimitHint:
+      "Puedes editar o eliminar los existentes, o pasar al Plan Pro para ampliar los límites.",
+    levelsTitle: "Categorías / Niveles",
+    levelsDesc: "Define los niveles o grupos para mostrar encima del pie de página.",
+    emptyCatsTitle: "Todavía no has creado categorías",
+    emptyCatsDesc:
+      "Crea al menos un nivel (ej: Patrocinadores Oficiales o Principal) para organizar tus patrocinadores.",
+    quickCreateBtn: "Crear “Patrocinadores Oficiales”",
+    createCatBtn: "Crear categoría",
+    moveUp: "Subir",
+    moveDown: "Bajar",
+    sponsorsCardDesc:
+      "Logotipos agrupados por categoría y ordenados según aparecerán en el carrusel público.",
+    emptySpNoCatDesc:
+      "Crea una categoría arriba o directamente al añadir tu primer patrocinador.",
+    emptySpWithCatDesc:
+      "Añade los logotipos y sitios web de tus patrocinadores para mostrarlos en el sitio.",
+    addFirstSpBtn: "Añadir primer patrocinador",
+    emptyInCat: "Sin patrocinadores asignados en esta categoría.",
+    uncategorizedTitle: "Sin categoría",
+    deleteCatTitle: "¿Eliminar categoría?",
+    deleteCatPre: "Se eliminará la categoría",
+    deleteCatPost: "Solo se puede eliminar si no tiene patrocinadores asignados.",
+    deleteSpTitle: "¿Eliminar patrocinador?",
+    deleteSpPre: "Se eliminará",
+    deleteSpPost: "y su logotipo del almacenamiento.",
+  },
+  en: {
+    catSavedToast: "Category saved.",
+    catEditTitle: "Edit category",
+    catNewTitle: "New sponsor category",
+    catDesc:
+      "Group your sponsors (e.g. Main Sponsor, Gold, Silver, Official Sponsors).",
+    catNameLabel: "Name *",
+    catNamePlaceholder: "e.g. Main Sponsor, Gold, Official Sponsors",
+    catNameRequired: "Category name is required.",
+    catCreatedToast: "Category created.",
+    selectCatError: "Select or create a category for the sponsor.",
+    spSavedToast: "Sponsor saved.",
+    spEditTitle: "Edit sponsor",
+    spNewTitle: "New sponsor",
+    spDesc: "Upload the sponsor's logo and select a category.",
+    spNameLabel: "Name *",
+    spNamePlaceholder: "e.g. Acme Corp.",
+    catRequiredLabel: "Category *",
+    newCatBtn: "New",
+    createCatTitle: "Create new category",
+    catLimitTitle: (max) => `Limit of ${max} categories reached`,
+    selectCatOpt: "Select a category…",
+    inlineCatPlaceholder: "e.g. Main Sponsor, Official Sponsors…",
+    inlineCatAria: "New sponsor category",
+    logoLabel: "Logo (transparent PNG recommended)",
+    logoHint: "PNG, JPG, or WEBP up to 5 MB.",
+    webLabel: "Website or social link (optional)",
+    officialSponsorsName: "Official Sponsors",
+    quickCatCreated: "“Official Sponsors” category created.",
+    catDeletedToast: "Category deleted.",
+    spDeletedToast: "Sponsor deleted.",
+    noLogo: "No logo uploaded",
+    noWebsite: "No website",
+    moveBefore: "Move earlier",
+    moveAfter: "Move later",
+    catSingular: "category",
+    catPlural: "categories",
+    newCatBtnLabel: "New category",
+    overLimitPre: "Your club exceeds current plan limits (",
+    overLimitCats: (c, m) => `Categories: ${c}/${m}`,
+    overLimitSponsors: (c, m) => `Sponsors: ${c}/${m}`,
+    overLimitPost:
+      "). You can view, edit, reorder, and delete existing items, but cannot add new ones until below the limit or upgraded to Pro.",
+    atLimitBoth: (ms, mc, catWord) =>
+      `You reached the limit of ${ms} sponsors and ${mc} ${catWord} on your current plan.`,
+    atLimitSponsors: (ms) =>
+      `You reached the limit of ${ms} sponsors on your current plan.`,
+    atLimitCats: (mc, catWord) =>
+      `You reached the limit of ${mc} ${catWord} on your current plan.`,
+    atLimitHint:
+      "You can edit or delete existing ones, or upgrade to Pro for higher limits.",
+    levelsTitle: "Categories / Tiers",
+    levelsDesc: "Define tiers or groups to display above the footer.",
+    emptyCatsTitle: "No sponsor categories created yet",
+    emptyCatsDesc:
+      "Create at least one tier (e.g. Official Sponsors or Main Sponsor) to organize your sponsors.",
+    quickCreateBtn: "Create “Official Sponsors”",
+    createCatBtn: "Create category",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    sponsorsCardDesc:
+      "Logos grouped by category and ordered as they will appear in the public carousel.",
+    emptySpNoCatDesc:
+      "Create a category above or directly when adding your first sponsor.",
+    emptySpWithCatDesc:
+      "Add logos and website links for your sponsors to display them on the site.",
+    addFirstSpBtn: "Add first sponsor",
+    emptyInCat: "No sponsors assigned to this category.",
+    uncategorizedTitle: "Uncategorized",
+    deleteCatTitle: "Delete category?",
+    deleteCatPre: "This will delete category",
+    deleteCatPost: "Can only be deleted if it has no assigned sponsors.",
+    deleteSpTitle: "Delete sponsor?",
+    deleteSpPre: "This will delete",
+    deleteSpPost: "and its logo from storage.",
+  },
+};
 
 function CategoryDialog({
   clubId,
@@ -79,6 +381,9 @@ function CategoryDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = SPONSORS_EXTRA[adminLocale];
   const [pending, startTransition] = useTransition();
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -93,7 +398,7 @@ function CategoryDialog({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Categoría guardada.");
+      toast.success(result.message ?? t.catSavedToast);
       onOpenChange(false);
       router.refresh();
     });
@@ -104,23 +409,20 @@ function CategoryDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {category ? "Editar categoría" : "Nueva categoría de sponsors"}
+            {category ? t.catEditTitle : t.catNewTitle}
           </DialogTitle>
-          <DialogDescription>
-            Agrupa a tus auspiciantes (ej: Main Sponsor, Oro, Plata, Sponsors
-            Oficiales).
-          </DialogDescription>
+          <DialogDescription>{t.catDesc}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="sc-name">Nombre *</Label>
+            <Label htmlFor="sc-name">{t.catNameLabel}</Label>
             <Input
               id="sc-name"
               name="name"
               required
               defaultValue={category?.name ?? suggestedName ?? ""}
-              placeholder="Ej: Main Sponsor, Oro, Sponsors Oficiales"
+              placeholder={t.catNamePlaceholder}
             />
           </div>
 
@@ -131,11 +433,11 @@ function CategoryDialog({
               disabled={pending}
               onClick={() => onOpenChange(false)}
             >
-              Cancelar
+              {copy.common.cancel}
             </Button>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="animate-spin" />}
-              {category ? "Guardar cambios" : "Crear categoría"}
+              {copy.common.save}
             </Button>
           </DialogFooter>
         </form>
@@ -160,6 +462,9 @@ function SponsorDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = SPONSORS_EXTRA[adminLocale];
   const [pending, startTransition] = useTransition();
   const [catPending, startCatTransition] = useTransition();
 
@@ -204,7 +509,7 @@ function SponsorDialog({
   function handleSaveInlineCategory() {
     const trimmed = newCatName.trim();
     if (!trimmed) {
-      toast.error("El nombre de la categoría es obligatorio.");
+      toast.error(t.catNameRequired);
       return;
     }
     const formData = new FormData();
@@ -215,7 +520,7 @@ function SponsorDialog({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Categoría creada.");
+      toast.success(result.message ?? t.catCreatedToast);
       if (result.data) {
         const created = result.data;
         setLocalCategories((prev) => [
@@ -233,7 +538,7 @@ function SponsorDialog({
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!categoryId) {
-      toast.error("Seleccioná o creá una categoría para el sponsor.");
+      toast.error(t.selectCatError);
       return;
     }
     const formData = new FormData(e.currentTarget);
@@ -248,7 +553,7 @@ function SponsorDialog({
       }
 
       sessionUploadsRef.current = [];
-      toast.success(result.message ?? "Sponsor guardado.");
+      toast.success(result.message ?? t.spSavedToast);
       onOpenChange(false);
       router.refresh();
     });
@@ -263,29 +568,25 @@ function SponsorDialog({
     >
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            {sponsor ? "Editar sponsor" : "Nuevo sponsor"}
-          </DialogTitle>
-          <DialogDescription>
-            Cargá el logo y la categoría del auspiciante.
-          </DialogDescription>
+          <DialogTitle>{sponsor ? t.spEditTitle : t.spNewTitle}</DialogTitle>
+          <DialogDescription>{t.spDesc}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="sp-name">Nombre *</Label>
+            <Label htmlFor="sp-name">{t.spNameLabel}</Label>
             <Input
               id="sp-name"
               name="name"
               required
               defaultValue={sponsor?.name ?? ""}
-              placeholder="Ej: Empresa S.A."
+              placeholder={t.spNamePlaceholder}
             />
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="sp-category">Categoría *</Label>
+              <Label htmlFor="sp-category">{t.catRequiredLabel}</Label>
               <Button
                 type="button"
                 variant="ghost"
@@ -294,12 +595,12 @@ function SponsorDialog({
                 onClick={() => setCatInlineOpen((v) => !v)}
                 title={
                   canAddCategoryInline
-                    ? "Crear nueva categoría"
-                    : `Límite de ${maxCategories} categorías alcanzado`
+                    ? t.createCatTitle
+                    : t.catLimitTitle(maxCategories)
                 }
               >
                 <Plus className="size-3" />
-                Nueva
+                {t.newCatBtn}
               </Button>
             </div>
             <NativeSelect
@@ -309,7 +610,7 @@ function SponsorDialog({
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
             >
-              <option value="">Seleccioná una categoría…</option>
+              <option value="">{t.selectCatOpt}</option>
               {localCategories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -322,8 +623,8 @@ function SponsorDialog({
                 <Input
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
-                  placeholder="Ej: Main Sponsor, Sponsors Oficiales…"
-                  aria-label="Nueva categoría de sponsor"
+                  placeholder={t.inlineCatPlaceholder}
+                  aria-label={t.inlineCatAria}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
@@ -345,7 +646,7 @@ function SponsorDialog({
                       setNewCatName("");
                     }}
                   >
-                    Cancelar
+                    {copy.common.cancel}
                   </Button>
                   <Button
                     type="button"
@@ -358,7 +659,7 @@ function SponsorDialog({
                     ) : (
                       <Check />
                     )}
-                    Guardar
+                    {copy.common.save}
                   </Button>
                 </div>
               </div>
@@ -369,17 +670,17 @@ function SponsorDialog({
             clubId={clubId}
             module="sponsors"
             name="logo_url"
-            label="Logo (PNG con fondo transparente recomendado)"
+            label={t.logoLabel}
             value={logoUrl}
             savedUrl={sponsor?.logo_url ?? null}
             onChange={setLogoUrl}
             onSessionUpload={(url) => sessionUploadsRef.current.push(url)}
             previewTone="light"
-            hint="PNG, JPG o WEBP hasta 5 MB."
+            hint={t.logoHint}
           />
 
           <div className="space-y-1.5">
-            <Label htmlFor="sp-web">Sitio web o red (opcional)</Label>
+            <Label htmlFor="sp-web">{t.webLabel}</Label>
             <Input
               id="sp-web"
               name="website_url"
@@ -396,11 +697,11 @@ function SponsorDialog({
               disabled={pending}
               onClick={() => void handleCancel()}
             >
-              Cancelar
+              {copy.common.cancel}
             </Button>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="animate-spin" />}
-              {sponsor ? "Guardar cambios" : "Agregar sponsor"}
+              {copy.common.save}
             </Button>
           </DialogFooter>
         </form>
@@ -425,6 +726,9 @@ export function SponsorsManager({
   maxSponsors: number;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = SPONSORS_EXTRA[adminLocale];
   const [catDialog, setCatDialog] = useState<
     { mode: "new"; suggested?: string } | { mode: "edit"; category: SponsorCategory } | null
   >(null);
@@ -453,14 +757,14 @@ export function SponsorsManager({
 
   function handleQuickCreateBasico() {
     const formData = new FormData();
-    formData.set("name", "Sponsors Oficiales");
+    formData.set("name", t.officialSponsorsName);
     startTransition(async () => {
       const result = await createSponsorCategory(clubId, formData);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
-      toast.success("Categoría “Sponsors Oficiales” creada.");
+      toast.success(t.quickCatCreated);
       router.refresh();
     });
   }
@@ -495,7 +799,7 @@ export function SponsorsManager({
         setDeletingCat(null);
         return;
       }
-      toast.success(result.message ?? "Categoría eliminada.");
+      toast.success(result.message ?? t.catDeletedToast);
       setDeletingCat(null);
       router.refresh();
     });
@@ -510,7 +814,7 @@ export function SponsorsManager({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Sponsor eliminado.");
+      toast.success(result.message ?? t.spDeletedToast);
       setDeletingSponsor(null);
       router.refresh();
     });
@@ -535,7 +839,7 @@ export function SponsorsManager({
               />
             ) : (
               <span className="text-xs font-medium text-slate-500">
-                Sin logo cargado
+                {t.noLogo}
               </span>
             )}
           </div>
@@ -559,7 +863,7 @@ export function SponsorsManager({
                 <span className="truncate">{safeUrl}</span>
               </a>
             ) : (
-              <p className="text-xs text-muted-foreground">Sin sitio web</p>
+              <p className="text-xs text-muted-foreground">{t.noWebsite}</p>
             )}
           </div>
         </div>
@@ -573,8 +877,8 @@ export function SponsorsManager({
               className="size-10 sm:size-8"
               disabled={idx === 0 || pending}
               onClick={() => onMoveSponsor(s.id, s.sponsor_category_id, "up")}
-              title="Mover antes"
-              aria-label="Mover sponsor antes"
+              title={t.moveBefore}
+              aria-label={t.moveBefore}
             >
               <ArrowLeft />
             </Button>
@@ -585,8 +889,8 @@ export function SponsorsManager({
               className="size-10 sm:size-8"
               disabled={idx === list.length - 1 || pending}
               onClick={() => onMoveSponsor(s.id, s.sponsor_category_id, "down")}
-              title="Mover después"
-              aria-label="Mover sponsor después"
+              title={t.moveAfter}
+              aria-label={t.moveAfter}
             >
               <ArrowRight />
             </Button>
@@ -601,7 +905,7 @@ export function SponsorsManager({
               onClick={() => setSponsorDialog(s)}
             >
               <Pencil />
-              Editar
+              {copy.common.edit}
             </Button>
             <Button
               type="button"
@@ -610,8 +914,8 @@ export function SponsorsManager({
               className="size-10 text-destructive sm:size-8"
               disabled={pending}
               onClick={() => setDeletingSponsor(s)}
-              title="Eliminar"
-              aria-label="Eliminar sponsor"
+              title={copy.common.delete}
+              aria-label={copy.common.delete}
             >
               <Trash2 />
             </Button>
@@ -621,6 +925,8 @@ export function SponsorsManager({
     );
   }
 
+  const catWord = maxCategories === 1 ? t.catSingular : t.catPlural;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -629,8 +935,7 @@ export function SponsorsManager({
             {spCount} / {maxSponsors} sponsors
           </Badge>
           <Badge variant={catAtLimit ? "outline" : "secondary"}>
-            {catCount} / {maxCategories}{" "}
-            {maxCategories === 1 ? "categoría" : "categorías"}
+            {catCount} / {maxCategories} {catWord}
           </Badge>
         </div>
 
@@ -643,7 +948,7 @@ export function SponsorsManager({
             disabled={catAtLimit || pending}
           >
             <Tag />
-            Nueva categoría
+            {t.newCatBtnLabel}
           </Button>
           <Button
             type="button"
@@ -652,7 +957,7 @@ export function SponsorsManager({
             disabled={spAtLimit || pending}
           >
             <Plus />
-            Agregar sponsor
+            {copy.sponsorsModule.newSponsorBtn}
           </Button>
         </div>
       </div>
@@ -661,12 +966,11 @@ export function SponsorsManager({
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span>
-            Tu club supera los límites del plan actual (
-            {catOverLimit ? `Categorías: ${catCount}/${maxCategories}` : ""}
+            {t.overLimitPre}
+            {catOverLimit ? t.overLimitCats(catCount, maxCategories) : ""}
             {catOverLimit && spOverLimit ? " · " : ""}
-            {spOverLimit ? `Sponsors: ${spCount}/${maxSponsors}` : ""}). Podés
-            ver, editar, reordenar y eliminar los existentes, pero no cargar
-            nuevos hasta quedar debajo del tope o pasar al Plan Pro.
+            {spOverLimit ? t.overLimitSponsors(spCount, maxSponsors) : ""}
+            {t.overLimitPost}
           </span>
         </div>
       ) : (catAtLimit || spAtLimit) ? (
@@ -674,11 +978,11 @@ export function SponsorsManager({
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span>
             {spAtLimit && catAtLimit
-              ? `Alcanzaste el tope de ${maxSponsors} sponsors y ${maxCategories} ${maxCategories === 1 ? "categoría" : "categorías"} de tu plan actual.`
+              ? t.atLimitBoth(maxSponsors, maxCategories, catWord)
               : spAtLimit
-                ? `Alcanzaste el tope de ${maxSponsors} sponsors de tu plan actual.`
-                : `Alcanzaste el tope de ${maxCategories} ${maxCategories === 1 ? "categoría" : "categorías"} de tu plan actual.`}{" "}
-            Podés editar o eliminar los existentes, o pasar al Plan Pro para ampliar los límites.
+                ? t.atLimitSponsors(maxSponsors)
+                : t.atLimitCats(maxCategories, catWord)}{" "}
+            {t.atLimitHint}
           </span>
         </div>
       ) : null}
@@ -689,14 +993,12 @@ export function SponsorsManager({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <CardTitle>Categorías / Niveles</CardTitle>
+                <CardTitle>{t.levelsTitle}</CardTitle>
                 <Badge variant={catAtLimit ? "outline" : "secondary"}>
                   {catCount} / {maxCategories}
                 </Badge>
               </div>
-              <CardDescription>
-                Definí los niveles o agrupaciones para mostrar arriba del footer.
-              </CardDescription>
+              <CardDescription>{t.levelsDesc}</CardDescription>
             </div>
             <Button
               type="button"
@@ -707,7 +1009,7 @@ export function SponsorsManager({
               disabled={catAtLimit || pending}
             >
               <Plus />
-              Nueva categoría
+              {t.newCatBtnLabel}
             </Button>
           </div>
         </CardHeader>
@@ -716,8 +1018,8 @@ export function SponsorsManager({
           {catCount === 0 ? (
             <AdminEmptyState
               icon={Tag}
-              title="Todavía no creaste categorías de sponsors"
-              description="Creá al menos un nivel (ej: Sponsors Oficiales o Main Sponsor) para organizar tus auspiciantes."
+              title={t.emptyCatsTitle}
+              description={t.emptyCatsDesc}
               action={
                 <>
                   {planType === "BASICO" && (
@@ -729,7 +1031,7 @@ export function SponsorsManager({
                       onClick={handleQuickCreateBasico}
                     >
                       <Sparkles />
-                      Crear “Sponsors Oficiales”
+                      {t.quickCreateBtn}
                     </Button>
                   )}
                   <Button
@@ -740,13 +1042,13 @@ export function SponsorsManager({
                         mode: "new",
                         suggested:
                           planType === "BASICO"
-                            ? "Sponsors Oficiales"
+                            ? t.officialSponsorsName
                             : "Main Sponsor",
                       })
                     }
                   >
                     <Plus />
-                    Crear categoría
+                    {t.createCatBtn}
                   </Button>
                 </>
               }
@@ -778,8 +1080,8 @@ export function SponsorsManager({
                         className="size-10 sm:size-8"
                         disabled={idx === 0 || pending}
                         onClick={() => onMoveCat(cat.id, "up")}
-                        title="Subir"
-                        aria-label="Subir categoría"
+                        title={t.moveUp}
+                        aria-label={t.moveUp}
                       >
                         <ArrowUp />
                       </Button>
@@ -790,8 +1092,8 @@ export function SponsorsManager({
                         className="size-10 sm:size-8"
                         disabled={idx === catCount - 1 || pending}
                         onClick={() => onMoveCat(cat.id, "down")}
-                        title="Bajar"
-                        aria-label="Bajar categoría"
+                        title={t.moveDown}
+                        aria-label={t.moveDown}
                       >
                         <ArrowDown />
                       </Button>
@@ -805,7 +1107,7 @@ export function SponsorsManager({
                         }
                       >
                         <Pencil />
-                        Editar
+                        {copy.common.edit}
                       </Button>
                       <Button
                         type="button"
@@ -814,8 +1116,8 @@ export function SponsorsManager({
                         className="size-10 text-destructive sm:size-8"
                         disabled={pending}
                         onClick={() => setDeletingCat(cat)}
-                        title="Eliminar"
-                        aria-label="Eliminar categoría"
+                        title={copy.common.delete}
+                        aria-label={copy.common.delete}
                       >
                         <Trash2 />
                       </Button>
@@ -834,15 +1136,12 @@ export function SponsorsManager({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <CardTitle>Sponsors</CardTitle>
+                <CardTitle>{copy.nav.sponsors}</CardTitle>
                 <Badge variant={spAtLimit ? "outline" : "secondary"}>
                   {spCount} / {maxSponsors}
                 </Badge>
               </div>
-              <CardDescription>
-                Logos agrupados por categoría y ordenados según aparecerán en el
-                carrusel público.
-              </CardDescription>
+              <CardDescription>{t.sponsorsCardDesc}</CardDescription>
             </div>
             <Button
               type="button"
@@ -851,7 +1150,7 @@ export function SponsorsManager({
               disabled={spAtLimit || pending}
             >
               <Plus />
-              Agregar sponsor
+              {copy.sponsorsModule.newSponsorBtn}
             </Button>
           </div>
         </CardHeader>
@@ -860,11 +1159,9 @@ export function SponsorsManager({
           {spCount === 0 ? (
             <AdminEmptyState
               icon={Megaphone}
-              title="Todavía no cargaste sponsors"
+              title={copy.sponsorsModule.emptyTitle}
               description={
-                catCount === 0
-                  ? "Creá una categoría arriba o directamente al agregar tu primer auspiciante."
-                  : "Sumá los logos y sitios web de tus auspiciantes para mostrarlos en el sitio."
+                catCount === 0 ? t.emptySpNoCatDesc : t.emptySpWithCatDesc
               }
               action={
                 <Button
@@ -874,7 +1171,7 @@ export function SponsorsManager({
                   onClick={() => setSponsorDialog("new")}
                 >
                   <Plus />
-                  Agregar primer sponsor
+                  {t.addFirstSpBtn}
                 </Button>
               }
             />
@@ -892,7 +1189,7 @@ export function SponsorsManager({
                     </div>
                     {list.length === 0 ? (
                       <p className="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-5 text-center text-xs text-muted-foreground">
-                        Sin sponsors asignados en esta categoría.
+                        {t.emptyInCat}
                       </p>
                     ) : (
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -907,7 +1204,7 @@ export function SponsorsManager({
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 border-b border-border pb-2">
                     <h3 className="text-sm font-semibold text-amber-700 dark:text-amber-300">
-                      Sin categoría
+                      {t.uncategorizedTitle}
                     </h3>
                     <Badge variant="outline">{uncategorized.length}</Badge>
                   </div>
@@ -952,22 +1249,24 @@ export function SponsorsManager({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar categoría?</AlertDialogTitle>
+            <AlertDialogTitle>{t.deleteCatTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              Se eliminará la categoría{" "}
-              <strong className="text-foreground">{deletingCat?.name}</strong>.
-              Solo se puede eliminar si no tiene sponsors asignados.
+              {t.deleteCatPre}{" "}
+              <strong className="text-foreground">{deletingCat?.name}</strong>.{" "}
+              {t.deleteCatPost}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              {copy.common.cancel}
+            </AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={confirmDeleteCategory}
               disabled={pending}
             >
               {pending && <Loader2 className="animate-spin" />}
-              Eliminar
+              {copy.common.delete}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -979,24 +1278,26 @@ export function SponsorsManager({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar sponsor?</AlertDialogTitle>
+            <AlertDialogTitle>{t.deleteSpTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              Se eliminará{" "}
+              {t.deleteSpPre}{" "}
               <strong className="text-foreground">
                 {deletingSponsor?.name}
               </strong>{" "}
-              y su logo del almacenamiento.
+              {t.deleteSpPost}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              {copy.common.cancel}
+            </AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={confirmDeleteSponsor}
               disabled={pending}
             >
               {pending && <Loader2 className="animate-spin" />}
-              Eliminar
+              {copy.common.delete}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

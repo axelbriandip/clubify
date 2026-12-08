@@ -11,6 +11,7 @@ import {
   type ClubAuthority,
 } from "@/lib/clubs";
 import { getPublicClubCopy } from "@/lib/i18n";
+import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import { resolveSectionBanner } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
@@ -24,7 +25,8 @@ export async function generateMetadata({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) return { title: "About" };
-  const copy = getPublicClubCopy(club.locale).clubPages;
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
+  const copy = getPublicClubCopy(effectiveLocale).clubPages;
   return {
     title: copy.aboutTitle,
     description: `${copy.aboutDescriptionPrefix} ${club.name}.`,
@@ -43,7 +45,8 @@ export default async function PublicClubQuienesSomosPage({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
-  const copy = getPublicClubCopy(club.locale);
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
+  const copy = getPublicClubCopy(effectiveLocale);
 
   const supabase = await createClient();
   const [{ data: aboutBlocks }, { data: authorities }] = await Promise.all([
@@ -75,7 +78,7 @@ export default async function PublicClubQuienesSomosPage({
         title={copy.clubPages.aboutTitle}
         breadcrumbCurrent={copy.clubPages.aboutTitle}
         banner={resolveSectionBanner(club, "quienes_somos")}
-        locale={club.locale}
+        locale={effectiveLocale}
         tabs={[
           {
             label: copy.nav.about,
@@ -100,7 +103,7 @@ export default async function PublicClubQuienesSomosPage({
           {isEmpty ? (
             <PublicEmptyState
               icon={Building2}
-              locale={club.locale}
+              locale={effectiveLocale}
               description={copy.clubPages.aboutEmpty}
             />
           ) : (

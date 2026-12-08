@@ -86,6 +86,7 @@ export type ClubInput = {
   default_theme: ClubThemeMode;
   logo_on_light: LogoOnLightMode;
   logo_on_dark: LogoOnDarkMode;
+  footer_tagline: string | null;
 };
 
 export type Parsed<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -191,6 +192,14 @@ export function parseClubForm(
     return { ok: false, error: "El color secundario debe tener formato #RRGGBB." };
   }
 
+  const footer_tagline = str(formData, "footer_tagline");
+  if (footer_tagline && footer_tagline.length > 100) {
+    return {
+      ok: false,
+      error: "La bajada del pie de página no puede superar los 100 caracteres.",
+    };
+  }
+
   return {
     ok: true,
     data: {
@@ -211,6 +220,7 @@ export function parseClubForm(
       default_theme,
       logo_on_light,
       logo_on_dark,
+      footer_tagline,
       droppedDomain,
     },
   };
@@ -393,6 +403,7 @@ export type ClubSettingsInput = {
   default_theme: ClubThemeMode;
   logo_on_light: LogoOnLightMode;
   logo_on_dark: LogoOnDarkMode;
+  footer_tagline: string | null;
 };
 
 export function parseClubSettingsForm(
@@ -461,6 +472,14 @@ export function parseClubSettingsForm(
       ? (rawLogoDark as LogoOnDarkMode)
       : "auto";
 
+  const footer_tagline = str(formData, "footer_tagline");
+  if (footer_tagline && footer_tagline.length > 100) {
+    return {
+      ok: false,
+      error: "La bajada del pie de página no puede superar los 100 caracteres.",
+    };
+  }
+
   const data: ClubSettingsInput = {
     name,
     short_name: str(formData, "short_name"),
@@ -476,6 +495,7 @@ export function parseClubSettingsForm(
     default_theme,
     logo_on_light,
     logo_on_dark,
+    footer_tagline,
   };
 
   if (options.canEditSlug) {

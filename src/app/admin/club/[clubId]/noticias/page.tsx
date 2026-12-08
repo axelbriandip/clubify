@@ -3,6 +3,8 @@ import { AlertTriangle } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { NewsManager } from "@/components/admin-club/news-manager";
 import { requireClubAccess } from "@/lib/auth-guard";
+import { getAdminClubCopy } from "@/lib/i18n";
+import { resolveAdminClubLocale } from "@/lib/i18n/server-prefs";
 import {
   NEWS_CATEGORY_COLUMNS,
   NEWS_COLUMNS,
@@ -41,21 +43,20 @@ export default async function ClubNoticiasPage({
   ]);
 
   const limits = PLAN_LIMITS[club.plan_type];
+  const adminLocale = await resolveAdminClubLocale(club.locale);
+  const copy = getAdminClubCopy(adminLocale);
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Noticias"
-        description={`Redactá, programá y difundí las novedades de ${club.short_name || club.name}.`}
+        title={copy.noticiasModule.title}
+        description={`${copy.noticiasModule.description} ${club.short_name || club.name}.`}
       />
 
       {isSuperAdmin && isSuspended && (
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <span>
-            Este club está <strong>suspendido</strong>. Como SuperAdmin podés
-            editar sus noticias normalmente.
-          </span>
+          <span>{copy.common.suspendedBanner}</span>
         </div>
       )}
 
@@ -63,7 +64,7 @@ export default async function ClubNoticiasPage({
         clubId={club.id}
         clubName={club.short_name || club.name}
         clubSlug={club.slug}
-        clubLocale={club.locale}
+        clubLocale={adminLocale}
         clubTimezone={club.timezone}
         categories={categories ?? []}
         news={news ?? []}

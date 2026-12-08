@@ -15,6 +15,8 @@ import {
   type SquadCategory,
   type SquadMember,
 } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import { resolveAdminClubLocale } from "@/lib/i18n/server-prefs";
 import { PLAN_LIMITS } from "@/lib/plan-limits";
 import { normalizePlantelParams } from "@/lib/planteles";
 
@@ -36,6 +38,9 @@ export default async function ClubPlantelesPage({
   if (!isSuperAdmin && isSuspended) {
     redirect(`/admin/club/${clubId}/plan`);
   }
+
+  const adminLocale = await resolveAdminClubLocale(club.locale);
+  const copy = getAdminClubCopy(adminLocale);
 
   const [{ data: disciplines }, { data: categories }, { data: roles }] =
     await Promise.all([
@@ -87,13 +92,13 @@ export default async function ClubPlantelesPage({
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Planteles"
-        description={`Disciplinas, categorías, jugadores y cuerpo técnico de ${club.short_name || club.name}.`}
+        title={copy.plantelesModule.title}
+        description={`${copy.plantelesModule.description} ${club.short_name || club.name}.`}
         badges={
           <Badge variant="secondary">
             {limits.disciplines !== null
-              ? `${disciplineList.length} / ${limits.disciplines} disciplinas`
-              : `${disciplineList.length} disciplinas · Ilimitadas`}
+              ? `${disciplineList.length} / ${limits.disciplines} ${copy.plantelesModule.disciplinesBtn.toLowerCase()}`
+              : `${disciplineList.length} ${copy.plantelesModule.disciplinesBtn.toLowerCase()} · ${copy.common.unlimited}`}
           </Badge>
         }
         actions={
@@ -109,7 +114,7 @@ export default async function ClubPlantelesPage({
               />
             }
           >
-            Ver planteles
+            {copy.nav.viewPublicSite}
             <ExternalLink className="size-3.5" />
           </Button>
         }
@@ -118,10 +123,7 @@ export default async function ClubPlantelesPage({
       {isSuperAdmin && isSuspended && (
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          <span>
-            Este club está <strong>suspendido</strong>. Como SuperAdmin podés
-            editar sus planteles normalmente.
-          </span>
+          <span>{copy.common.suspendedBanner}</span>
         </div>
       )}
 

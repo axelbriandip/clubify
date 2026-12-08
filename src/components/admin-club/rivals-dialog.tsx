@@ -15,14 +15,85 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ImageUpload } from "@/components/admin-club/image-upload";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import {
   createClubRival,
   deleteClubRival,
   updateClubRival,
 } from "@/app/admin/club/[clubId]/actions";
 import type { ClubRival } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import type { AppLocale } from "@/lib/i18n/types";
 import { createClient } from "@/lib/supabase/client";
 import { removeManagedAssets } from "@/lib/storage";
+
+const RIVALS_TEXT: Record<
+  AppLocale,
+  {
+    description: string;
+    newRival: string;
+    editPrefix: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    crestLabel: string;
+    crestHint: string;
+    addRival: string;
+    empty: string;
+    editAria: string;
+    deleteAria: string;
+    savedToast: string;
+    deletedToast: string;
+  }
+> = {
+  "es-AR": {
+    description:
+      "Cargá los clubes contra los que jugás para reutilizarlos en los bloques de partidos. Si editás un rival, se actualiza en los partidos asignados.",
+    newRival: "Nuevo club rival",
+    editPrefix: "Editar",
+    nameLabel: "Nombre del club *",
+    namePlaceholder: "Ej: Atlético Frías",
+    crestLabel: "Escudo (opcional)",
+    crestHint: "PNG con fondo transparente recomendado (hasta 5 MB).",
+    addRival: "Agregar club rival",
+    empty: "Todavía no cargaste clubes rivales.",
+    editAria: "Editar rival",
+    deleteAria: "Eliminar rival",
+    savedToast: "Rival guardado.",
+    deletedToast: "Club rival eliminado.",
+  },
+  "es-ES": {
+    description:
+      "Añade los clubes contra los que jugáis para reutilizarlos en los bloques de partidos. Si editas un rival, se actualiza en los partidos asignados.",
+    newRival: "Nuevo club rival",
+    editPrefix: "Editar",
+    nameLabel: "Nombre del club *",
+    namePlaceholder: "Ej: Atlético Frías",
+    crestLabel: "Escudo (opcional)",
+    crestHint: "PNG con fondo transparente recomendado (hasta 5 MB).",
+    addRival: "Añadir club rival",
+    empty: "Todavía no has añadido clubes rivales.",
+    editAria: "Editar rival",
+    deleteAria: "Eliminar rival",
+    savedToast: "Rival guardado.",
+    deletedToast: "Club rival eliminado.",
+  },
+  en: {
+    description:
+      "Add opponent clubs to reuse them across match blocks. Updating a rival updates all assigned matches.",
+    newRival: "New rival club",
+    editPrefix: "Edit",
+    nameLabel: "Club name *",
+    namePlaceholder: "e.g. Atlético Frías",
+    crestLabel: "Crest (optional)",
+    crestHint: "Transparent PNG recommended (up to 5 MB).",
+    addRival: "Add rival club",
+    empty: "No rival clubs added yet.",
+    editAria: "Edit rival",
+    deleteAria: "Delete rival",
+    savedToast: "Rival saved.",
+    deletedToast: "Rival club deleted.",
+  },
+};
 
 function RivalAvatar({ rival }: { rival: Pick<ClubRival, "name" | "logo_url"> }) {
   if (rival.logo_url) {
@@ -63,6 +134,9 @@ export function RivalsDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = RIVALS_TEXT[adminLocale];
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState<ClubRival | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -127,7 +201,7 @@ export function RivalsDialog({
       }
 
       sessionUploadsRef.current = [];
-      toast.success(result.message ?? "Rival guardado.");
+      toast.success(result.message ?? t.savedToast);
       setEditing(null);
       setFormOpen(false);
       router.refresh();
@@ -141,7 +215,7 @@ export function RivalsDialog({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Club rival eliminado.");
+      toast.success(result.message ?? t.deletedToast);
       if (editing?.id === rival.id) {
         setEditing(null);
         setFormOpen(false);
@@ -154,12 +228,8 @@ export function RivalsDialog({
     <Dialog open={open} onOpenChange={(o) => void handleDialogClose(o)}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Clubes rivales</DialogTitle>
-          <DialogDescription>
-            Cargá los clubes contra los que jugás para reutilizarlos en los
-            bloques de partidos. Si editás un rival, se actualiza en los partidos
-            asignados.
-          </DialogDescription>
+          <DialogTitle>{copy.inicio.rivalsTitle}</DialogTitle>
+          <DialogDescription>{t.description}</DialogDescription>
         </DialogHeader>
 
         {formOpen ? (
@@ -170,28 +240,28 @@ export function RivalsDialog({
           >
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-semibold">
-                {editing ? `Editar "${editing.name}"` : "Nuevo club rival"}
+                {editing ? `${t.editPrefix} "${editing.name}"` : t.newRival}
               </p>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
                 onClick={() => void cancelForm()}
-                aria-label="Cancelar"
+                aria-label={copy.common.cancel}
               >
                 <X />
               </Button>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="rv-name">Nombre del club *</Label>
+              <Label htmlFor="rv-name">{t.nameLabel}</Label>
               <Input
                 id="rv-name"
                 name="name"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ej: Atlético Frías"
+                placeholder={t.namePlaceholder}
               />
             </div>
 
@@ -199,13 +269,13 @@ export function RivalsDialog({
               clubId={clubId}
               module="rivals"
               name="logo_url"
-              label="Escudo (opcional)"
+              label={t.crestLabel}
               value={logoUrl}
               savedUrl={editing?.logo_url ?? null}
               onChange={setLogoUrl}
               onSessionUpload={(url) => sessionUploadsRef.current.push(url)}
               previewTone="light"
-              hint="PNG con fondo transparente recomendado (hasta 5 MB)."
+              hint={t.crestHint}
             />
 
             <div className="flex justify-end gap-2">
@@ -216,11 +286,11 @@ export function RivalsDialog({
                 disabled={pending}
                 onClick={() => void cancelForm()}
               >
-                Cancelar
+                {copy.common.cancel}
               </Button>
               <Button type="submit" size="sm" disabled={pending}>
                 {pending && <Loader2 className="animate-spin" />}
-                {editing ? "Guardar cambios" : "Agregar rival"}
+                {copy.common.save}
               </Button>
             </div>
           </form>
@@ -228,7 +298,7 @@ export function RivalsDialog({
           <div className="flex justify-end">
             <Button type="button" size="sm" onClick={startCreate}>
               <Plus />
-              Agregar club rival
+              {t.addRival}
             </Button>
           </div>
         )}
@@ -236,7 +306,7 @@ export function RivalsDialog({
         <div className="divide-y rounded-xl border">
           {rivals.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              Todavía no cargaste clubes rivales.
+              {t.empty}
             </p>
           ) : (
             rivals.map((r) => (
@@ -256,8 +326,8 @@ export function RivalsDialog({
                     className="size-10 sm:size-8"
                     disabled={pending}
                     onClick={() => startEdit(r)}
-                    title="Editar rival"
-                    aria-label={`Editar ${r.name}`}
+                    title={t.editAria}
+                    aria-label={`${t.editAria} ${r.name}`}
                   >
                     <Pencil />
                   </Button>
@@ -268,8 +338,8 @@ export function RivalsDialog({
                     className="size-10 text-destructive sm:size-8"
                     disabled={pending}
                     onClick={() => onDelete(r)}
-                    title="Eliminar rival"
-                    aria-label={`Eliminar ${r.name}`}
+                    title={t.deleteAria}
+                    aria-label={`${t.deleteAria} ${r.name}`}
                   >
                     <Trash2 />
                   </Button>

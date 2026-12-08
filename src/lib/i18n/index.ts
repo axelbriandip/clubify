@@ -1,4 +1,5 @@
-import { ADMIN_CLUB_COPY, type AdminClubCopy } from "./admin-club";
+import { type AdminClubCopy } from "./admin-club";
+export { getAdminClubCopy } from "./admin-club";
 import { LANDING_COPY, type LandingCopy } from "./landing";
 import { LOGIN_COPY, type LoginCopy } from "./login";
 import { PUBLIC_CLUB_COPY, type PublicClubCopy } from "./public-club";
@@ -20,10 +21,6 @@ export function getLoginCopy(locale: unknown): LoginCopy {
 
 export function getPublicClubCopy(locale: unknown): PublicClubCopy {
   return PUBLIC_CLUB_COPY[normalizeLocale(locale)];
-}
-
-export function getAdminClubCopy(locale: unknown): AdminClubCopy {
-  return ADMIN_CLUB_COPY[normalizeLocale(locale)];
 }
 
 export function getLocaleFromSearchParam(

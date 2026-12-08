@@ -20,12 +20,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import {
   SECTION_BANNER_KEYS,
   type SectionBannerKey,
   type SectionBannerSlot,
   type SectionBanners,
 } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import type { AppLocale } from "@/lib/i18n/types";
 import {
   getBannerImageStyle,
   getClubTheme,
@@ -47,15 +50,121 @@ type SlotMeta = {
   badge?: string;
 };
 
-const SLOT_META: SlotMeta[] = [
-  { key: "quienes_somos", label: "Club — Quiénes Somos" },
-  { key: "historia", label: "Club — Historia" },
-  { key: "contacto", label: "Club — Contacto" },
-  { key: "planteles", label: "Planteles (listado)" },
-  { key: "plantel_detalle", label: "Planteles — Ficha", badge: "PRO" },
-  { key: "noticias", label: "Noticias" },
-  { key: "socios", label: "Socios (página y Home)" },
-];
+const SLOT_META_BY_LOCALE: Record<AppLocale, SlotMeta[]> = {
+  "es-AR": [
+    { key: "quienes_somos", label: "Club — Quiénes Somos" },
+    { key: "historia", label: "Club — Historia" },
+    { key: "contacto", label: "Club — Contacto" },
+    { key: "planteles", label: "Planteles (listado)" },
+    { key: "plantel_detalle", label: "Planteles — Ficha", badge: "PRO" },
+    { key: "noticias", label: "Noticias" },
+    { key: "socios", label: "Socios (página y Home)" },
+  ],
+  "es-ES": [
+    { key: "quienes_somos", label: "Club — Quiénes Somos" },
+    { key: "historia", label: "Club — Historia" },
+    { key: "contacto", label: "Club — Contacto" },
+    { key: "planteles", label: "Plantillas (listado)" },
+    { key: "plantel_detalle", label: "Plantillas — Ficha", badge: "PRO" },
+    { key: "noticias", label: "Noticias" },
+    { key: "socios", label: "Socios (página e Inicio)" },
+  ],
+  en: [
+    { key: "quienes_somos", label: "Club — About Us" },
+    { key: "historia", label: "Club — History" },
+    { key: "contacto", label: "Club — Contact" },
+    { key: "planteles", label: "Squads (directory)" },
+    { key: "plantel_detalle", label: "Squads — Profile", badge: "PRO" },
+    { key: "noticias", label: "News" },
+    { key: "socios", label: "Members (page & Home)" },
+  ],
+};
+
+const BANNERS_EXTRA: Record<
+  AppLocale,
+  {
+    uploadError: string;
+    uploadSuccess: string;
+    genericError: string;
+    cardTitle: string;
+    cardDescPrefix: string;
+    cardDescFallback: string;
+    dragHint: string;
+    inheritingHint: string;
+    fallbackHint: string;
+    institutionalBgHint: string;
+    duotoneOn: string;
+    duotoneOff: string;
+    uploadBannerBtn: string;
+    previewAltPrefix: string;
+    noBannerInSlot: string;
+    resetBtn: string;
+  }
+> = {
+  "es-AR": {
+    uploadError: "No se pudo subir la imagen. Intentá de nuevo.",
+    uploadSuccess: "Portada cargada. Guardá los ajustes para aplicarla.",
+    genericError: "Ocurrió un error al subir la imagen.",
+    cardTitle: "Portadas de secciones internas",
+    cardDescPrefix:
+      "Configurá una imagen independiente y su encuadre para cada sección del sitio público. Si una sección no tiene foto propia, usará el fondo institucional del club",
+    cardDescFallback: "o la portada general",
+    dragHint: "Arrastrá la imagen o ajustá los controles para encuadrar.",
+    inheritingHint:
+      "Sin foto propia — heredando la portada de Planteles (listado).",
+    fallbackHint: "Sin foto propia — usando portada general de respaldo.",
+    institutionalBgHint:
+      "Sin foto propia — usando fondo institucional del club.",
+    duotoneOn: "Duotono: Sí",
+    duotoneOff: "Duotono: No",
+    uploadBannerBtn: "Subir portada",
+    previewAltPrefix: "Vista previa",
+    noBannerInSlot: "Sin portada cargada en esta sección",
+    resetBtn: "Centrar / Restablecer",
+  },
+  "es-ES": {
+    uploadError: "No se pudo subir la imagen. Inténtalo de nuevo.",
+    uploadSuccess: "Portada cargada. Guarda los ajustes para aplicarla.",
+    genericError: "Ocurrió un error al subir la imagen.",
+    cardTitle: "Portadas de secciones internas",
+    cardDescPrefix:
+      "Configura una imagen independiente y su encuadre para cada sección del sitio público. Si una sección no tiene foto propia, usará el fondo institucional del club",
+    cardDescFallback: "o la portada general",
+    dragHint: "Arrastra la imagen o ajusta los controles para encuadrar.",
+    inheritingHint:
+      "Sin foto propia — heredando la portada de Plantillas (listado).",
+    fallbackHint: "Sin foto propia — usando portada general de respaldo.",
+    institutionalBgHint:
+      "Sin foto propia — usando fondo institucional del club.",
+    duotoneOn: "Duotono: Sí",
+    duotoneOff: "Duotono: No",
+    uploadBannerBtn: "Subir portada",
+    previewAltPrefix: "Vista previa",
+    noBannerInSlot: "Sin portada cargada en esta sección",
+    resetBtn: "Centrar / Restablecer",
+  },
+  en: {
+    uploadError: "Could not upload image. Please try again.",
+    uploadSuccess: "Banner uploaded. Save settings to apply it.",
+    genericError: "An error occurred while uploading the image.",
+    cardTitle: "Internal section banners",
+    cardDescPrefix:
+      "Configure an independent image and framing for each public site section. If a section has no custom photo, it will use the club's institutional background",
+    cardDescFallback: "or the general banner",
+    dragHint: "Drag the image or adjust the controls to frame it.",
+    inheritingHint:
+      "No custom photo — inheriting the Squads (directory) banner.",
+    fallbackHint: "No custom photo — using general fallback banner.",
+    institutionalBgHint:
+      "No custom photo — using club institutional background.",
+    duotoneOn: "Duotone: On",
+    duotoneOff: "Duotone: Off",
+    uploadBannerBtn: "Upload banner",
+    previewAltPrefix: "Preview",
+    noBannerInSlot: "No banner uploaded for this section",
+    resetBtn: "Center / Reset",
+  },
+};
 
 type SectionBannersEditorProps = {
   clubId: string;
@@ -70,6 +179,10 @@ export function SectionBannersEditor({
   fallbackBannerUrl,
   primaryColor,
 }: SectionBannersEditorProps) {
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = BANNERS_EXTRA[adminLocale];
+  const slotMeta = SLOT_META_BY_LOCALE[adminLocale];
   const [banners, setBanners] = useState<SectionBanners>(() =>
     normalizeSectionBanners(initialBanners)
   );
@@ -144,9 +257,7 @@ export function SectionBannersEditor({
         });
 
       if (uploadError) {
-        toast.error(
-          uploadError.message || "No se pudo subir la imagen. Intentá de nuevo."
-        );
+        toast.error(uploadError.message || t.uploadError);
         return;
       }
 
@@ -178,9 +289,9 @@ export function SectionBannersEditor({
 
       pendingUrlsRef.current.add(publicUrl);
       setBanners(nextBanners);
-      toast.success("Portada cargada. Guardá los ajustes para aplicarla.");
+      toast.success(t.uploadSuccess);
     } catch {
-      toast.error("Ocurrió un error al subir la imagen.");
+      toast.error(t.genericError);
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -238,16 +349,15 @@ export function SectionBannersEditor({
     dragRef.current = null;
   }
 
-  const activeMeta = SLOT_META.find((s) => s.key === activeKey)!;
+  const activeMeta = slotMeta.find((s) => s.key === activeKey)!;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Portadas de secciones internas</CardTitle>
+        <CardTitle>{t.cardTitle}</CardTitle>
         <CardDescription>
-          Configurá una imagen independiente y su encuadre para cada sección del
-          sitio público. Si una sección no tiene foto propia, usará el fondo
-          institucional del club{safeFallback ? " o la portada general" : ""}.
+          {t.cardDescPrefix}
+          {safeFallback ? ` ${t.cardDescFallback}` : ""}.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -272,7 +382,7 @@ export function SectionBannersEditor({
 
         {/* Selector compacto de 7 secciones */}
         <div className="flex flex-wrap gap-1.5">
-          {SLOT_META.map((slot) => {
+          {slotMeta.map((slot) => {
             const isSelected = slot.key === activeKey;
             const hasOwn = Boolean(banners[slot.key]?.url);
             return (
@@ -319,12 +429,12 @@ export function SectionBannersEditor({
               <p className="text-sm font-semibold">{activeMeta.label}</p>
               <p className="text-xs text-muted-foreground">
                 {activeSlot
-                  ? "Arrastrá la imagen o ajustá los controles para encuadrar."
+                  ? t.dragHint
                   : activeKey === "plantel_detalle" && banners.planteles
-                    ? "Sin foto propia — heredando la portada de Planteles (listado)."
+                    ? t.inheritingHint
                     : safeFallback
-                      ? "Sin foto propia — usando portada general de respaldo."
-                      : "Sin foto propia — usando fondo institucional del club."}
+                      ? t.fallbackHint
+                      : t.institutionalBgHint}
               </p>
             </div>
 
@@ -338,7 +448,7 @@ export function SectionBannersEditor({
                   className="gap-1.5"
                 >
                   <Eye className="size-3.5" />
-                  {showDuotone ? "Duotono: Sí" : "Duotono: No"}
+                  {showDuotone ? t.duotoneOn : t.duotoneOff}
                 </Button>
               )}
               <Button
@@ -354,7 +464,7 @@ export function SectionBannersEditor({
                 ) : (
                   <Upload className="size-3.5" />
                 )}
-                {activeSlot ? "Reemplazar" : "Subir portada"}
+                {activeSlot ? copy.media.changeBtn : t.uploadBannerBtn}
               </Button>
               {activeSlot && (
                 <Button
@@ -366,7 +476,7 @@ export function SectionBannersEditor({
                   className="gap-1 text-destructive hover:text-destructive"
                 >
                   <Trash2 className="size-3.5" />
-                  Quitar
+                  {copy.media.removeBtn}
                 </Button>
               )}
             </div>
@@ -391,7 +501,7 @@ export function SectionBannersEditor({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={previewBanner.url}
-                  alt={`Vista previa ${activeMeta.label}`}
+                  alt={`${t.previewAltPrefix} ${activeMeta.label}`}
                   draggable={false}
                   className={cn(
                     "h-full w-full object-cover",
@@ -426,7 +536,7 @@ export function SectionBannersEditor({
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-center text-xs text-slate-300">
                 <ImagePlus className="size-6 text-slate-400" />
-                <span>Sin portada cargada en esta sección</span>
+                <span>{t.noBannerInSlot}</span>
               </div>
             )}
           </div>
@@ -505,7 +615,7 @@ export function SectionBannersEditor({
                 className="gap-1.5"
               >
                 <RotateCcw className="size-3.5" />
-                Centrar / Restablecer
+                {t.resetBtn}
               </Button>
             </div>
           )}

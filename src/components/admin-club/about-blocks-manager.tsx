@@ -40,7 +40,104 @@ import {
   moveAboutBlock,
   updateAboutBlock,
 } from "@/app/admin/club/[clubId]/phase4-actions";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import type { ClubAboutBlock } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import type { AppLocale } from "@/lib/i18n/types";
+
+const ABOUT_EXTRA: Record<
+  AppLocale,
+  {
+    savedToast: string;
+    deletedToast: string;
+    editTitle: string;
+    newTitle: string;
+    dialogDesc: string;
+    subtitleLabel: string;
+    subtitlePlaceholder: string;
+    paragraphLabel: string;
+    paragraphPlaceholder: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    addFirstBtn: string;
+    noSubtitle: string;
+    moveUp: string;
+    moveDown: string;
+    deleteTitle: string;
+    deleteConfirmPre: string;
+    deleteConfirmPost: string;
+    thisBlock: string;
+  }
+> = {
+  "es-AR": {
+    savedToast: "Bloque guardado.",
+    deletedToast: "Bloque eliminado.",
+    editTitle: "Editar bloque de texto",
+    newTitle: "Nuevo bloque de texto",
+    dialogDesc:
+      "Presentación institucional del club (misión, valores, identidad).",
+    subtitleLabel: "Subtítulo (opcional)",
+    subtitlePlaceholder: "Ej: Nuestra misión, Valores…",
+    paragraphLabel: "Párrafo *",
+    paragraphPlaceholder: "Escribí el texto institucional del bloque…",
+    emptyTitle: "Todavía no cargaste bloques de texto",
+    emptyDesc:
+      "Agregá párrafos para contar la identidad, misión y valores del club.",
+    addFirstBtn: "Agregar primer bloque",
+    noSubtitle: "Sin subtítulo",
+    moveUp: "Subir",
+    moveDown: "Bajar",
+    deleteTitle: "¿Eliminar bloque de texto?",
+    deleteConfirmPre: "Se quitará",
+    deleteConfirmPost: "de Quiénes Somos.",
+    thisBlock: "este bloque",
+  },
+  "es-ES": {
+    savedToast: "Bloque guardado.",
+    deletedToast: "Bloque eliminado.",
+    editTitle: "Editar bloque de texto",
+    newTitle: "Nuevo bloque de texto",
+    dialogDesc:
+      "Presentación institucional del club (misión, valores, identidad).",
+    subtitleLabel: "Subtítulo (opcional)",
+    subtitlePlaceholder: "Ej: Nuestra misión, Valores…",
+    paragraphLabel: "Párrafo *",
+    paragraphPlaceholder: "Escribe el texto institucional del bloque…",
+    emptyTitle: "Todavía no has añadido bloques de texto",
+    emptyDesc:
+      "Añade párrafos para contar la identidad, misión y valores del club.",
+    addFirstBtn: "Añadir primer bloque",
+    noSubtitle: "Sin subtítulo",
+    moveUp: "Subir",
+    moveDown: "Bajar",
+    deleteTitle: "¿Eliminar bloque de texto?",
+    deleteConfirmPre: "Se quitará",
+    deleteConfirmPost: "de Quiénes Somos.",
+    thisBlock: "este bloque",
+  },
+  en: {
+    savedToast: "Block saved.",
+    deletedToast: "Block deleted.",
+    editTitle: "Edit text block",
+    newTitle: "New text block",
+    dialogDesc: "Club institutional presentation (mission, values, identity).",
+    subtitleLabel: "Subtitle (optional)",
+    subtitlePlaceholder: "e.g. Our mission, Values…",
+    paragraphLabel: "Paragraph *",
+    paragraphPlaceholder: "Write the institutional text for this block…",
+    emptyTitle: "No text blocks added yet",
+    emptyDesc:
+      "Add paragraphs to share your club's identity, mission, and values.",
+    addFirstBtn: "Add first block",
+    noSubtitle: "No subtitle",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    deleteTitle: "Delete text block?",
+    deleteConfirmPre: "This will remove",
+    deleteConfirmPost: "from About Us.",
+    thisBlock: "this block",
+  },
+};
 
 function AboutBlockDialog({
   clubId,
@@ -54,6 +151,9 @@ function AboutBlockDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = ABOUT_EXTRA[adminLocale];
   const [pending, startTransition] = useTransition();
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -69,7 +169,7 @@ function AboutBlockDialog({
         return;
       }
 
-      toast.success(result.message ?? "Bloque guardado.");
+      toast.success(result.message ?? t.savedToast);
       onOpenChange(false);
       router.refresh();
     });
@@ -79,34 +179,30 @@ function AboutBlockDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            {block ? "Editar bloque de texto" : "Nuevo bloque de texto"}
-          </DialogTitle>
-          <DialogDescription>
-            Presentación institucional del club (misión, valores, identidad).
-          </DialogDescription>
+          <DialogTitle>{block ? t.editTitle : t.newTitle}</DialogTitle>
+          <DialogDescription>{t.dialogDesc}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="ab-subtitle">Subtítulo (opcional)</Label>
+            <Label htmlFor="ab-subtitle">{t.subtitleLabel}</Label>
             <Input
               id="ab-subtitle"
               name="subtitle"
               defaultValue={block?.subtitle ?? ""}
-              placeholder="Ej: Nuestra misión, Valores…"
+              placeholder={t.subtitlePlaceholder}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="ab-paragraph">Párrafo *</Label>
+            <Label htmlFor="ab-paragraph">{t.paragraphLabel}</Label>
             <Textarea
               id="ab-paragraph"
               name="paragraph"
               required
               rows={5}
               defaultValue={block?.paragraph ?? ""}
-              placeholder="Escribí el texto institucional del bloque…"
+              placeholder={t.paragraphPlaceholder}
             />
           </div>
 
@@ -117,11 +213,11 @@ function AboutBlockDialog({
               disabled={pending}
               onClick={() => onOpenChange(false)}
             >
-              Cancelar
+              {copy.common.cancel}
             </Button>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="animate-spin" />}
-              {block ? "Guardar cambios" : "Agregar bloque"}
+              {copy.common.save}
             </Button>
           </DialogFooter>
         </form>
@@ -138,6 +234,9 @@ export function AboutBlocksManager({
   blocks: ClubAboutBlock[];
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = ABOUT_EXTRA[adminLocale];
   const [editing, setEditing] = useState<ClubAboutBlock | "new" | null>(null);
   const [deleting, setDeleting] = useState<ClubAboutBlock | null>(null);
   const [pending, startTransition] = useTransition();
@@ -162,7 +261,7 @@ export function AboutBlocksManager({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Bloque eliminado.");
+      toast.success(result.message ?? t.deletedToast);
       setDeleting(null);
       router.refresh();
     });
@@ -174,13 +273,10 @@ export function AboutBlocksManager({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <CardTitle>Quiénes Somos — Bloques de texto</CardTitle>
+              <CardTitle>{copy.clubModule.aboutTitle}</CardTitle>
               <Badge variant="secondary">{blocks.length}</Badge>
             </div>
-            <CardDescription>
-              Párrafos ordenables para contar la identidad institucional del
-              club.
-            </CardDescription>
+            <CardDescription>{copy.clubModule.aboutDescription}</CardDescription>
           </div>
           <Button
             onClick={() => setEditing("new")}
@@ -188,7 +284,7 @@ export function AboutBlocksManager({
             className="min-h-11 w-full sm:min-h-9 sm:w-auto"
           >
             <Plus />
-            Agregar bloque
+            {copy.clubModule.addBlockBtn}
           </Button>
         </div>
       </CardHeader>
@@ -197,8 +293,8 @@ export function AboutBlocksManager({
         {blocks.length === 0 ? (
           <AdminEmptyState
             icon={FileText}
-            title="Todavía no cargaste bloques de texto"
-            description="Agregá párrafos para contar la identidad, misión y valores del club."
+            title={t.emptyTitle}
+            description={t.emptyDesc}
             action={
               <Button
                 type="button"
@@ -206,7 +302,7 @@ export function AboutBlocksManager({
                 onClick={() => setEditing("new")}
               >
                 <Plus />
-                Agregar primer bloque
+                {t.addFirstBtn}
               </Button>
             }
           />
@@ -221,7 +317,7 @@ export function AboutBlocksManager({
                   <div className="flex items-center gap-2">
                     <Badge variant="outline">#{idx + 1}</Badge>
                     <p className="truncate font-semibold text-foreground">
-                      {b.subtitle || "Sin subtítulo"}
+                      {b.subtitle || t.noSubtitle}
                     </p>
                   </div>
                   <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
@@ -238,8 +334,8 @@ export function AboutBlocksManager({
                       className="size-11 sm:size-8"
                       disabled={idx === 0 || pending}
                       onClick={() => onMove(b.id, "up")}
-                      title="Subir"
-                      aria-label="Subir bloque"
+                      title={t.moveUp}
+                      aria-label={t.moveUp}
                     >
                       <ArrowUp />
                     </Button>
@@ -250,8 +346,8 @@ export function AboutBlocksManager({
                       className="size-11 sm:size-8"
                       disabled={idx === blocks.length - 1 || pending}
                       onClick={() => onMove(b.id, "down")}
-                      title="Bajar"
-                      aria-label="Bajar bloque"
+                      title={t.moveDown}
+                      aria-label={t.moveDown}
                     >
                       <ArrowDown />
                     </Button>
@@ -265,7 +361,7 @@ export function AboutBlocksManager({
                       onClick={() => setEditing(b)}
                     >
                       <Pencil />
-                      Editar
+                      {copy.common.edit}
                     </Button>
                     <Button
                       type="button"
@@ -274,8 +370,8 @@ export function AboutBlocksManager({
                       className="size-11 text-destructive sm:size-8"
                       disabled={pending}
                       onClick={() => setDeleting(b)}
-                      title="Eliminar"
-                      aria-label="Eliminar bloque"
+                      title={copy.common.delete}
+                      aria-label={copy.common.delete}
                     >
                       <Trash2 />
                     </Button>
@@ -303,24 +399,26 @@ export function AboutBlocksManager({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar bloque de texto?</AlertDialogTitle>
+            <AlertDialogTitle>{t.deleteTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              Se quitará{" "}
+              {t.deleteConfirmPre}{" "}
               <strong className="text-foreground">
-                {deleting?.subtitle || "este bloque"}
+                {deleting?.subtitle || t.thisBlock}
               </strong>{" "}
-              de Quiénes Somos.
+              {t.deleteConfirmPost}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              {copy.common.cancel}
+            </AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={confirmDelete}
               disabled={pending}
             >
               {pending && <Loader2 className="animate-spin" />}
-              Eliminar
+              {copy.common.delete}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

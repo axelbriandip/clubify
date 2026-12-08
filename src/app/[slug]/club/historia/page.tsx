@@ -9,6 +9,7 @@ import {
   type ClubHistoryMilestone,
 } from "@/lib/clubs";
 import { getPublicClubCopy } from "@/lib/i18n";
+import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import { resolveSectionBanner } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
@@ -22,7 +23,8 @@ export async function generateMetadata({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) return { title: "History" };
-  const copy = getPublicClubCopy(club.locale).clubPages;
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
+  const copy = getPublicClubCopy(effectiveLocale).clubPages;
   return {
     title: copy.historyTitle,
     description: `${copy.historyDescriptionPrefix} ${club.name}.`,
@@ -37,7 +39,8 @@ export default async function PublicClubHistoriaPage({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
-  const copy = getPublicClubCopy(club.locale);
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
+  const copy = getPublicClubCopy(effectiveLocale);
 
   const supabase = await createClient();
   const { data: milestones } = await supabase
@@ -58,7 +61,7 @@ export default async function PublicClubHistoriaPage({
         title={copy.clubPages.historyTitle}
         breadcrumbCurrent={copy.clubPages.historyTitle}
         banner={resolveSectionBanner(club, "historia")}
-        locale={club.locale}
+        locale={effectiveLocale}
         tabs={[
           {
             label: copy.nav.about,
@@ -83,7 +86,7 @@ export default async function PublicClubHistoriaPage({
           {milestonesList.length === 0 ? (
             <PublicEmptyState
               icon={History}
-              locale={club.locale}
+              locale={effectiveLocale}
               description={copy.clubPages.historyEmpty}
             />
           ) : (

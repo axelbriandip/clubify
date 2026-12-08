@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ImageUpload } from "@/components/admin-club/image-upload";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import {
   createDisciplineRole,
   createSquadMember,
@@ -41,12 +42,230 @@ import type {
   SquadCategory,
   SquadMember,
 } from "@/lib/clubs";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import type { AppLocale } from "@/lib/i18n/types";
 import {
   DOMINANT_SIDES,
   DOMINANT_SIDE_LABELS,
 } from "@/lib/planteles";
 import { removeManagedAssets } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/client";
+
+const MEMBER_EXTRA: Record<
+  AppLocale,
+  {
+    posRequired: string;
+    roleRequired: string;
+    addedToast: string;
+    careerItemError: string;
+    savedToast: string;
+    dialogDesc: string;
+    typeLabel: string;
+    playerOpt: string;
+    staffOpt: string;
+    categoryLabel: string;
+    firstNameLabel: string;
+    lastNameLabel: string;
+    birthDateLabel: string;
+    jerseyLabel: string;
+    jerseyPlaceholder: string;
+    posLabel: string;
+    staffRoleLabel: string;
+    newPosBtn: string;
+    newRoleBtn: string;
+    noPosOpt: string;
+    noRoleOpt: string;
+    unlinkedSuffix: string;
+    posPlaceholder: string;
+    staffRolePlaceholder: string;
+    noPosHint: string;
+    noRoleHint: string;
+    photoLabel: string;
+    photoHint: string;
+    proLockedTitle: string;
+    proLockedDesc: string;
+    proDetailTitle: string;
+    proBadge: string;
+    birthCityLabel: string;
+    birthCountryLabel: string;
+    dominantSideLabel: string;
+    unspecifiedOpt: string;
+    bioLabel: string;
+    bioPlaceholder: string;
+    careerLabel: string;
+    addClubBtn: string;
+    emptyCareer: string;
+    stepPrefix: string;
+    clubLabel: string;
+    clubPlaceholder: string;
+    periodLabel: string;
+    periodPlaceholder: string;
+    crestLabel: string;
+    crestHint: string;
+  }
+> = {
+  "es-AR": {
+    posRequired: "El nombre de la posición es obligatorio.",
+    roleRequired: "El nombre del cargo es obligatorio.",
+    addedToast: "Agregado.",
+    careerItemError:
+      "Cada ítem de trayectoria debe tener nombre del club y período.",
+    savedToast: "Integrante guardado.",
+    dialogDesc: "Cargá los datos del jugador o miembro del cuerpo técnico.",
+    typeLabel: "Tipo *",
+    playerOpt: "Jugador",
+    staffOpt: "Cuerpo Técnico",
+    categoryLabel: "Categoría *",
+    firstNameLabel: "Nombre *",
+    lastNameLabel: "Apellido *",
+    birthDateLabel: "Fecha de nacimiento",
+    jerseyLabel: "Dorsal (opcional)",
+    jerseyPlaceholder: "Ej: 10",
+    posLabel: "Posición",
+    staffRoleLabel: "Cargo en el CT",
+    newPosBtn: "Nueva",
+    newRoleBtn: "Nuevo",
+    noPosOpt: "Sin posición",
+    noRoleOpt: "Sin cargo",
+    unlinkedSuffix: "(sin vincular)",
+    posPlaceholder: "Ej: Arquero, Defensor…",
+    staffRolePlaceholder: "Ej: Director Técnico, Preparador Físico…",
+    noPosHint:
+      "Esta disciplina todavía no tiene posiciones cargadas. Creá una con “+ Nueva” o desde “Posiciones y cargos”.",
+    noRoleHint:
+      "Esta disciplina todavía no tiene cargos cargados. Creá uno con “+ Nuevo” o desde “Posiciones y cargos”.",
+    photoLabel: "Foto 1:1 (opcional)",
+    photoHint: "PNG, JPG o WEBP hasta 5 MB.",
+    proLockedTitle: "Ficha detallada individual (Plan Pro)",
+    proLockedDesc:
+      "Ciudad y país de nacimiento, lado hábil, biografía y trayectoria con escudos están disponibles en el Plan Pro.",
+    proDetailTitle: "Ficha detallada",
+    proBadge: "Plan Pro",
+    birthCityLabel: "Ciudad de nacimiento",
+    birthCountryLabel: "País de nacimiento",
+    dominantSideLabel: "Lado hábil",
+    unspecifiedOpt: "Sin especificar",
+    bioLabel: "Biografía (opcional)",
+    bioPlaceholder: "Reseña deportiva, logros, formación…",
+    careerLabel: "Trayectoria (clubes anteriores)",
+    addClubBtn: "Agregar club",
+    emptyCareer: "Sin clubes cargados en la trayectoria.",
+    stepPrefix: "Paso",
+    clubLabel: "Club *",
+    clubPlaceholder: "Nombre del club",
+    periodLabel: "Período *",
+    periodPlaceholder: "Ej: 2021 - 2024",
+    crestLabel: "Escudo del club (opcional)",
+    crestHint: "PNG recomendado (hasta 5 MB).",
+  },
+  "es-ES": {
+    posRequired: "El nombre de la posición es obligatorio.",
+    roleRequired: "El nombre del cargo es obligatorio.",
+    addedToast: "Añadido.",
+    careerItemError:
+      "Cada elemento de trayectoria debe tener nombre del club y período.",
+    savedToast: "Integrante guardado.",
+    dialogDesc: "Introduce los datos del jugador o miembro del cuerpo técnico.",
+    typeLabel: "Tipo *",
+    playerOpt: "Jugador",
+    staffOpt: "Cuerpo Técnico",
+    categoryLabel: "Categoría *",
+    firstNameLabel: "Nombre *",
+    lastNameLabel: "Apellidos *",
+    birthDateLabel: "Fecha de nacimiento",
+    jerseyLabel: "Dorsal (opcional)",
+    jerseyPlaceholder: "Ej: 10",
+    posLabel: "Posición",
+    staffRoleLabel: "Cargo en el CT",
+    newPosBtn: "Nueva",
+    newRoleBtn: "Nuevo",
+    noPosOpt: "Sin posición",
+    noRoleOpt: "Sin cargo",
+    unlinkedSuffix: "(sin vincular)",
+    posPlaceholder: "Ej: Portero, Defensa…",
+    staffRolePlaceholder: "Ej: Entrenador, Preparador Físico…",
+    noPosHint:
+      "Esta disciplina todavía no tiene posiciones añadidas. Crea una con “+ Nueva” o desde “Posiciones y cargos”.",
+    noRoleHint:
+      "Esta disciplina todavía no tiene cargos añadidos. Crea uno con “+ Nuevo” o desde “Posiciones y cargos”.",
+    photoLabel: "Foto 1:1 (opcional)",
+    photoHint: "PNG, JPG o WEBP hasta 5 MB.",
+    proLockedTitle: "Ficha detallada individual (Plan Pro)",
+    proLockedDesc:
+      "Ciudad y país de nacimiento, lado hábil, biografía y trayectoria con escudos están disponibles en el Plan Pro.",
+    proDetailTitle: "Ficha detallada",
+    proBadge: "Plan Pro",
+    birthCityLabel: "Ciudad de nacimiento",
+    birthCountryLabel: "País de nacimiento",
+    dominantSideLabel: "Lado hábil",
+    unspecifiedOpt: "Sin especificar",
+    bioLabel: "Biografía (opcional)",
+    bioPlaceholder: "Reseña deportiva, logros, formación…",
+    careerLabel: "Trayectoria (clubes anteriores)",
+    addClubBtn: "Añadir club",
+    emptyCareer: "Sin clubes añadidos en la trayectoria.",
+    stepPrefix: "Paso",
+    clubLabel: "Club *",
+    clubPlaceholder: "Nombre del club",
+    periodLabel: "Período *",
+    periodPlaceholder: "Ej: 2021 - 2024",
+    crestLabel: "Escudo del club (opcional)",
+    crestHint: "PNG recomendado (hasta 5 MB).",
+  },
+  en: {
+    posRequired: "Position name is required.",
+    roleRequired: "Role name is required.",
+    addedToast: "Added.",
+    careerItemError: "Each career item must include club name and period.",
+    savedToast: "Member saved.",
+    dialogDesc: "Enter player or coaching staff member details.",
+    typeLabel: "Type *",
+    playerOpt: "Player",
+    staffOpt: "Coaching Staff",
+    categoryLabel: "Category *",
+    firstNameLabel: "First name *",
+    lastNameLabel: "Last name *",
+    birthDateLabel: "Date of birth",
+    jerseyLabel: "Jersey number (optional)",
+    jerseyPlaceholder: "e.g. 10",
+    posLabel: "Position",
+    staffRoleLabel: "Staff role",
+    newPosBtn: "New",
+    newRoleBtn: "New",
+    noPosOpt: "No position",
+    noRoleOpt: "No role",
+    unlinkedSuffix: "(unlinked)",
+    posPlaceholder: "e.g. Goalkeeper, Defender…",
+    staffRolePlaceholder: "e.g. Head Coach, Fitness Coach…",
+    noPosHint:
+      "This discipline has no positions yet. Create one with “+ New” or from “Positions & roles”.",
+    noRoleHint:
+      "This discipline has no staff roles yet. Create one with “+ New” or from “Positions & roles”.",
+    photoLabel: "1:1 Photo (optional)",
+    photoHint: "PNG, JPG, or WEBP up to 5 MB.",
+    proLockedTitle: "Detailed individual profile (Pro Plan)",
+    proLockedDesc:
+      "Birth city & country, dominant side, bio, and career history with crests are available on the Pro Plan.",
+    proDetailTitle: "Detailed profile",
+    proBadge: "Pro Plan",
+    birthCityLabel: "Birth city",
+    birthCountryLabel: "Birth country",
+    dominantSideLabel: "Dominant side",
+    unspecifiedOpt: "Unspecified",
+    bioLabel: "Biography (optional)",
+    bioPlaceholder: "Sports summary, achievements, background…",
+    careerLabel: "Career history (previous clubs)",
+    addClubBtn: "Add club",
+    emptyCareer: "No clubs added to career history.",
+    stepPrefix: "Step",
+    clubLabel: "Club *",
+    clubPlaceholder: "Club name",
+    periodLabel: "Period *",
+    periodPlaceholder: "e.g. 2021 - 2024",
+    crestLabel: "Club crest (optional)",
+    crestHint: "PNG recommended (up to 5 MB).",
+  },
+};
 
 type CareerEntry = CareerHistoryItem & { key: string };
 
@@ -81,6 +300,9 @@ export function SquadMemberDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = MEMBER_EXTRA[adminLocale];
   const [pending, startTransition] = useTransition();
   const [rolePending, startRoleTransition] = useTransition();
 
@@ -155,11 +377,7 @@ export function SquadMemberDialog({
     if (!activeDisciplineId) return;
     const trimmed = newRoleName.trim();
     if (!trimmed) {
-      toast.error(
-        memberType === "PLAYER"
-          ? "El nombre de la posición es obligatorio."
-          : "El nombre del cargo es obligatorio."
-      );
+      toast.error(memberType === "PLAYER" ? t.posRequired : t.roleRequired);
       return;
     }
     const formData = new FormData();
@@ -173,7 +391,7 @@ export function SquadMemberDialog({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Agregado.");
+      toast.success(result.message ?? t.addedToast);
       if (result.data) {
         const created = result.data;
         setLocalRoles((prev) =>
@@ -224,9 +442,7 @@ export function SquadMemberDialog({
         const hasName = c.club_name.trim().length > 0;
         const hasPeriod = c.period.trim().length > 0;
         if ((hasName && !hasPeriod) || (!hasName && hasPeriod)) {
-          toast.error(
-            "Cada ítem de trayectoria debe tener nombre del club y período."
-          );
+          toast.error(t.careerItemError);
           return;
         }
       }
@@ -245,7 +461,7 @@ export function SquadMemberDialog({
 
       squadUploadsRef.current = [];
       careerUploadsRef.current = [];
-      toast.success(result.message ?? "Integrante guardado.");
+      toast.success(result.message ?? t.savedToast);
       onOpenChange(false);
       router.refresh();
     });
@@ -261,11 +477,11 @@ export function SquadMemberDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {member ? "Editar integrante" : "Nuevo integrante"}
+            {member
+              ? copy.plantelesModule.memberEditTitle
+              : copy.plantelesModule.memberNewTitle}
           </DialogTitle>
-          <DialogDescription>
-            Cargá los datos del jugador o miembro del cuerpo técnico.
-          </DialogDescription>
+          <DialogDescription>{t.dialogDesc}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={onSubmit} className="space-y-5">
@@ -286,7 +502,7 @@ export function SquadMemberDialog({
           {/* Tipo y Categoría */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="sm-type">Tipo *</Label>
+              <Label htmlFor="sm-type">{t.typeLabel}</Label>
               <NativeSelect
                 id="sm-type"
                 name="member_type"
@@ -300,12 +516,12 @@ export function SquadMemberDialog({
                   if (next === "STAFF") setJerseyNumber("");
                 }}
               >
-                <option value="PLAYER">Jugador</option>
-                <option value="STAFF">Cuerpo Técnico</option>
+                <option value="PLAYER">{t.playerOpt}</option>
+                <option value="STAFF">{t.staffOpt}</option>
               </NativeSelect>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="sm-category">Categoría *</Label>
+              <Label htmlFor="sm-category">{t.categoryLabel}</Label>
               <NativeSelect
                 id="sm-category"
                 name="category_id"
@@ -337,7 +553,7 @@ export function SquadMemberDialog({
           {/* Nombre, Apellido, Nacimiento, Dorsal */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="sm-first">Nombre *</Label>
+              <Label htmlFor="sm-first">{t.firstNameLabel}</Label>
               <Input
                 id="sm-first"
                 name="first_name"
@@ -346,7 +562,7 @@ export function SquadMemberDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="sm-last">Apellido *</Label>
+              <Label htmlFor="sm-last">{t.lastNameLabel}</Label>
               <Input
                 id="sm-last"
                 name="last_name"
@@ -355,7 +571,7 @@ export function SquadMemberDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="sm-birth">Fecha de nacimiento</Label>
+              <Label htmlFor="sm-birth">{t.birthDateLabel}</Label>
               <Input
                 id="sm-birth"
                 name="birth_date"
@@ -365,7 +581,7 @@ export function SquadMemberDialog({
             </div>
             {memberType === "PLAYER" && (
               <div className="space-y-1.5">
-                <Label htmlFor="sm-jersey">Dorsal (opcional)</Label>
+                <Label htmlFor="sm-jersey">{t.jerseyLabel}</Label>
                 <Input
                   id="sm-jersey"
                   name="jersey_number"
@@ -374,7 +590,7 @@ export function SquadMemberDialog({
                   step={1}
                   value={jerseyNumber}
                   onChange={(e) => setJerseyNumber(e.target.value)}
-                  placeholder="Ej: 10"
+                  placeholder={t.jerseyPlaceholder}
                 />
               </div>
             )}
@@ -384,7 +600,7 @@ export function SquadMemberDialog({
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="sm-role">
-                {memberType === "PLAYER" ? "Posición" : "Cargo en el CT"}
+                {memberType === "PLAYER" ? t.posLabel : t.staffRoleLabel}
               </Label>
               <Button
                 type="button"
@@ -394,7 +610,7 @@ export function SquadMemberDialog({
                 onClick={() => setRoleInlineOpen((v) => !v)}
               >
                 <Plus className="size-3" />
-                {memberType === "PLAYER" ? "Nueva" : "Nuevo"}
+                {memberType === "PLAYER" ? t.newPosBtn : t.newRoleBtn}
               </Button>
             </div>
             <NativeSelect
@@ -404,11 +620,11 @@ export function SquadMemberDialog({
               onChange={(e) => setRoleSelection(e.target.value)}
             >
               <option value="">
-                {memberType === "PLAYER" ? "Sin posición" : "Sin cargo"}
+                {memberType === "PLAYER" ? t.noPosOpt : t.noRoleOpt}
               </option>
               {showLegacyOption && member?.position_or_role && (
                 <option value="__legacy__">
-                  {member.position_or_role} (sin vincular)
+                  {member.position_or_role} {t.unlinkedSuffix}
                 </option>
               )}
               {availableRoles.map((r) => (
@@ -425,11 +641,11 @@ export function SquadMemberDialog({
                   onChange={(e) => setNewRoleName(e.target.value)}
                   placeholder={
                     memberType === "PLAYER"
-                      ? "Ej: Arquero, Defensor…"
-                      : "Ej: Director Técnico, Preparador Físico…"
+                      ? t.posPlaceholder
+                      : t.staffRolePlaceholder
                   }
                   aria-label={
-                    memberType === "PLAYER" ? "Nueva posición" : "Nuevo cargo"
+                    memberType === "PLAYER" ? t.posLabel : t.staffRoleLabel
                   }
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
@@ -452,7 +668,7 @@ export function SquadMemberDialog({
                       setNewRoleName("");
                     }}
                   >
-                    Cancelar
+                    {copy.common.cancel}
                   </Button>
                   <Button
                     type="button"
@@ -465,7 +681,7 @@ export function SquadMemberDialog({
                     ) : (
                       <Check />
                     )}
-                    Guardar
+                    {copy.common.save}
                   </Button>
                 </div>
               </div>
@@ -473,9 +689,7 @@ export function SquadMemberDialog({
 
             {availableRoles.length === 0 && !roleInlineOpen && (
               <p className="text-[11px] text-muted-foreground">
-                {memberType === "PLAYER"
-                  ? "Esta disciplina todavía no tiene posiciones cargadas. Creá una con “+ Nueva” o desde “Posiciones y cargos”."
-                  : "Esta disciplina todavía no tiene cargos cargados. Creá uno con “+ Nuevo” o desde “Posiciones y cargos”."}
+                {memberType === "PLAYER" ? t.noPosHint : t.noRoleHint}
               </p>
             )}
           </div>
@@ -484,12 +698,12 @@ export function SquadMemberDialog({
             clubId={clubId}
             module="squad"
             name="photo_url"
-            label="Foto 1:1 (opcional)"
+            label={t.photoLabel}
             value={photoUrl}
             savedUrl={member?.photo_url ?? null}
             onChange={setPhotoUrl}
             onSessionUpload={(url) => squadUploadsRef.current.push(url)}
-            hint="PNG, JPG o WEBP hasta 5 MB."
+            hint={t.photoHint}
           />
 
           {/* Ficha detallada PRO */}
@@ -498,25 +712,24 @@ export function SquadMemberDialog({
               <Lock className="mt-0.5 size-4 shrink-0" />
               <div>
                 <p className="font-medium text-foreground">
-                  Ficha detallada individual (Plan Pro)
+                  {t.proLockedTitle}
                 </p>
-                <p>
-                  Ciudad y país de nacimiento, lado hábil, biografía y
-                  trayectoria con escudos están disponibles en el Plan Pro.
-                </p>
+                <p>{t.proLockedDesc}</p>
               </div>
             </div>
           ) : (
             <div className="space-y-4 rounded-xl border bg-muted/20 p-4">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold">Ficha detallada</span>
-                <Badge variant="secondary">Plan Pro</Badge>
+                <span className="text-sm font-semibold">
+                  {t.proDetailTitle}
+                </span>
+                <Badge variant="secondary">{t.proBadge}</Badge>
               </div>
 
               {memberType === "PLAYER" && (
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="sm-city">Ciudad de nacimiento</Label>
+                    <Label htmlFor="sm-city">{t.birthCityLabel}</Label>
                     <Input
                       id="sm-city"
                       name="birth_city"
@@ -524,7 +737,7 @@ export function SquadMemberDialog({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="sm-country">País de nacimiento</Label>
+                    <Label htmlFor="sm-country">{t.birthCountryLabel}</Label>
                     <Input
                       id="sm-country"
                       name="birth_country"
@@ -532,13 +745,13 @@ export function SquadMemberDialog({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="sm-side">Lado hábil</Label>
+                    <Label htmlFor="sm-side">{t.dominantSideLabel}</Label>
                     <NativeSelect
                       id="sm-side"
                       name="dominant_side"
                       defaultValue={member?.dominant_side ?? ""}
                     >
-                      <option value="">Sin especificar</option>
+                      <option value="">{t.unspecifiedOpt}</option>
                       {DOMINANT_SIDES.map((s) => (
                         <option key={s} value={s}>
                           {DOMINANT_SIDE_LABELS[s]}
@@ -550,19 +763,19 @@ export function SquadMemberDialog({
               )}
 
               <div className="space-y-1.5">
-                <Label htmlFor="sm-bio">Biografía (opcional)</Label>
+                <Label htmlFor="sm-bio">{t.bioLabel}</Label>
                 <Textarea
                   id="sm-bio"
                   name="biography"
                   rows={3}
                   defaultValue={member?.biography ?? ""}
-                  placeholder="Reseña deportiva, logros, formación…"
+                  placeholder={t.bioPlaceholder}
                 />
               </div>
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <Label>Trayectoria (clubes anteriores)</Label>
+                  <Label>{t.careerLabel}</Label>
                   <Button
                     type="button"
                     variant="outline"
@@ -570,13 +783,13 @@ export function SquadMemberDialog({
                     onClick={addCareerEntry}
                   >
                     <Plus className="size-3" />
-                    Agregar club
+                    {t.addClubBtn}
                   </Button>
                 </div>
 
                 {career.length === 0 ? (
                   <p className="rounded-lg border border-dashed bg-background py-4 text-center text-xs text-muted-foreground">
-                    Sin clubes cargados en la trayectoria.
+                    {t.emptyCareer}
                   </p>
                 ) : (
                   <div className="space-y-3">
@@ -587,7 +800,7 @@ export function SquadMemberDialog({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-medium text-muted-foreground">
-                            Paso #{idx + 1}
+                            {t.stepPrefix} #{idx + 1}
                           </span>
                           <div className="flex items-center gap-1">
                             <Button
@@ -637,7 +850,7 @@ export function SquadMemberDialog({
 
                         <div className="grid gap-3 sm:grid-cols-2">
                           <div className="space-y-1">
-                            <Label className="text-xs">Club *</Label>
+                            <Label className="text-xs">{t.clubLabel}</Label>
                             <Input
                               value={entry.club_name}
                               onChange={(e) =>
@@ -649,11 +862,11 @@ export function SquadMemberDialog({
                                   )
                                 )
                               }
-                              placeholder="Nombre del club"
+                              placeholder={t.clubPlaceholder}
                             />
                           </div>
                           <div className="space-y-1">
-                            <Label className="text-xs">Período *</Label>
+                            <Label className="text-xs">{t.periodLabel}</Label>
                             <Input
                               value={entry.period}
                               onChange={(e) =>
@@ -665,7 +878,7 @@ export function SquadMemberDialog({
                                   )
                                 )
                               }
-                              placeholder="Ej: 2021 - 2024"
+                              placeholder={t.periodPlaceholder}
                             />
                           </div>
                         </div>
@@ -673,7 +886,7 @@ export function SquadMemberDialog({
                         <ImageUpload
                           clubId={clubId}
                           module="squad-career"
-                          label="Escudo del club (opcional)"
+                          label={t.crestLabel}
                           value={entry.logo_url}
                           savedUrl={
                             member?.career_history?.[idx]?.logo_url ?? null
@@ -689,7 +902,7 @@ export function SquadMemberDialog({
                             careerUploadsRef.current.push(url)
                           }
                           previewTone="light"
-                          hint="PNG recomendado (hasta 5 MB)."
+                          hint={t.crestHint}
                         />
                       </div>
                     ))}
@@ -706,11 +919,11 @@ export function SquadMemberDialog({
               disabled={pending}
               onClick={() => void handleCancel()}
             >
-              Cancelar
+              {copy.common.cancel}
             </Button>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="animate-spin" />}
-              {member ? "Guardar cambios" : "Agregar integrante"}
+              {copy.common.save}
             </Button>
           </DialogFooter>
         </form>

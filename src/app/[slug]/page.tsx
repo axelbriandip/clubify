@@ -27,6 +27,7 @@ import {
   type SquadMember,
 } from "@/lib/clubs";
 import { getPublicClubCopy } from "@/lib/i18n";
+import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import { sortSquadMembers } from "@/lib/planteles";
 import {
   fetchPublishedNewsForClub,
@@ -52,7 +53,8 @@ export default async function PublicClubHomePage({
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
 
-  const copy = getPublicClubCopy(club.locale);
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
+  const copy = getPublicClubCopy(effectiveLocale);
   const theme = getClubTheme(club.primary_color, club.secondary_color);
   const supabase = await createClient();
 
@@ -175,7 +177,7 @@ export default async function PublicClubHomePage({
   const membershipCta = resolveMembershipCta(
     membershipInfo?.join_url_or_phone,
     club.short_name || club.name,
-    club.locale
+    effectiveLocale
   );
   const hasMembershipCampaign = Boolean(
     membershipInfo?.subtitle ||
@@ -191,6 +193,7 @@ export default async function PublicClubHomePage({
         club={club}
         theme={theme}
         slides={slidesList}
+        locale={effectiveLocale}
       />
 
       {/* 2. Match Center (hasta 3 partidos) */}
@@ -212,7 +215,7 @@ export default async function PublicClubHomePage({
                 <MatchCard
                   key={match.id}
                   match={match}
-                  locale={club.locale}
+                  locale={effectiveLocale}
                   timezone={club.timezone}
                 />
               ))}
@@ -248,7 +251,7 @@ export default async function PublicClubHomePage({
                       : null
                   }
                   featuredLayout
-                  locale={club.locale}
+                  locale={effectiveLocale}
                   timezone={club.timezone}
                 />
                 <div className="grid gap-6 md:grid-cols-2">
@@ -262,7 +265,7 @@ export default async function PublicClubHomePage({
                           ? (categoryMap.get(item.category_id) ?? null)
                           : null
                       }
-                      locale={club.locale}
+                      locale={effectiveLocale}
                       timezone={club.timezone}
                     />
                   ))}
@@ -286,7 +289,7 @@ export default async function PublicClubHomePage({
                         : null
                     }
                     featuredLayout={featuredNews.length === 1}
-                    locale={club.locale}
+                    locale={effectiveLocale}
                     timezone={club.timezone}
                   />
                 ))}
@@ -326,7 +329,7 @@ export default async function PublicClubHomePage({
                       ? (categoryMap.get(item.category_id) ?? null)
                       : null
                   }
-                  locale={club.locale}
+                  locale={effectiveLocale}
                   timezone={club.timezone}
                 />
               ))}

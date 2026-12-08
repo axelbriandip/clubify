@@ -12,6 +12,7 @@ import { PublicEmptyState } from "@/components/public/public-empty-state";
 import { PublicPageHeader } from "@/components/public/public-page-header";
 import { SOCIAL_LINK_KEYS, type SocialLinkKey } from "@/lib/clubs";
 import { getPublicClubCopy } from "@/lib/i18n";
+import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import {
   getPublicClubBySlug,
   getPublicClubContact,
@@ -31,7 +32,8 @@ export async function generateMetadata({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) return { title: "Contact" };
-  const copy = getPublicClubCopy(club.locale).clubPages;
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
+  const copy = getPublicClubCopy(effectiveLocale).clubPages;
   return {
     title: copy.contactTitle,
     description: `${copy.contactDescriptionPrefix} ${club.name}.`,
@@ -55,7 +57,8 @@ export default async function PublicClubContactoPage({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
-  const copy = getPublicClubCopy(club.locale);
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
+  const copy = getPublicClubCopy(effectiveLocale);
 
   const contact = await getPublicClubContact(club.id);
 
@@ -85,7 +88,7 @@ export default async function PublicClubContactoPage({
         title={copy.clubPages.contactTitle}
         breadcrumbCurrent={copy.clubPages.contactTitle}
         banner={resolveSectionBanner(club, "contacto")}
-        locale={club.locale}
+        locale={effectiveLocale}
         tabs={[
           {
             label: copy.nav.about,
@@ -110,7 +113,7 @@ export default async function PublicClubContactoPage({
           {!hasContactDetails ? (
             <PublicEmptyState
               icon={Phone}
-              locale={club.locale}
+              locale={effectiveLocale}
               description={copy.clubPages.contactEmpty}
             />
           ) : (
@@ -288,7 +291,7 @@ export default async function PublicClubContactoPage({
               <ContactMessageForm
                 clubName={club.short_name || club.name}
                 email={contact?.email ?? null}
-                locale={club.locale}
+                locale={effectiveLocale}
               />
             </div>
           )}

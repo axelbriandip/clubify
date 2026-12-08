@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { DashboardOverview } from "@/components/admin-club/dashboard-overview";
 import { requireClubAccess } from "@/lib/auth-guard";
 import { SECTION_BANNER_KEYS } from "@/lib/clubs";
+import { resolveAdminClubLocale } from "@/lib/i18n/server-prefs";
 
 export default async function ClubDashboardPage({
   params,
@@ -55,9 +56,12 @@ export default async function ClubDashboardPage({
     Boolean(club.section_banners?.[key]?.url)
   ).length;
 
+  const adminLocale = await resolveAdminClubLocale(club.locale);
+
   return (
     <DashboardOverview
       club={club}
+      adminLocale={adminLocale}
       isSuperAdmin={isSuperAdmin}
       isSuspended={isSuspended}
       stats={{

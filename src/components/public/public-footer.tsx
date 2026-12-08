@@ -7,7 +7,7 @@ import {
   type ClubContact,
   type SocialLinkKey,
 } from "@/lib/clubs";
-import { getPublicClubCopy } from "@/lib/i18n";
+import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 import {
   buildWhatsAppUrl,
   sanitizeExternalHttpUrl,
@@ -18,6 +18,7 @@ type PublicFooterProps = {
   club: PublicClub;
   contact: ClubContact | null;
   adminHref: string;
+  locale?: AppLocale;
 };
 
 function SocialIcon({ kind }: { kind: SocialLinkKey }) {
@@ -73,9 +74,11 @@ export function PublicFooter({
   club,
   contact,
   adminHref,
+  locale,
 }: PublicFooterProps) {
   const basePath = `/${club.slug}`;
-  const copy = getPublicClubCopy(club.locale);
+  const effectiveLocale = locale ?? club.locale ?? DEFAULT_LOCALE;
+  const copy = getPublicClubCopy(effectiveLocale);
 
   const siteLinks = [
     { label: copy.nav.home, href: basePath },
@@ -119,9 +122,11 @@ export function PublicFooter({
               <p className="font-club-display text-2xl leading-none font-extrabold tracking-tight text-white uppercase">
                 {club.name}
               </p>
-              <p className="mt-1 text-xs font-medium text-slate-300">
-                {contact?.address?.trim() || copy.footer.officialSiteSubtitle}
-              </p>
+              {club.footer_tagline?.trim() && (
+                <p className="mt-1 text-xs font-medium text-slate-300">
+                  {club.footer_tagline.trim()}
+                </p>
+              )}
             </div>
           </Link>
 

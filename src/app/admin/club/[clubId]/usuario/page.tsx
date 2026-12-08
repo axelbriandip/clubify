@@ -11,6 +11,8 @@ import { LinkButton } from "@/components/ui/link-button";
 import { ChangePasswordForm } from "@/components/admin-club/change-password-form";
 import { UserProfileForm } from "@/components/admin-club/user-profile-form";
 import { requireClubAccess } from "@/lib/auth-guard";
+import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import { resolveAdminClubLocale } from "@/lib/i18n/server-prefs";
 
 export default async function ClubUsuarioPage({
   params,
@@ -25,12 +27,17 @@ export default async function ClubUsuarioPage({
     redirect(`/admin/club/${clubId}/plan`);
   }
 
+  const adminLocale = await resolveAdminClubLocale(club.locale);
+  const copy = getAdminClubCopy(adminLocale);
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Mi Usuario</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {copy.usuarioModule.title}
+        </h1>
         <p className="text-sm text-muted-foreground">
-          Tus datos de contacto y contraseña de acceso.
+          {copy.usuarioModule.description}
         </p>
       </div>
 
@@ -62,9 +69,9 @@ export default async function ClubUsuarioPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Datos personales</CardTitle>
+          <CardTitle>{copy.usuarioModule.profileTitle}</CardTitle>
           <CardDescription>
-            El email y el rol se muestran en solo lectura.
+            {copy.usuarioModule.profileDescription}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -74,9 +81,9 @@ export default async function ClubUsuarioPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Cambiar contraseña</CardTitle>
+          <CardTitle>{copy.usuarioModule.passwordTitle}</CardTitle>
           <CardDescription>
-            Actualizá la contraseña de tu cuenta actual.
+            {copy.usuarioModule.passwordDescription}
           </CardDescription>
         </CardHeader>
         <CardContent>

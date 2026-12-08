@@ -8,6 +8,7 @@ import { PublicEmptyState } from "@/components/public/public-empty-state";
 import { PublicPageHeader } from "@/components/public/public-page-header";
 import { NEWS_CATEGORY_COLUMNS, type NewsCategory } from "@/lib/clubs";
 import { getPublicClubCopy } from "@/lib/i18n";
+import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import {
   fetchPublishedNewsForClub,
   getPublicClubBySlug,
@@ -23,8 +24,9 @@ export async function generateMetadata({
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
   if (!club) return { title: "News" };
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
   return {
-    title: getPublicClubCopy(club.locale).metadata.newsTitle,
+    title: getPublicClubCopy(effectiveLocale).metadata.newsTitle,
   };
 }
 
@@ -46,7 +48,8 @@ export default async function PublicNoticiasPage({
   const rawSearch = await searchParams;
   const club = await getPublicClubBySlug(slug);
   if (!club) notFound();
-  const copy = getPublicClubCopy(club.locale).news;
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
+  const copy = getPublicClubCopy(effectiveLocale).news;
 
   const supabase = await createClient();
   const [allNews, { data: categories }] = await Promise.all([
@@ -134,7 +137,7 @@ export default async function PublicNoticiasPage({
         subtitle={`${copy.pageSubtitlePrefix} ${club.short_name || club.name}.`}
         breadcrumbCurrent={copy.pageTitle}
         banner={resolveSectionBanner(club, "noticias")}
-        locale={club.locale}
+        locale={effectiveLocale}
       />
 
       <section className="py-10 sm:py-12">
@@ -145,14 +148,14 @@ export default async function PublicNoticiasPage({
             q={q}
             activeCategorySlug={activeCategorySlug}
             activeTag={activeTag}
-            locale={club.locale}
+            locale={effectiveLocale}
           />
 
           {pageItems.length === 0 ? (
             hasFilters ? (
               <PublicEmptyState
                 icon={Newspaper}
-                locale={club.locale}
+                locale={effectiveLocale}
                 title={copy.emptySearchTitle}
                 description={copy.emptySearchBody}
                 actionLabel={copy.viewAllNews}
@@ -161,7 +164,7 @@ export default async function PublicNoticiasPage({
             ) : (
               <PublicEmptyState
                 icon={Newspaper}
-                locale={club.locale}
+                locale={effectiveLocale}
                 description={copy.emptyBody}
               />
             )
@@ -177,7 +180,7 @@ export default async function PublicNoticiasPage({
                       : null
                   }
                   featuredLayout
-                  locale={club.locale}
+                  locale={effectiveLocale}
                   timezone={club.timezone}
                 />
               )}
@@ -194,7 +197,7 @@ export default async function PublicNoticiasPage({
                           ? (categoryById.get(item.category_id) ?? null)
                           : null
                       }
-                      locale={club.locale}
+                      locale={effectiveLocale}
                       timezone={club.timezone}
                     />
                   ))}

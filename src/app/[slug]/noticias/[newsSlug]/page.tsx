@@ -14,6 +14,7 @@ import {
   type NewsItem,
 } from "@/lib/clubs";
 import { getPublicClubCopy } from "@/lib/i18n";
+import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import {
   fetchPublishedNewsForClub,
   getPublicClubBySlug,
@@ -138,12 +139,13 @@ export default async function PublicNewsDetailPage({
     : candidates;
   const related = [...sameCategory, ...others].slice(0, 3);
 
+  const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
   const dateLabel = formatLongDate(
     item.published_at ?? item.created_at,
-    club.locale,
+    effectiveLocale,
     club.timezone
   );
-  const copy = getPublicClubCopy(club.locale);
+  const copy = getPublicClubCopy(effectiveLocale);
   const shareUrl = `${origin}/${club.slug}/noticias/${item.slug}`;
   const shareExcerpt = buildNewsExcerpt(
     item.summary,
@@ -261,7 +263,7 @@ export default async function PublicNewsDetailPage({
             excerpt={shareExcerpt}
             categoryName={currentCategory?.name ?? null}
             shareUrl={shareUrl}
-            locale={club.locale}
+            locale={effectiveLocale}
           />
         </div>
       </article>
@@ -292,7 +294,7 @@ export default async function PublicNewsDetailPage({
                       ? (categoryMap.get(rel.category_id) ?? null)
                       : null
                   }
-                  locale={club.locale}
+                  locale={effectiveLocale}
                   timezone={club.timezone}
                 />
               ))}

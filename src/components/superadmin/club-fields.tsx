@@ -157,6 +157,20 @@ export function ClubFields({
         />
       </Field>
       <Field
+        label="Bajada en el pie de página (opcional)"
+        htmlFor="footer_tagline"
+        hint="Texto corto que aparece debajo del nombre del club en el footer."
+        className="sm:col-span-2"
+      >
+        <Input
+          id="footer_tagline"
+          name="footer_tagline"
+          maxLength={100}
+          placeholder="Ej: Río Grande, Tierra del Fuego · Fundado en 1985"
+          defaultValue={club?.footer_tagline ?? ""}
+        />
+      </Field>
+      <Field
         label="Slug *"
         htmlFor="slug"
         hint="Minúsculas, números y guiones. Ej: club-central"

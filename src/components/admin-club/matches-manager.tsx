@@ -48,6 +48,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { ImageUpload } from "@/components/admin-club/image-upload";
 import { MatchCategoriesDialog } from "@/components/admin-club/match-categories-dialog";
 import { RivalsDialog } from "@/components/admin-club/rivals-dialog";
+import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import {
   clearMatchSlot,
   createClubRival,
@@ -62,10 +63,208 @@ import type {
   MatchType,
 } from "@/lib/clubs";
 import { formatClubDateTime, toClubDateTimeLocal } from "@/lib/format";
-import { getAdminClubCopy } from "@/lib/i18n";
+import { getAdminClubCopy, type AppLocale } from "@/lib/i18n";
 import { getTimeZoneShortLabel } from "@/lib/timezones";
 import { createClient } from "@/lib/supabase/client";
 import { removeManagedAssets } from "@/lib/storage";
+
+const MATCHES_EXTRA: Record<
+  AppLocale,
+  {
+    rivalNameRequired: string;
+    rivalAdded: string;
+    newRivalTitle: string;
+    closeQuickRival: string;
+    rivalNamePlaceholder: string;
+    rivalNameAria: string;
+    crestOptional: string;
+    imageHint: string;
+    catNameRequired: string;
+    catCreated: string;
+    selectBothSides: string;
+    sameSideError: string;
+    matchSaved: string;
+    slotDialogTitle: (slot: number) => string;
+    slotDialogDesc: string;
+    typeRequiredLabel: string;
+    newCatBtn: string;
+    noCategory: string;
+    catPlaceholder: string;
+    noCatHint: string;
+    seasonPlaceholder: string;
+    leaguePlaceholder: string;
+    tournamentPlaceholder: string;
+    stagePlaceholder: string;
+    noRivalsHint: string;
+    weAreHome: string;
+    weAreAway: string;
+    clubRequired: string;
+    newClubBtn: string;
+    selectClub: string;
+    ourClubPrefix: string;
+    unlinkedSuffix: string;
+    goalsLabel: string;
+    saveMatchBtn: string;
+    slotCleared: string;
+    cardTitle: string;
+    cardDesc: string;
+    upcomingShort: string;
+    noCompDetails: string;
+    clearSlotBtn: string;
+    emptySlotDesc: string;
+    configureSlotBtn: (slot: number) => string;
+    clearConfirmTitle: (slot: number | null) => string;
+    clearConfirmDesc: string;
+  }
+> = {
+  "es-AR": {
+    rivalNameRequired: "El nombre del club rival es obligatorio.",
+    rivalAdded: "Club rival agregado.",
+    newRivalTitle: "Nuevo club rival",
+    closeQuickRival: "Cerrar alta rápida de club rival",
+    rivalNamePlaceholder: "Nombre del club rival…",
+    rivalNameAria: "Nombre del club rival",
+    crestOptional: "Escudo (opcional)",
+    imageHint: "PNG, JPG o WEBP hasta 5 MB.",
+    catNameRequired: "El nombre de la categoría es obligatorio.",
+    catCreated: "Categoría creada.",
+    selectBothSides: "Seleccioná tanto el equipo local como el visitante.",
+    sameSideError: "El equipo local y el visitante no pueden ser el mismo club.",
+    matchSaved: "Partido guardado.",
+    slotDialogTitle: (slot) => `Bloque de partido #${slot}`,
+    slotDialogDesc: "Configurá un resultado reciente o un próximo encuentro.",
+    typeRequiredLabel: "Tipo de bloque *",
+    newCatBtn: "Nueva",
+    noCategory: "Sin categoría",
+    catPlaceholder: "Ej: Primera, Reserva…",
+    noCatHint: "Creá una categoría con “+ Nueva” o desde “Categorías”.",
+    seasonPlaceholder: "Ej: 2026",
+    leaguePlaceholder: "Ej: Liga Profesional",
+    tournamentPlaceholder: "Ej: Apertura",
+    stagePlaceholder: "Ej: Fecha 12 / Semifinal",
+    noRivalsHint:
+      "Todavía no cargaste clubes rivales. Podés crear uno acá mismo con “+ Nuevo club” o desde “Clubes rivales”.",
+    weAreHome: "Somos Local",
+    weAreAway: "Somos Visitante",
+    clubRequired: "Club *",
+    newClubBtn: "Nuevo club",
+    selectClub: "Seleccioná un club…",
+    ourClubPrefix: "Nuestro club —",
+    unlinkedSuffix: "(sin vincular)",
+    goalsLabel: "Goles / Tantos",
+    saveMatchBtn: "Guardar partido",
+    slotCleared: "Bloque vaciado.",
+    cardTitle: "Bloque de partidos (3 espacios)",
+    cardDesc:
+      "Cada espacio se configura de manera independiente: podés combinar últimos resultados y próximos partidos como prefieras.",
+    upcomingShort: "Próximo",
+    noCompDetails: "Sin detalles de competencia",
+    clearSlotBtn: "Vaciar bloque",
+    emptySlotDesc: "Espacio vacío sin partido asignado.",
+    configureSlotBtn: (slot) => `Configurar bloque #${slot}`,
+    clearConfirmTitle: (slot) => `¿Vaciar el bloque de partido #${slot}?`,
+    clearConfirmDesc:
+      "Se quitará el partido de la portada. Los clubes rivales, las categorías y los escudos oficiales del club se conservan.",
+  },
+  "es-ES": {
+    rivalNameRequired: "El nombre del club rival es obligatorio.",
+    rivalAdded: "Club rival añadido.",
+    newRivalTitle: "Nuevo club rival",
+    closeQuickRival: "Cerrar alta rápida de club rival",
+    rivalNamePlaceholder: "Nombre del club rival…",
+    rivalNameAria: "Nombre del club rival",
+    crestOptional: "Escudo (opcional)",
+    imageHint: "PNG, JPG o WEBP hasta 5 MB.",
+    catNameRequired: "El nombre de la categoría es obligatorio.",
+    catCreated: "Categoría creada.",
+    selectBothSides: "Selecciona tanto el equipo local como el visitante.",
+    sameSideError: "El equipo local y el visitante no pueden ser el mismo club.",
+    matchSaved: "Partido guardado.",
+    slotDialogTitle: (slot) => `Bloque de partido #${slot}`,
+    slotDialogDesc: "Configura un resultado reciente o un próximo encuentro.",
+    typeRequiredLabel: "Tipo de bloque *",
+    newCatBtn: "Nueva",
+    noCategory: "Sin categoría",
+    catPlaceholder: "Ej: Primera, Filial…",
+    noCatHint: "Crea una categoría con “+ Nueva” o desde “Categorías”.",
+    seasonPlaceholder: "Ej: 2026",
+    leaguePlaceholder: "Ej: Primera División",
+    tournamentPlaceholder: "Ej: Liga",
+    stagePlaceholder: "Ej: Jornada 12 / Semifinal",
+    noRivalsHint:
+      "Todavía no has añadido clubes rivales. Puedes crear uno aquí mismo con “+ Nuevo club” o desde “Clubes rivales”.",
+    weAreHome: "Somos Local",
+    weAreAway: "Somos Visitante",
+    clubRequired: "Club *",
+    newClubBtn: "Nuevo club",
+    selectClub: "Selecciona un club…",
+    ourClubPrefix: "Nuestro club —",
+    unlinkedSuffix: "(sin vincular)",
+    goalsLabel: "Goles / Tantos",
+    saveMatchBtn: "Guardar partido",
+    slotCleared: "Bloque vaciado.",
+    cardTitle: "Bloque de partidos (3 espacios)",
+    cardDesc:
+      "Cada espacio se configura de forma independiente: puedes combinar últimos resultados y próximos partidos como prefieras.",
+    upcomingShort: "Próximo",
+    noCompDetails: "Sin detalles de competición",
+    clearSlotBtn: "Vaciar bloque",
+    emptySlotDesc: "Espacio vacío sin partido asignado.",
+    configureSlotBtn: (slot) => `Configurar bloque #${slot}`,
+    clearConfirmTitle: (slot) => `¿Vaciar el bloque de partido #${slot}?`,
+    clearConfirmDesc:
+      "Se quitará el partido de la portada. Los clubes rivales, las categorías y los escudos oficiales del club se conservan.",
+  },
+  en: {
+    rivalNameRequired: "Rival club name is required.",
+    rivalAdded: "Rival club added.",
+    newRivalTitle: "New rival club",
+    closeQuickRival: "Close quick rival form",
+    rivalNamePlaceholder: "Rival club name…",
+    rivalNameAria: "Rival club name",
+    crestOptional: "Crest (optional)",
+    imageHint: "PNG, JPG, or WEBP up to 5 MB.",
+    catNameRequired: "Category name is required.",
+    catCreated: "Category created.",
+    selectBothSides: "Select both home and away teams.",
+    sameSideError: "Home and away teams cannot be the same club.",
+    matchSaved: "Match saved.",
+    slotDialogTitle: (slot) => `Match block #${slot}`,
+    slotDialogDesc: "Configure a recent result or an upcoming fixture.",
+    typeRequiredLabel: "Block type *",
+    newCatBtn: "New",
+    noCategory: "No category",
+    catPlaceholder: "e.g. First Team, Reserve…",
+    noCatHint: "Create a category with “+ New” or from “Categories”.",
+    seasonPlaceholder: "e.g. 2026",
+    leaguePlaceholder: "e.g. Premier League",
+    tournamentPlaceholder: "e.g. Spring Cup",
+    stagePlaceholder: "e.g. Matchday 12 / Semifinal",
+    noRivalsHint:
+      "No rival clubs yet. You can create one right here with “+ New club” or from “Rival clubs”.",
+    weAreHome: "We're Home",
+    weAreAway: "We're Away",
+    clubRequired: "Club *",
+    newClubBtn: "New club",
+    selectClub: "Select a club…",
+    ourClubPrefix: "Our club —",
+    unlinkedSuffix: "(unlinked)",
+    goalsLabel: "Goals / Points",
+    saveMatchBtn: "Save match",
+    slotCleared: "Block cleared.",
+    cardTitle: "Match blocks (3 slots)",
+    cardDesc:
+      "Each slot is configured independently: combine recent results and upcoming fixtures as you prefer.",
+    upcomingShort: "Upcoming",
+    noCompDetails: "No competition details",
+    clearSlotBtn: "Clear block",
+    emptySlotDesc: "Empty slot with no match assigned.",
+    configureSlotBtn: (slot) => `Configure block #${slot}`,
+    clearConfirmTitle: (slot) => `Clear match block #${slot}?`,
+    clearConfirmDesc:
+      "The match will be removed from home. Rival clubs, categories, and official club crests are preserved.",
+  },
+};
 
 function TeamLogoPreview({
   url,
@@ -143,6 +342,9 @@ function InlineRivalForm({
   onCancel: () => void;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = MATCHES_EXTRA[adminLocale];
   const [pending, startTransition] = useTransition();
   const [name, setName] = useState("");
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -164,7 +366,7 @@ function InlineRivalForm({
   function handleSave() {
     const trimmed = name.trim();
     if (!trimmed) {
-      toast.error("El nombre del club rival es obligatorio.");
+      toast.error(t.rivalNameRequired);
       return;
     }
     const formData = new FormData();
@@ -178,7 +380,7 @@ function InlineRivalForm({
         return;
       }
       uploadsRef.current = [];
-      toast.success(result.message ?? "Club rival agregado.");
+      toast.success(result.message ?? t.rivalAdded);
       if (result.data) onCreated(result.data);
       router.refresh();
     });
@@ -187,14 +389,14 @@ function InlineRivalForm({
   return (
     <div className="space-y-3 rounded-lg border bg-background p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold">Nuevo club rival</span>
+        <span className="text-xs font-semibold">{t.newRivalTitle}</span>
         <Button
           type="button"
           variant="ghost"
           size="icon-xs"
           disabled={pending}
           onClick={() => void handleCancel()}
-          aria-label="Cerrar alta rápida de club rival"
+          aria-label={t.closeQuickRival}
         >
           <X />
         </Button>
@@ -202,8 +404,8 @@ function InlineRivalForm({
       <Input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="Nombre del club rival…"
-        aria-label="Nombre del club rival"
+        placeholder={t.rivalNamePlaceholder}
+        aria-label={t.rivalNameAria}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
@@ -214,12 +416,12 @@ function InlineRivalForm({
       <ImageUpload
         clubId={clubId}
         module="rivals"
-        label="Escudo (opcional)"
+        label={t.crestOptional}
         value={logoUrl}
         onChange={setLogoUrl}
         onSessionUpload={(url) => uploadsRef.current.push(url)}
         previewTone="light"
-        hint="PNG, JPG o WEBP hasta 5 MB."
+        hint={t.imageHint}
       />
       <div className="flex justify-end gap-1.5">
         <Button
@@ -229,7 +431,7 @@ function InlineRivalForm({
           disabled={pending}
           onClick={() => void handleCancel()}
         >
-          Cancelar
+          {copy.common.cancel}
         </Button>
         <Button
           type="button"
@@ -238,7 +440,7 @@ function InlineRivalForm({
           onClick={handleSave}
         >
           {pending ? <Loader2 className="animate-spin" /> : <Check />}
-          Guardar
+          {copy.common.save}
         </Button>
       </div>
     </div>
@@ -263,6 +465,9 @@ function MatchEditorDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = MATCHES_EXTRA[adminLocale];
   const [pending, startTransition] = useTransition();
   const [catPending, startCatTransition] = useTransition();
 
@@ -356,7 +561,7 @@ function MatchEditorDialog({
   function handleSaveCategory() {
     const trimmed = newCatName.trim();
     if (!trimmed) {
-      toast.error("El nombre de la categoría es obligatorio.");
+      toast.error(t.catNameRequired);
       return;
     }
     const formData = new FormData();
@@ -367,7 +572,7 @@ function MatchEditorDialog({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Categoría creada.");
+      toast.success(result.message ?? t.catCreated);
       if (result.data) {
         const created = result.data;
         setLocalCategories((prev) =>
@@ -394,11 +599,11 @@ function MatchEditorDialog({
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!homeSide || !awaySide) {
-      toast.error("Seleccioná tanto el equipo local como el visitante.");
+      toast.error(t.selectBothSides);
       return;
     }
     if (homeSide === awaySide && homeSide !== "__legacy__") {
-      toast.error("El equipo local y el visitante no pueden ser el mismo club.");
+      toast.error(t.sameSideError);
       return;
     }
 
@@ -409,7 +614,7 @@ function MatchEditorDialog({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Partido guardado.");
+      toast.success(result.message ?? t.matchSaved);
       onOpenChange(false);
       router.refresh();
     });
@@ -419,16 +624,14 @@ function MatchEditorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Bloque de partido #{slotOrder}</DialogTitle>
-          <DialogDescription>
-            Configurá un resultado reciente o un próximo encuentro.
-          </DialogDescription>
+          <DialogTitle>{t.slotDialogTitle(slotOrder)}</DialogTitle>
+          <DialogDescription>{t.slotDialogDesc}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={onSubmit} className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="m-type">Tipo de bloque *</Label>
+              <Label htmlFor="m-type">{t.typeRequiredLabel}</Label>
               <NativeSelect
                 id="m-type"
                 name="match_type"
@@ -442,14 +645,14 @@ function MatchEditorDialog({
                   }
                 }}
               >
-                <option value="PROXIMO">Próximo partido</option>
-                <option value="RESULTADO">Resultado</option>
+                <option value="PROXIMO">{copy.inicio.upcomingLabel}</option>
+                <option value="RESULTADO">{copy.inicio.resultLabel}</option>
               </NativeSelect>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="m-category">Categoría</Label>
+                <Label htmlFor="m-category">{copy.inicio.categoryLabel}</Label>
                 <Button
                   type="button"
                   variant="ghost"
@@ -457,7 +660,7 @@ function MatchEditorDialog({
                   onClick={() => setCatFormOpen((v) => !v)}
                 >
                   <Plus className="size-3" />
-                  Nueva
+                  {t.newCatBtn}
                 </Button>
               </div>
               <NativeSelect
@@ -466,7 +669,7 @@ function MatchEditorDialog({
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
               >
-                <option value="">Sin categoría</option>
+                <option value="">{t.noCategory}</option>
                 {localCategories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -478,8 +681,8 @@ function MatchEditorDialog({
                   <Input
                     value={newCatName}
                     onChange={(e) => setNewCatName(e.target.value)}
-                    placeholder="Ej: Primera, Reserva…"
-                    aria-label="Nueva categoría"
+                    placeholder={t.catPlaceholder}
+                    aria-label={t.newCatBtn}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
@@ -501,7 +704,7 @@ function MatchEditorDialog({
                         setNewCatName("");
                       }}
                     >
-                      Cancelar
+                      {copy.common.cancel}
                     </Button>
                     <Button
                       type="button"
@@ -514,22 +717,22 @@ function MatchEditorDialog({
                       ) : (
                         <Check />
                       )}
-                      Guardar
+                      {copy.common.save}
                     </Button>
                   </div>
                 </div>
               )}
               {localCategories.length === 0 && !catFormOpen && (
                 <p className="text-[11px] text-muted-foreground">
-                  Creá una categoría con “+ Nueva” o desde “Categorías”.
+                  {t.noCatHint}
                 </p>
               )}
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="m-date">
-                {getAdminClubCopy(club.locale).matches.dateTimeLabel} (
-                {getTimeZoneShortLabel(club.timezone, club.locale)})
+                {copy.matches.dateTimeLabel} (
+                {getTimeZoneShortLabel(club.timezone, adminLocale)})
               </Label>
               <Input
                 id="m-date"
@@ -539,48 +742,46 @@ function MatchEditorDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="m-season">Temporada</Label>
+              <Label htmlFor="m-season">{copy.inicio.seasonLabel}</Label>
               <Input
                 id="m-season"
                 name="season"
                 defaultValue={match?.season ?? ""}
-                placeholder="Ej: 2026"
+                placeholder={t.seasonPlaceholder}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="m-league">Liga</Label>
+              <Label htmlFor="m-league">{copy.inicio.leagueLabel}</Label>
               <Input
                 id="m-league"
                 name="league"
                 defaultValue={match?.league ?? ""}
-                placeholder="Ej: Liga Profesional"
+                placeholder={t.leaguePlaceholder}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="m-tournament">Torneo</Label>
+              <Label htmlFor="m-tournament">{copy.inicio.tournamentLabel}</Label>
               <Input
                 id="m-tournament"
                 name="tournament"
                 defaultValue={match?.tournament ?? ""}
-                placeholder="Ej: Apertura"
+                placeholder={t.tournamentPlaceholder}
               />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="m-stage">Instancia</Label>
+              <Label htmlFor="m-stage">{copy.inicio.stageLabel}</Label>
               <Input
                 id="m-stage"
                 name="stage"
                 defaultValue={match?.stage ?? ""}
-                placeholder="Ej: Fecha 12 / Semifinal"
+                placeholder={t.stagePlaceholder}
               />
             </div>
           </div>
 
           {localRivals.length === 0 && !rivalFormSide && (
             <p className="rounded-lg border border-dashed bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-              Todavía no cargaste clubes rivales. Podés crear uno acá mismo con{" "}
-              <strong className="text-foreground">“+ Nuevo club”</strong> o desde{" "}
-              <strong className="text-foreground">“Clubes rivales”</strong>.
+              {t.noRivalsHint}
             </p>
           )}
 
@@ -588,7 +789,9 @@ function MatchEditorDialog({
             {/* Local */}
             <div className="space-y-3 rounded-xl border bg-muted/20 p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold">Local</span>
+                <span className="text-sm font-semibold">
+                  {copy.inicio.homeLabel}
+                </span>
                 <Button
                   type="button"
                   variant="outline"
@@ -596,12 +799,12 @@ function MatchEditorDialog({
                   onClick={() => setHomeSide("__self__")}
                 >
                   <Sparkles className="size-3" />
-                  Somos Local
+                  {t.weAreHome}
                 </Button>
               </div>
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="m-home-side">Club *</Label>
+                  <Label htmlFor="m-home-side">{t.clubRequired}</Label>
                   <Button
                     type="button"
                     variant="ghost"
@@ -611,7 +814,7 @@ function MatchEditorDialog({
                     }
                   >
                     <Plus className="size-3" />
-                    Nuevo club
+                    {t.newClubBtn}
                   </Button>
                 </div>
                 <NativeSelect
@@ -621,11 +824,13 @@ function MatchEditorDialog({
                   value={homeSide}
                   onChange={(e) => setHomeSide(e.target.value)}
                 >
-                  <option value="">Seleccioná un club…</option>
-                  <option value="__self__">Nuestro club — {ownName}</option>
+                  <option value="">{t.selectClub}</option>
+                  <option value="__self__">
+                    {t.ourClubPrefix} {ownName}
+                  </option>
                   {initHome === "__legacy__" && match?.home_name && (
                     <option value="__legacy__">
-                      {match.home_name} (sin vincular)
+                      {match.home_name} {t.unlinkedSuffix}
                     </option>
                   )}
                   {localRivals.map((r) => (
@@ -658,7 +863,7 @@ function MatchEditorDialog({
 
               {matchType === "RESULTADO" && (
                 <div className="space-y-1.5">
-                  <Label htmlFor="m-home-goals">Goles / Tantos</Label>
+                  <Label htmlFor="m-home-goals">{t.goalsLabel}</Label>
                   <Input
                     id="m-home-goals"
                     name="home_goals"
@@ -676,7 +881,9 @@ function MatchEditorDialog({
             {/* Visitante */}
             <div className="space-y-3 rounded-xl border bg-muted/20 p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold">Visitante</span>
+                <span className="text-sm font-semibold">
+                  {copy.inicio.awayLabel}
+                </span>
                 <Button
                   type="button"
                   variant="outline"
@@ -684,12 +891,12 @@ function MatchEditorDialog({
                   onClick={() => setAwaySide("__self__")}
                 >
                   <Sparkles className="size-3" />
-                  Somos Visitante
+                  {t.weAreAway}
                 </Button>
               </div>
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="m-away-side">Club *</Label>
+                  <Label htmlFor="m-away-side">{t.clubRequired}</Label>
                   <Button
                     type="button"
                     variant="ghost"
@@ -699,7 +906,7 @@ function MatchEditorDialog({
                     }
                   >
                     <Plus className="size-3" />
-                    Nuevo club
+                    {t.newClubBtn}
                   </Button>
                 </div>
                 <NativeSelect
@@ -709,11 +916,13 @@ function MatchEditorDialog({
                   value={awaySide}
                   onChange={(e) => setAwaySide(e.target.value)}
                 >
-                  <option value="">Seleccioná un club…</option>
-                  <option value="__self__">Nuestro club — {ownName}</option>
+                  <option value="">{t.selectClub}</option>
+                  <option value="__self__">
+                    {t.ourClubPrefix} {ownName}
+                  </option>
                   {initAway === "__legacy__" && match?.away_name && (
                     <option value="__legacy__">
-                      {match.away_name} (sin vincular)
+                      {match.away_name} {t.unlinkedSuffix}
                     </option>
                   )}
                   {localRivals.map((r) => (
@@ -746,7 +955,7 @@ function MatchEditorDialog({
 
               {matchType === "RESULTADO" && (
                 <div className="space-y-1.5">
-                  <Label htmlFor="m-away-goals">Goles / Tantos</Label>
+                  <Label htmlFor="m-away-goals">{t.goalsLabel}</Label>
                   <Input
                     id="m-away-goals"
                     name="away_goals"
@@ -769,11 +978,11 @@ function MatchEditorDialog({
               disabled={pending}
               onClick={() => onOpenChange(false)}
             >
-              Cancelar
+              {copy.common.cancel}
             </Button>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="animate-spin" />}
-              Guardar partido
+              {t.saveMatchBtn}
             </Button>
           </DialogFooter>
         </form>
@@ -794,6 +1003,9 @@ export function MatchesManager({
   categories: MatchCategory[];
 }) {
   const router = useRouter();
+  const adminLocale = useAdminClubLocale();
+  const copy = getAdminClubCopy(adminLocale);
+  const t = MATCHES_EXTRA[adminLocale];
   const [editingSlot, setEditingSlot] = useState<1 | 2 | 3 | null>(null);
   const [clearingSlot, setClearingSlot] = useState<1 | 2 | 3 | null>(null);
   const [rivalsOpen, setRivalsOpen] = useState(false);
@@ -812,7 +1024,7 @@ export function MatchesManager({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Bloque vaciado.");
+      toast.success(result.message ?? t.slotCleared);
       setClearingSlot(null);
       router.refresh();
     });
@@ -823,11 +1035,8 @@ export function MatchesManager({
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <CardTitle>Bloque de partidos (3 espacios)</CardTitle>
-            <CardDescription>
-              Cada espacio se configura de manera independiente: podés combinar
-              últimos resultados y próximos partidos como prefieras.
-            </CardDescription>
+            <CardTitle>{t.cardTitle}</CardTitle>
+            <CardDescription>{t.cardDesc}</CardDescription>
           </div>
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <Button
@@ -838,7 +1047,7 @@ export function MatchesManager({
               onClick={() => setRivalsOpen(true)}
             >
               <Shield />
-              Clubes rivales
+              {copy.inicio.rivalsBtn}
               {rivals.length > 0 && (
                 <Badge variant="secondary" className="ml-0.5 px-1.5 py-0 text-[10px]">
                   {rivals.length}
@@ -853,7 +1062,7 @@ export function MatchesManager({
               onClick={() => setCategoriesOpen(true)}
             >
               <Tag />
-              Categorías
+              {copy.inicio.categoriesBtn}
               {categories.length > 0 && (
                 <Badge variant="secondary" className="ml-0.5 px-1.5 py-0 text-[10px]">
                   {categories.length}
@@ -882,7 +1091,7 @@ export function MatchesManager({
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-medium text-muted-foreground">
-                          Bloque #{slot}
+                          {copy.inicio.slotPrefix} #{slot}
                         </span>
                         <div className="flex flex-wrap items-center gap-1.5">
                           {m.category_name && (
@@ -899,12 +1108,12 @@ export function MatchesManager({
                             {m.match_type === "RESULTADO" ? (
                               <>
                                 <Trophy className="size-3" />
-                                Resultado
+                                {copy.inicio.resultLabel}
                               </>
                             ) : (
                               <>
                                 <CalendarClock className="size-3" />
-                                Próximo
+                                {t.upcomingShort}
                               </>
                             )}
                           </Badge>
@@ -949,13 +1158,13 @@ export function MatchesManager({
                       <div className="space-y-0.5 text-xs text-muted-foreground">
                         {m.match_date && (
                           <p className="font-medium text-foreground">
-                            {formatClubDateTime(m.match_date, club.timezone, club.locale)}
+                            {formatClubDateTime(m.match_date, club.timezone, adminLocale)}
                           </p>
                         )}
                         <p className="truncate">
                           {[m.tournament, m.stage, m.league, m.season]
                             .filter(Boolean)
-                            .join(" · ") || "Sin detalles de competencia"}
+                            .join(" · ") || t.noCompDetails}
                         </p>
                       </div>
                     </div>
@@ -969,7 +1178,7 @@ export function MatchesManager({
                         onClick={() => setClearingSlot(slot)}
                       >
                         <Trash2 />
-                        Vaciar bloque
+                        {t.clearSlotBtn}
                       </Button>
                       <Button
                         type="button"
@@ -979,7 +1188,7 @@ export function MatchesManager({
                         onClick={() => setEditingSlot(slot)}
                       >
                         <Pencil />
-                        Editar
+                        {copy.common.edit}
                       </Button>
                     </div>
                   </>
@@ -990,10 +1199,10 @@ export function MatchesManager({
                     </div>
                     <div className="space-y-1">
                       <p className="text-xs font-semibold text-muted-foreground uppercase">
-                        Bloque #{slot}
+                        {copy.inicio.slotPrefix} #{slot}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Espacio vacío sin partido asignado.
+                        {t.emptySlotDesc}
                       </p>
                     </div>
                     <Button
@@ -1004,7 +1213,7 @@ export function MatchesManager({
                       onClick={() => setEditingSlot(slot)}
                     >
                       <Plus />
-                      Configurar bloque #{slot}
+                      {t.configureSlotBtn(slot)}
                     </Button>
                   </div>
                 )}
@@ -1048,22 +1257,23 @@ export function MatchesManager({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              ¿Vaciar el bloque de partido #{clearingSlot}?
+              {t.clearConfirmTitle(clearingSlot)}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Se quitará el partido de la portada. Los clubes rivales, las
-              categorías y los escudos oficiales del club se conservan.
+              {t.clearConfirmDesc}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              {copy.common.cancel}
+            </AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={confirmClear}
               disabled={pending}
             >
               {pending && <Loader2 className="animate-spin" />}
-              Vaciar bloque
+              {t.clearSlotBtn}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
