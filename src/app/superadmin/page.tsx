@@ -92,7 +92,7 @@ export default function SuperAdminHome({
         <LinkButton
           href="/superadmin/clubes/nuevo"
           size="lg"
-          className="bg-[#F4811F] text-white hover:bg-[#D96E12]"
+          className="font-semibold"
         >
           <Plus />
           Nuevo club

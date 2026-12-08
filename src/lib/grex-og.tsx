@@ -43,13 +43,13 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
           position: "relative",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#0B1B33",
-          color: "#FFFFFF",
+          backgroundColor: "#09090B",
+          color: "#FAFAFA",
           padding: "56px 72px",
           overflow: "hidden",
         }}
       >
-        {/* Detalles geométricos sutiles en Naranja */}
+        {/* Detalles geométricos sutiles en Verde Esmeralda */}
         <div
           style={{
             position: "absolute",
@@ -57,7 +57,7 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
             left: 0,
             right: 0,
             height: 10,
-            backgroundColor: "#F4811F",
+            backgroundColor: "#10B981",
             display: "flex",
           }}
         />
@@ -70,7 +70,7 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
             height: 440,
             borderRadius: 9999,
             background:
-              "radial-gradient(circle, rgba(244,129,31,0.22) 0%, rgba(244,129,31,0) 70%)",
+              "radial-gradient(circle, rgba(16,185,129,0.22) 0%, rgba(16,185,129,0) 70%)",
             display: "flex",
           }}
         />
@@ -81,7 +81,7 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
             bottom: -40,
             width: 240,
             height: 240,
-            border: "2px solid rgba(244,129,31,0.18)",
+            border: "2px solid rgba(16,185,129,0.22)",
             borderRadius: 36,
             transform: "rotate(18deg)",
             display: "flex",
@@ -146,7 +146,7 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
             <span
               style={{
                 fontSize: 18,
-                color: "#CBD5E1",
+                color: "#A1A1AA",
                 marginTop: 4,
               }}
             >
@@ -179,14 +179,14 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
             }}
           >
             <span>Presencia digital</span>
-            <span style={{ color: "#F4811F" }}>de primera</span>
+            <span style={{ color: "#34D399" }}>de primera</span>
           </div>
 
           <div
             style={{
               fontSize: 27,
               lineHeight: 1.35,
-              color: "#E2E8F0",
+              color: "#E4E4E7",
               maxWidth: 900,
               display: "flex",
             }}
@@ -224,7 +224,7 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
                 width: 10,
                 height: 10,
                 borderRadius: 9999,
-                backgroundColor: "#F4811F",
+                backgroundColor: "#10B981",
                 display: "flex",
               }}
             />
@@ -234,7 +234,7 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
           <span
             style={{
               fontSize: 18,
-              color: "#94A3B8",
+              color: "#A1A1AA",
               display: "flex",
             }}
           >

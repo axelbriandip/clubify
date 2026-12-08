@@ -16,7 +16,8 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#0B1B33",
+          backgroundColor: "#09090B",
+          borderBottom: "4px solid #10B981",
         }}
       >
         <svg

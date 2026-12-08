@@ -71,12 +71,12 @@ function PlanContactButton({
   const href = waHref ?? mailHref;
 
   const baseClass = highlighted
-    ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#F4811F] px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#D96E12]"
-    : "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0B1B33] px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#13294B]";
+    ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#34D399] px-5 text-sm font-semibold text-[#052E16] shadow-sm transition-colors hover:bg-[#10B981]"
+    : "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--plat-fg)] px-5 text-sm font-semibold text-[var(--plat-bg)] shadow-xs transition-opacity hover:opacity-90";
 
   if (!href) {
     return (
-      <span className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-5 text-sm font-medium text-[#1E293B]/60">
+      <span className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center rounded-xl border border-[var(--plat-border)] bg-[var(--plat-surface-alt)] px-5 text-sm font-medium text-[var(--plat-fg-subtle)]">
         {ctaLabel}
       </span>
     );
@@ -158,28 +158,28 @@ export function ClubifyLanding({
       />
 
       {/* 1. HERO */}
-      <section className="relative overflow-hidden border-b border-[#E2E8F0] bg-[#0B1B33] text-white">
+      <section className="relative overflow-hidden border-b border-zinc-800 bg-zinc-950 text-zinc-50">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-70"
+          className="pointer-events-none absolute inset-0 opacity-75"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 18% 20%, rgba(244, 129, 31, 0.20), transparent 46%), radial-gradient(circle at 85% 25%, rgba(255, 255, 255, 0.08), transparent 42%)",
+              "radial-gradient(circle at 18% 20%, rgba(16, 185, 129, 0.20), transparent 46%), radial-gradient(circle at 85% 25%, rgba(255, 255, 255, 0.06), transparent 42%)",
           }}
         />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-12">
           <div className="space-y-6 lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#F4811F]/40 bg-[#F4811F]/15 px-3.5 py-1 text-xs font-semibold tracking-wide text-[#FDBA74] uppercase">
-              <Sparkles className="size-3.5 text-[#F4811F]" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-400/10 px-3.5 py-1 text-xs font-semibold tracking-wide text-emerald-300 uppercase">
+              <Sparkles className="size-3.5 text-emerald-400" />
               {copy.hero.badge}
             </div>
 
             <h1 className="font-landing-display text-4xl leading-[0.98] font-extrabold tracking-tight uppercase sm:text-5xl lg:text-6xl">
               {copy.hero.titleStart}
-              <span className="text-[#F4811F]">{copy.hero.titleAccent}</span>
+              <span className="text-emerald-400">{copy.hero.titleAccent}</span>
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-slate-200 sm:text-lg">
+            <p className="max-w-xl text-base leading-relaxed text-zinc-300 sm:text-lg">
               {copy.hero.subtitle}
             </p>
 
@@ -188,7 +188,7 @@ export function ClubifyLanding({
                 href={demoCtaHref}
                 target={demoCtaExternal ? "_blank" : undefined}
                 rel={demoCtaExternal ? "noopener noreferrer" : undefined}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#F4811F] px-6 text-sm font-bold text-white shadow-lg shadow-[#F4811F]/25 transition-colors hover:bg-[#D96E12]"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#34D399] px-6 text-sm font-bold text-[#052E16] shadow-lg shadow-emerald-500/20 transition-colors hover:bg-[#10B981]"
               >
                 {primaryWaHref ? (
                   <MessageCircle className="size-4" />
@@ -205,18 +205,18 @@ export function ClubifyLanding({
                   href={`/${demoClub.slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/8 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/8 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
                 >
                   {copy.hero.ctaDemo}
-                  <ExternalLink className="size-4 text-[#F4811F]" />
+                  <ExternalLink className="size-4 text-emerald-400" />
                 </a>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-slate-300">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-zinc-400">
               {copy.hero.trustItems.map((item) => (
                 <span key={item} className="flex items-center gap-1.5">
-                  <Check className="size-3.5 text-[#F4811F]" />
+                  <Check className="size-3.5 text-emerald-400" />
                   {item}
                 </span>
               ))}
@@ -225,32 +225,32 @@ export function ClubifyLanding({
 
           {/* Composición ilustrativa HTML/CSS */}
           <div className="lg:col-span-6">
-            <div className="relative mx-auto max-w-lg rounded-2xl border border-white/15 bg-[#081529] p-4 shadow-2xl sm:p-5">
+            <div className="relative mx-auto max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-4 shadow-2xl sm:p-5">
               {/* Barra superior simulada */}
               <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex size-8 items-center justify-center rounded-lg bg-[#F4811F] text-xs font-bold text-white">
+                  <span className="flex size-8 items-center justify-center rounded-lg bg-[#34D399] text-xs font-bold text-[#052E16]">
                     CA
                   </span>
                   <div>
                     <p className="text-xs font-semibold text-white">
                       {copy.hero.mockupHeadline}
                     </p>
-                    <p className="text-[10px] text-slate-300">
+                    <p className="text-[10px] text-zinc-400">
                       {copy.hero.mockupSubheadline}
                     </p>
                   </div>
                 </div>
-                <span className="rounded-full bg-[#F4811F]/20 px-2.5 py-0.5 text-[10px] font-semibold text-[#FDBA74]">
+                <span className="rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
                   {copy.hero.mockupLive}
                 </span>
               </div>
 
               {/* Bloque partido */}
-              <div className="mb-3 rounded-xl border border-white/10 bg-[#0B1B33] p-3.5">
-                <div className="mb-2 flex items-center justify-between text-[10px] font-semibold tracking-wider text-slate-300 uppercase">
+              <div className="mb-3 rounded-xl border border-zinc-800 bg-zinc-950 p-3.5">
+                <div className="mb-2 flex items-center justify-between text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
                   <span>{copy.hero.mockupNextMatch}</span>
-                  <span className="text-[#F4811F]">{copy.hero.mockupDay}</span>
+                  <span className="text-emerald-400">{copy.hero.mockupDay}</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -263,10 +263,10 @@ export function ClubifyLanding({
                     2 - 0
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-slate-200">
+                    <span className="text-sm font-medium text-zinc-300">
                       Rival FC
                     </span>
-                    <span className="flex size-8 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-slate-200">
+                    <span className="flex size-8 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-zinc-300">
                       VIS
                     </span>
                   </div>
@@ -276,8 +276,8 @@ export function ClubifyLanding({
               {/* Placa de noticia + vista móvil */}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                  <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold text-[#FDBA74] uppercase">
-                    <Newspaper className="size-3 text-[#F4811F]" />
+                  <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold text-emerald-300 uppercase">
+                    <Newspaper className="size-3 text-emerald-400" />
                     {copy.hero.mockupNews}
                   </div>
                   <p className="text-xs font-semibold leading-snug text-white">
@@ -285,9 +285,9 @@ export function ClubifyLanding({
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-[#F4811F]/30 bg-[#F4811F]/12 p-3">
-                  <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold text-[#FDBA74] uppercase">
-                    <Trophy className="size-3 text-[#F4811F]" />
+                <div className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3">
+                  <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold text-emerald-300 uppercase">
+                    <Trophy className="size-3 text-emerald-400" />
                     {copy.hero.mockupSponsors}
                   </div>
                   <p className="text-xs font-semibold leading-snug text-white">
@@ -307,7 +307,7 @@ export function ClubifyLanding({
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold tracking-widest text-[#F4811F] uppercase">
+            <p className="text-xs font-bold tracking-widest text-[var(--plat-accent-ink)] uppercase">
               {copy.howItWorks.eyebrow}
             </p>
             <h2 className="font-landing-display mt-2 text-3xl font-extrabold tracking-tight text-[var(--plat-fg)] uppercase sm:text-4xl">
@@ -322,9 +322,9 @@ export function ClubifyLanding({
             {copy.howItWorks.steps.map((step) => (
               <div
                 key={step.number}
-                className="rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-bg)] p-6 transition-colors hover:border-[#F4811F]/50"
+                className="rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-bg)] p-6 transition-colors hover:border-[var(--plat-accent-border)]"
               >
-                <span className="font-landing-display text-3xl font-extrabold text-[#F4811F]">
+                <span className="font-landing-display text-3xl font-extrabold text-[var(--plat-accent-ink)]">
                   {step.number}
                 </span>
                 <h3 className="mt-2 text-lg font-bold text-[var(--plat-fg)]">
@@ -343,7 +343,7 @@ export function ClubifyLanding({
       <section id="funciones" className="py-16 sm:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold tracking-widest text-[#F4811F] uppercase">
+            <p className="text-xs font-bold tracking-widest text-[var(--plat-accent-ink)] uppercase">
               {copy.features.eyebrow}
             </p>
             <h2 className="font-landing-display mt-2 text-3xl font-extrabold tracking-tight text-[var(--plat-fg)] uppercase sm:text-4xl">
@@ -362,7 +362,7 @@ export function ClubifyLanding({
                   key={feat.title}
                   className="rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-surface)] p-6 shadow-2xs transition-shadow hover:shadow-md"
                 >
-                  <div className="flex size-11 items-center justify-center rounded-xl bg-[#0B1B33] text-[#F4811F]">
+                  <div className="flex size-11 items-center justify-center rounded-xl border border-[var(--plat-border)] bg-zinc-900 text-emerald-400">
                     <Icon className="size-5" />
                   </div>
                   <h3 className="mt-4 text-base font-bold text-[var(--plat-fg)]">
@@ -382,7 +382,7 @@ export function ClubifyLanding({
       {demoClub && demoTheme && (
         <section className="border-y border-[var(--plat-border)] bg-[var(--plat-surface)] py-14 sm:py-16">
           <div className="mx-auto max-w-5xl px-4 sm:px-6">
-            <div className="overflow-hidden rounded-3xl border border-[#E2E8F0] bg-[#0B1B33] text-white shadow-xl">
+            <div className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 text-zinc-50 shadow-xl">
               <div
                 className="h-2 w-full"
                 style={{ backgroundColor: demoTheme.primary }}
@@ -411,13 +411,13 @@ export function ClubifyLanding({
                   )}
 
                   <div className="space-y-1.5">
-                    <span className="inline-block rounded-full bg-[#F4811F]/20 px-3 py-0.5 text-[11px] font-semibold text-[#FDBA74] uppercase">
+                    <span className="inline-block rounded-full bg-emerald-400/15 px-3 py-0.5 text-[11px] font-semibold text-emerald-300 uppercase">
                       {copy.demo.badge}
                     </span>
                     <h2 className="font-landing-display text-2xl font-extrabold uppercase sm:text-3xl">
                       {demoClub.name}
                     </h2>
-                    <p className="max-w-xl text-sm text-slate-200">
+                    <p className="max-w-xl text-sm text-zinc-300">
                       {copy.demo.subtitle}
                     </p>
                   </div>
@@ -428,19 +428,19 @@ export function ClubifyLanding({
                     href={`/${demoClub.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#F4811F] px-5 text-sm font-bold text-white transition-colors hover:bg-[#D96E12]"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#34D399] px-5 text-sm font-bold text-[#052E16] transition-colors hover:bg-[#10B981]"
                   >
                     {copy.demo.viewLive}
                     <ExternalLink className="size-4" />
                   </a>
-                  <div className="flex flex-wrap gap-2 text-xs text-slate-200">
-                    <span className="rounded-lg border border-white/20 px-2.5 py-1">
+                  <div className="flex flex-wrap gap-2 text-xs text-zinc-300">
+                    <span className="rounded-lg border border-white/15 px-2.5 py-1">
                       {copy.demo.stats.fixtures}
                     </span>
-                    <span className="rounded-lg border border-white/20 px-2.5 py-1">
+                    <span className="rounded-lg border border-white/15 px-2.5 py-1">
                       {copy.demo.stats.squads}
                     </span>
-                    <span className="rounded-lg border border-white/20 px-2.5 py-1">
+                    <span className="rounded-lg border border-white/15 px-2.5 py-1">
                       {copy.demo.stats.news}
                     </span>
                   </div>
@@ -455,7 +455,7 @@ export function ClubifyLanding({
       <section id="planes" className="py-16 sm:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold tracking-widest text-[#F4811F] uppercase">
+            <p className="text-xs font-bold tracking-widest text-[var(--plat-accent-ink)] uppercase">
               {copy.pricing.eyebrow}
             </p>
             <h2 className="font-landing-display mt-2 text-3xl font-extrabold tracking-tight text-[var(--plat-fg)] uppercase sm:text-4xl">
@@ -466,8 +466,8 @@ export function ClubifyLanding({
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               {hasTrialBadge && (
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#F4811F]/35 bg-[#F4811F]/10 px-3.5 py-1 text-xs font-semibold text-[var(--plat-fg)]">
-                  <Sparkles className="size-3.5 text-[#F4811F]" />
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--plat-accent-border)] bg-[var(--plat-accent-soft)] px-3.5 py-1 text-xs font-semibold text-[var(--plat-fg)]">
+                  <Sparkles className="size-3.5 text-[var(--plat-accent-ink)]" />
                   {copy.pricing.trialPrefix} {settings.trial_days}{" "}
                   {copy.pricing.trialSuffix}
                 </div>
@@ -520,7 +520,7 @@ export function ClubifyLanding({
                       <span className="text-[var(--plat-fg-muted)]">{row.feature}</span>
                       {typeof row.basic === "boolean" ? (
                         row.basic ? (
-                          <Check className="size-4 shrink-0 text-[#F4811F]" />
+                          <Check className="size-4 shrink-0 text-[var(--plat-accent-ink)]" />
                         ) : (
                           <X className="size-4 shrink-0 text-[var(--plat-fg-subtle)]/50" />
                         )
@@ -546,13 +546,13 @@ export function ClubifyLanding({
             </div>
 
             {/* Plan Pro */}
-            <div className="relative flex flex-col justify-between rounded-3xl border-2 border-[#F4811F] bg-[#0B1B33] p-6 text-white shadow-xl sm:p-8">
+            <div className="relative flex flex-col justify-between rounded-3xl border-2 border-emerald-500 bg-zinc-950 p-6 text-zinc-50 shadow-xl sm:p-8">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-[#FDBA74] uppercase">
+                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-emerald-300 uppercase">
                     {copy.pricing.pro.name}
                   </span>
-                  <span className="rounded-full bg-[#F4811F] px-3 py-1 text-xs font-bold text-white uppercase">
+                  <span className="rounded-full bg-[#34D399] px-3 py-1 text-xs font-bold text-[#052E16] uppercase">
                     {copy.pricing.pro.badge}
                   </span>
                 </div>
@@ -564,13 +564,13 @@ export function ClubifyLanding({
                       : copy.pricing.consultPrice}
                   </span>
                   {showProPrice && (
-                    <span className="text-sm text-slate-300">
+                    <span className="text-sm text-zinc-400">
                       {periodLabel}
                     </span>
                   )}
                 </div>
 
-                <p className="mt-2 text-sm text-slate-200">
+                <p className="mt-2 text-sm text-zinc-300">
                   {copy.pricing.pro.description}
                 </p>
 
@@ -580,15 +580,15 @@ export function ClubifyLanding({
                       key={row.feature}
                       className="flex items-center justify-between gap-3"
                     >
-                      <span className="text-slate-200">{row.feature}</span>
+                      <span className="text-zinc-300">{row.feature}</span>
                       {typeof row.pro === "boolean" ? (
                         row.pro ? (
-                          <Check className="size-4 shrink-0 text-[#F4811F]" />
+                          <Check className="size-4 shrink-0 text-emerald-400" />
                         ) : (
-                          <X className="size-4 shrink-0 text-slate-600" />
+                          <X className="size-4 shrink-0 text-zinc-600" />
                         )
                       ) : (
-                        <span className="shrink-0 font-semibold text-[#FDBA74]">
+                        <span className="shrink-0 font-semibold text-emerald-300">
                           {row.pro}
                         </span>
                       )}
@@ -625,7 +625,7 @@ export function ClubifyLanding({
       >
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
           <div className="text-center">
-            <p className="text-xs font-bold tracking-widest text-[#F4811F] uppercase">
+            <p className="text-xs font-bold tracking-widest text-[var(--plat-accent-ink)] uppercase">
               {copy.faq.eyebrow}
             </p>
             <h2 className="font-landing-display mt-2 text-3xl font-extrabold tracking-tight text-[var(--plat-fg)] uppercase sm:text-4xl">
@@ -641,7 +641,7 @@ export function ClubifyLanding({
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-[var(--plat-fg)] sm:text-base">
                   <span>{item.q}</span>
-                  <ChevronDown className="size-4 shrink-0 text-[#F4811F] transition-transform group-open:rotate-180" />
+                  <ChevronDown className="size-4 shrink-0 text-[var(--plat-accent-ink)] transition-transform group-open:rotate-180" />
                 </summary>
                 <p className="mt-3 text-sm leading-relaxed text-[var(--plat-fg-muted)]">
                   {item.a}
@@ -653,12 +653,12 @@ export function ClubifyLanding({
       </section>
 
       {/* 7. CTA FINAL + FOOTER */}
-      <section className="border-t border-[#E2E8F0] bg-[#0B1B33] py-14 text-white">
+      <section className="border-t border-zinc-800 bg-zinc-950 py-14 text-zinc-50">
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
           <h2 className="font-landing-display text-3xl font-extrabold uppercase sm:text-4xl">
             {copy.finalCta.title}
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-slate-200 sm:text-base">
+          <p className="mx-auto mt-3 max-w-xl text-sm text-zinc-300 sm:text-base">
             {copy.finalCta.subtitle}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -666,14 +666,14 @@ export function ClubifyLanding({
               href={demoCtaHref}
               target={demoCtaExternal ? "_blank" : undefined}
               rel={demoCtaExternal ? "noopener noreferrer" : undefined}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#F4811F] px-6 text-sm font-bold text-white transition-colors hover:bg-[#D96E12]"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#34D399] px-6 text-sm font-bold text-[#052E16] transition-colors hover:bg-[#10B981]"
             >
               <MessageCircle className="size-4" />
               {copy.finalCta.whatsappBtn}
             </a>
             <Link
               href={panelHref ?? "/login"}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/25 bg-white/8 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/20 bg-white/8 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
             >
               {panelHref ? copy.nav.panel : copy.finalCta.loginLink}
             </Link>
@@ -681,7 +681,7 @@ export function ClubifyLanding({
         </div>
       </section>
 
-      <footer className="border-t border-white/10 bg-[#071224] py-8 text-slate-300">
+      <footer className="border-t border-zinc-800 bg-black py-8 text-zinc-400">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs sm:flex-row sm:px-6">
           <div className="flex items-center gap-3">
             <BrandLogo variant="white" layout="full" className="h-7 w-auto" />
@@ -695,7 +695,7 @@ export function ClubifyLanding({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 hover:text-white"
               >
-                <MessageCircle className="size-3.5 text-[#F4811F]" />
+                <MessageCircle className="size-3.5 text-emerald-400" />
                 WhatsApp
               </a>
             )}
@@ -704,7 +704,7 @@ export function ClubifyLanding({
                 href={`mailto:${settings.sales_email}`}
                 className="inline-flex items-center gap-1 hover:text-white"
               >
-                <Mail className="size-3.5 text-[#F4811F]" />
+                <Mail className="size-3.5 text-emerald-400" />
                 {settings.sales_email}
               </a>
             )}
@@ -715,7 +715,7 @@ export function ClubifyLanding({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 hover:text-white"
               >
-                <Camera className="size-3.5 text-[#F4811F]" />
+                <Camera className="size-3.5 text-emerald-400" />
                 Instagram
               </a>
             )}

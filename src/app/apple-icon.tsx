@@ -16,7 +16,8 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#0B1B33",
+          backgroundColor: "#09090B",
+          borderBottom: "10px solid #10B981",
         }}
       >
         <svg

@@ -90,8 +90,8 @@ function ClubAvatar({
         "flex shrink-0 items-center justify-center rounded-xl text-xs font-bold shadow-xs ring-1 ring-black/10 dark:ring-white/15"
       )}
       style={{
-        backgroundColor: "var(--admin-club-primary, #0f172a)",
-        color: "var(--admin-club-primary-fg, #ffffff)",
+        backgroundColor: "var(--admin-club-btn-bg, #09090b)",
+        color: "var(--admin-club-btn-fg, #ffffff)",
       }}
     >
       {initials || "CL"}
@@ -232,7 +232,7 @@ export function ClubShell({
                   onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-10 items-center gap-2.5 rounded-lg border border-transparent px-3 py-2 text-sm transition-colors",
+                    "relative flex min-h-10 items-center gap-2.5 rounded-lg border border-transparent px-3 py-2 text-sm transition-colors",
                     active
                       ? "font-semibold shadow-2xs"
                       : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
@@ -247,6 +247,13 @@ export function ClubShell({
                       : undefined
                   }
                 >
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full"
+                      style={{ backgroundColor: "var(--admin-club-accent)" }}
+                    />
+                  )}
                   <Icon className="size-4 shrink-0" />
                   <span className="truncate">{item.label}</span>
                 </Link>
@@ -262,7 +269,7 @@ export function ClubShell({
     <div className="flex h-full flex-col">
       <div
         className="h-1 w-full shrink-0"
-        style={{ backgroundColor: "var(--admin-club-primary, #0f172a)" }}
+        style={{ backgroundColor: "var(--admin-club-btn-bg, #09090b)" }}
       />
 
       <div className="border-b border-border px-4 py-4">
@@ -300,10 +307,13 @@ export function ClubShell({
           href={`/${club.slug}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex min-h-10 items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+          className="flex min-h-10 items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:border-[var(--admin-club-border)] hover:bg-[var(--admin-club-soft)]"
         >
           <span className="truncate">{copy.nav.viewPublicSite}</span>
-          <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
+          <ExternalLink
+            className="size-3.5 shrink-0"
+            style={{ color: "var(--admin-club-accent)" }}
+          />
         </a>
 
         {userEmail && (
@@ -336,20 +346,23 @@ export function ClubShell({
       {/* Columna principal */}
       <div className="flex min-w-0 flex-1 flex-col">
         {isSuperAdmin && (
-          <div className="border-b border-border bg-slate-900 px-4 py-2 text-xs text-slate-100 dark:bg-amber-950/75 dark:text-amber-100">
+          <div className="border-b border-zinc-800 bg-zinc-950 px-4 py-2 text-xs text-zinc-100">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-2">
-                <ShieldAlert className="size-3.5 shrink-0 text-amber-400" />
+                <ShieldAlert className="size-3.5 shrink-0 text-emerald-400" />
+                <span className="hidden rounded border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-300 uppercase sm:inline">
+                  Grex Club
+                </span>
                 <span>
                   {copy.nav.superadminViewingPrefix}{" "}
-                  <span className="font-medium">{club.name}</span>
+                  <span className="font-medium text-white">{club.name}</span>
                 </span>
               </span>
               <Link
                 href={`/superadmin/clubes/${club.id}`}
-                className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2.5 py-1 font-medium text-white transition-colors hover:bg-white/20"
+                className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/10 px-2.5 py-1 font-medium text-white transition-colors hover:bg-white/20"
               >
-                <ArrowLeft className="size-3" />
+                <ArrowLeft className="size-3 text-emerald-400" />
                 {copy.nav.backToSuperadmin}
               </Link>
             </div>
@@ -408,11 +421,14 @@ export function ClubShell({
               href={`/${club.slug}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:border-[var(--admin-club-border)] hover:bg-[var(--admin-club-soft)]"
             >
               <span className="hidden sm:inline">{copy.nav.viewPublicSite}</span>
               <span className="sm:hidden">Web</span>
-              <ExternalLink className="size-3.5 text-muted-foreground" />
+              <ExternalLink
+                className="size-3.5"
+                style={{ color: "var(--admin-club-accent)" }}
+              />
             </a>
           </div>
         </header>

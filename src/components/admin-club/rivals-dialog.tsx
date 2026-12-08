@@ -98,7 +98,7 @@ const RIVALS_TEXT: Record<
 function RivalAvatar({ rival }: { rival: Pick<ClubRival, "name" | "logo_url"> }) {
   if (rival.logo_url) {
     return (
-      <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-1 dark:border-slate-300/60 dark:bg-slate-100">
+      <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-1 dark:border-zinc-300/60 dark:bg-zinc-100">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={rival.logo_url}

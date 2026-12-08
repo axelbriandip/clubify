@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminScopeVars } from "@/components/admin/admin-scope-vars";
 import {
   AdminThemeProvider,
   AdminToaster,
@@ -17,7 +18,8 @@ export default async function SuperAdminLayout({
 
   return (
     <AdminThemeProvider>
-      <div className="min-h-screen bg-muted/30 text-foreground dark:bg-background">
+      <AdminScopeVars className="admin-super-theme" />
+      <div className="admin-super-theme min-h-screen bg-background text-foreground">
         <SuperAdminShell userEmail={user.email ?? undefined}>
           {children}
         </SuperAdminShell>

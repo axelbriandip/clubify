@@ -58,8 +58,8 @@ export type PreviewTone = "neutral" | "dark" | "light";
 
 const TONE_CLASSES: Record<PreviewTone, string> = {
   neutral: "bg-muted/60 border-border",
-  dark: "bg-[#0f172a] border-slate-800",
-  light: "bg-white dark:bg-slate-100 border-border dark:border-slate-300/60",
+  dark: "bg-zinc-950 border-zinc-800",
+  light: "bg-white dark:bg-zinc-100 border-border dark:border-zinc-300/60",
 };
 
 export function ImageUpload({
@@ -235,9 +235,9 @@ export function ImageUpload({
             className={cn(
               "flex flex-col items-center gap-1 text-center text-xs",
               previewTone === "dark"
-                ? "text-slate-400"
+                ? "text-zinc-400"
                 : previewTone === "light"
-                  ? "text-slate-500"
+                  ? "text-zinc-500"
                   : "text-muted-foreground"
             )}
           >

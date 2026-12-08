@@ -39,7 +39,7 @@ import { getContrastForeground, isDarkHexColor } from "@/lib/public-helpers";
 import { CLUB_TIMEZONES, DEFAULT_TIME_ZONE } from "@/lib/timezones";
 import { isValidHexColor } from "@/lib/validation";
 
-const DEFAULT_PRIMARY = "#0f172a";
+const DEFAULT_PRIMARY = "#09090b";
 
 const SETTINGS_EXTRA: Record<
   AppLocale,
@@ -449,14 +449,14 @@ export function ClubSettingsForm({
 
             return (
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-slate-900">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-[#FAFAFA] p-4 text-zinc-900">
                   <div className="space-y-0.5">
                     <p className="text-xs font-semibold">
                       {copy.themeAndLogos.previewLightTitle}
                     </p>
-                    <p className="text-[11px] text-slate-500">#F8FAFC</p>
+                    <p className="text-[11px] text-zinc-500">#FAFAFA</p>
                   </div>
-                  <div className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5">
+                  <div className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white p-1.5">
                     {lightResolved ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -465,7 +465,7 @@ export function ClubSettingsForm({
                         className="max-h-full max-w-full object-contain"
                       />
                     ) : (
-                      <span className="text-[10px] font-medium text-slate-400">
+                      <span className="text-[10px] font-medium text-zinc-400">
                         {copy.themeAndLogos.noLogoUploaded}
                       </span>
                     )}
@@ -474,13 +474,13 @@ export function ClubSettingsForm({
 
                 <div
                   className="flex items-center justify-between gap-3 rounded-xl border border-white/15 p-4 text-white"
-                  style={{ backgroundColor: "#0B1B33" }}
+                  style={{ backgroundColor: "#09090b" }}
                 >
                   <div className="space-y-0.5">
                     <p className="text-xs font-semibold">
                       {copy.themeAndLogos.previewDarkTitle}
                     </p>
-                    <p className="text-[11px] text-slate-300">#0B1B33</p>
+                    <p className="text-[11px] text-zinc-400">#09090B</p>
                   </div>
                   <div className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 p-1.5">
                     {darkResolved ? (
@@ -491,7 +491,7 @@ export function ClubSettingsForm({
                         className="max-h-full max-w-full object-contain"
                       />
                     ) : (
-                      <span className="text-[10px] font-medium text-slate-400">
+                      <span className="text-[10px] font-medium text-zinc-400">
                         {copy.themeAndLogos.noLogoUploaded}
                       </span>
                     )}
@@ -593,11 +593,11 @@ export function ClubSettingsForm({
                           style={{
                             backgroundColor:
                               validSecondary ??
-                              (primaryIsDark ? "#ffffff" : "#0f172a"),
+                              (primaryIsDark ? "#ffffff" : "#09090b"),
                             color: validSecondary
                               ? secondaryFg
                               : primaryIsDark
-                                ? "#0f172a"
+                                ? "#09090b"
                                 : "#ffffff",
                           }}
                         >
@@ -634,8 +634,8 @@ export function ClubSettingsForm({
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-slate-900">
-                    <span className="text-xs font-medium text-slate-600">
+                  <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-zinc-900">
+                    <span className="text-xs font-medium text-zinc-600">
                       {extra.accentLightLabel}
                     </span>
                     <span

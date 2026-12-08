@@ -13,7 +13,7 @@ export function PlanBadge({ plan }: { plan: PlanType }) {
       className={
         plan === "PRO"
           ? "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800/60 dark:bg-violet-950/50 dark:text-violet-300"
-          : "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200"
+          : "border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200"
       }
     >
       {PLAN_LABELS[plan]}

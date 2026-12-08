@@ -49,7 +49,7 @@ export function LoginForm({
           type="email"
           autoComplete="email"
           placeholder={copy.emailPlaceholder}
-          className="min-h-11 border-[var(--plat-border)] bg-[var(--plat-surface)] text-[var(--plat-fg)] placeholder:text-[var(--plat-fg-subtle)]"
+          className="min-h-11 border-[var(--plat-border)] bg-[var(--plat-surface)] text-[var(--plat-fg)] placeholder:text-[var(--plat-fg-subtle)] focus-visible:border-[var(--plat-accent)] focus-visible:ring-[var(--plat-accent-border)]"
           required
         />
       </div>
@@ -64,7 +64,7 @@ export function LoginForm({
             name="password"
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
-            className="min-h-11 border-[var(--plat-border)] bg-[var(--plat-surface)] text-[var(--plat-fg)] placeholder:text-[var(--plat-fg-subtle)]"
+            className="min-h-11 border-[var(--plat-border)] bg-[var(--plat-surface)] text-[var(--plat-fg)] placeholder:text-[var(--plat-fg-subtle)] focus-visible:border-[var(--plat-accent)] focus-visible:ring-[var(--plat-accent-border)]"
             required
           />
           <Button
@@ -86,7 +86,7 @@ export function LoginForm({
 
       <Button
         type="submit"
-        className="min-h-11 w-full bg-[#F4811F] text-sm font-semibold text-white hover:bg-[#D96E12]"
+        className="min-h-11 w-full bg-[var(--plat-accent)] text-sm font-semibold text-[var(--plat-accent-fg)] hover:bg-[var(--plat-accent-hover)]"
         disabled={pending}
       >
         {pending && <Loader2 className="animate-spin" />}

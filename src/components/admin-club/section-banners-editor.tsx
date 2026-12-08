@@ -393,14 +393,23 @@ export function SectionBannersEditor({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
                   isSelected
-                    ? "border-slate-900 bg-slate-900 text-white"
+                    ? "font-semibold shadow-2xs"
                     : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
+                style={
+                  isSelected
+                    ? {
+                        backgroundColor: "var(--admin-club-btn-bg)",
+                        color: "var(--admin-club-btn-fg)",
+                        borderColor: "var(--admin-club-btn-bg)",
+                      }
+                    : undefined
+                }
               >
                 <span
                   className={cn(
                     "size-2 rounded-full",
-                    hasOwn ? "bg-emerald-500" : "bg-slate-300"
+                    hasOwn ? "bg-emerald-500" : "bg-zinc-300 dark:bg-zinc-600"
                   )}
                   aria-hidden="true"
                 />
@@ -561,7 +570,7 @@ export function SectionBannersEditor({
                   onChange={(e) =>
                     updateActiveSlot({ zoom: Number(e.target.value) })
                   }
-                  className="w-full accent-slate-900"
+                  className="w-full accent-[var(--admin-club-accent)]"
                 />
               </div>
 
@@ -582,7 +591,7 @@ export function SectionBannersEditor({
                   onChange={(e) =>
                     updateActiveSlot({ x: Number(e.target.value) })
                   }
-                  className="w-full accent-slate-900"
+                  className="w-full accent-[var(--admin-club-accent)]"
                 />
               </div>
 
@@ -603,7 +612,7 @@ export function SectionBannersEditor({
                   onChange={(e) =>
                     updateActiveSlot({ y: Number(e.target.value) })
                   }
-                  className="w-full accent-slate-900"
+                  className="w-full accent-[var(--admin-club-accent)]"
                 />
               </div>
 

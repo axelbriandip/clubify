@@ -275,7 +275,7 @@ function TeamLogoPreview({
 }) {
   if (url) {
     return (
-      <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-0.5 dark:border-slate-300/60 dark:bg-slate-100">
+      <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-0.5 dark:border-zinc-300/60 dark:bg-zinc-100">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={url}

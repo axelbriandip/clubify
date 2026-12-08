@@ -15,7 +15,7 @@ export function StatCard({
 }) {
   const tones = {
     default:
-      "bg-slate-100 text-slate-700 dark:bg-slate-800/80 dark:text-slate-200",
+      "bg-zinc-100 text-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-200",
     green:
       "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
     amber:

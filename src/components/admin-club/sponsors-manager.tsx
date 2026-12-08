@@ -829,7 +829,7 @@ export function SponsorsManager({
         className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-2xs"
       >
         <div className="space-y-3">
-          <div className="flex h-28 w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-4 dark:border-slate-300/60 dark:bg-slate-100">
+          <div className="flex h-28 w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-4 dark:border-zinc-300/60 dark:bg-zinc-100">
             {s.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -838,7 +838,7 @@ export function SponsorsManager({
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <span className="text-xs font-medium text-slate-500">
+              <span className="text-xs font-medium text-zinc-500">
                 {t.noLogo}
               </span>
             )}

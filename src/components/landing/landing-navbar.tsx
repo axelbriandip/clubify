@@ -85,7 +85,7 @@ export function LandingNavbar({
             href={demoCtaHref}
             target={demoCtaExternal ? "_blank" : undefined}
             rel={demoCtaExternal ? "noopener noreferrer" : undefined}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#F4811F] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#D96E12]"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[var(--plat-accent)] px-4 text-sm font-semibold text-[var(--plat-accent-fg)] shadow-xs transition-colors hover:bg-[var(--plat-accent-hover)]"
           >
             {copy.nav.requestDemo}
             <ArrowRight className="size-3.5" />
@@ -152,7 +152,7 @@ export function LandingNavbar({
                   target={demoCtaExternal ? "_blank" : undefined}
                   rel={demoCtaExternal ? "noopener noreferrer" : undefined}
                   onClick={() => setOpen(false)}
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[#F4811F] px-4 text-sm font-semibold text-white hover:bg-[#D96E12]"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[var(--plat-accent)] px-4 text-sm font-semibold text-[var(--plat-accent-fg)] transition-colors hover:bg-[var(--plat-accent-hover)]"
                 >
                   {copy.nav.requestDemo}
                   <ArrowRight className="size-4" />

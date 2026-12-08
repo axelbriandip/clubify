@@ -255,11 +255,7 @@ export function DashboardOverview({
         <div className="flex flex-wrap gap-2">
           <Button
             render={<Link href={`${base}/inicio`} />}
-            style={{
-              backgroundColor: "var(--admin-club-primary, #0f172a)",
-              color: "var(--admin-club-primary-fg, #ffffff)",
-            }}
-            className="min-h-10 ring-1 ring-black/10 hover:opacity-90 dark:ring-white/15"
+            className="min-h-10 font-semibold shadow-xs"
           >
             <Home className="size-4" />
             {t.editHomeBtn}
@@ -298,7 +294,7 @@ export function DashboardOverview({
               href={item.href}
               className="group block rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              <Card className="h-full transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-foreground/20 group-hover:shadow-sm">
+              <Card className="h-full transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-[var(--admin-club-border)] group-hover:shadow-sm">
                 <CardContent className="flex items-center justify-between gap-4 pt-1">
                   <div className="space-y-1">
                     <p className="text-xs font-medium text-muted-foreground">

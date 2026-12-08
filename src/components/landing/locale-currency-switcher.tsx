@@ -43,7 +43,7 @@ export function LocaleSwitcher({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-lg border border-[var(--plat-border,#E2E8F0)] bg-[var(--plat-surface-alt,#F8FAFC)] p-0.5",
+        "inline-flex items-center gap-0.5 rounded-lg border border-[var(--plat-border,#E4E4E7)] bg-[var(--plat-surface-alt,#F4F4F5)] p-0.5",
         pending && "opacity-70",
         className
       )}
@@ -63,8 +63,8 @@ export function LocaleSwitcher({
             className={cn(
               "rounded-md px-2 py-1 text-[11px] font-semibold tracking-wide transition-colors",
               active
-                ? "bg-[#F4811F] text-white shadow-xs"
-                : "text-[var(--plat-fg-muted,#475569)] hover:text-[var(--plat-fg,#0B1B33)]"
+                ? "bg-[var(--plat-accent,#059669)] text-[var(--plat-accent-fg,#FFFFFF)] shadow-xs"
+                : "text-[var(--plat-fg-muted,#52525B)] hover:text-[var(--plat-fg,#09090B)]"
             )}
             title={LOCALE_META[loc].label}
             aria-pressed={active}
@@ -98,7 +98,7 @@ export function CurrencySwitcher({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-lg border border-[var(--plat-border,#E2E8F0)] bg-[var(--plat-surface-alt,#F8FAFC)] p-0.5",
+        "inline-flex items-center gap-0.5 rounded-lg border border-[var(--plat-border,#E4E4E7)] bg-[var(--plat-surface-alt,#F4F4F5)] p-0.5",
         pending && "opacity-70",
         className
       )}
@@ -115,8 +115,8 @@ export function CurrencySwitcher({
             className={cn(
               "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
               active
-                ? "bg-[#F4811F] text-white shadow-xs"
-                : "text-[var(--plat-fg-muted,#475569)] hover:text-[var(--plat-fg,#0B1B33)]"
+                ? "bg-[var(--plat-accent,#059669)] text-[var(--plat-accent-fg,#FFFFFF)] shadow-xs"
+                : "text-[var(--plat-fg-muted,#52525B)] hover:text-[var(--plat-fg,#09090B)]"
             )}
             aria-pressed={active}
           >
