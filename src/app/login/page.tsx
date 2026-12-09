@@ -11,6 +11,7 @@ import {
   PlatformThemeToggle,
 } from "@/components/platform/platform-theme";
 import { getLoginCopy, type AppLocale } from "@/lib/i18n";
+import { LEGAL_UI_COPY } from "@/lib/i18n/legal";
 import { getLandingPreferences } from "@/lib/i18n/server-prefs";
 import {
   buildPlatformMailtoUrl,
@@ -45,6 +46,7 @@ async function LoginContent({
 }) {
   const { next, error } = await searchParams;
   const copy = getLoginCopy(locale);
+  const legalUi = LEGAL_UI_COPY[locale];
   const errorMap: Record<string, string> = {
     disabled: copy.errors.inactive,
     no_profile: copy.errors.noProfile,
@@ -69,6 +71,7 @@ export default async function LoginPage({
   ]);
   const { locale } = await getLandingPreferences(params);
   const copy = getLoginCopy(locale);
+  const legalUi = LEGAL_UI_COPY[locale];
 
   const helpMessage =
     locale === "en"
@@ -163,10 +166,10 @@ export default async function LoginPage({
           </div>
         </div>
 
-        <div className="mx-auto w-full max-w-md text-center text-xs text-[var(--plat-fg-muted)]">
+        <div className="mx-auto w-full max-w-md space-y-2 text-center text-xs text-[var(--plat-fg-muted)]">
           <p>{copy.newClubPrefix}</p>
           {(waHref || mailHref) && (
-            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-4">
+            <div className="flex flex-wrap items-center justify-center gap-4">
               {waHref && (
                 <a
                   href={waHref}
@@ -189,6 +192,15 @@ export default async function LoginPage({
               )}
             </div>
           )}
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-[11px] text-[var(--plat-fg-subtle)]">
+            <Link href="/terminos" className="hover:text-[var(--plat-fg)] hover:underline">
+              {legalUi.termsLink}
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link href="/privacidad" className="hover:text-[var(--plat-fg)] hover:underline">
+              {legalUi.privacyLink}
+            </Link>
+          </div>
         </div>
       </div>
     </PlatformThemeProvider>

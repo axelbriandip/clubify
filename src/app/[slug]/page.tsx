@@ -372,6 +372,7 @@ export default async function PublicClubHomePage({
                   <img
                     src={sociosBanner.url}
                     alt=""
+                    aria-hidden="true"
                     className="h-full w-full object-cover grayscale contrast-110 brightness-95"
                     style={getBannerImageStyle(sociosBanner)}
                   />

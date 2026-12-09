@@ -23,11 +23,13 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { CurrencySwitcher } from "@/components/landing/locale-currency-switcher";
 import { PlatformThemeProvider } from "@/components/platform/platform-theme";
+import { TrackedCtaLink } from "@/components/platform/tracked-cta-link";
 import {
   getLandingCopy,
   type AppCurrency,
   type AppLocale,
 } from "@/lib/i18n";
+import { LEGAL_UI_COPY } from "@/lib/i18n/legal";
 import {
   buildPlatformMailtoUrl,
   buildPlatformWhatsAppUrl,
@@ -111,6 +113,7 @@ export function ClubifyLanding({
   fontClassName: string;
 }) {
   const copy = getLandingCopy(locale);
+  const legalUi = LEGAL_UI_COPY[locale];
 
   const primaryWaHref = buildPlatformWhatsAppUrl(
     settings.sales_whatsapp,
@@ -184,10 +187,12 @@ export function ClubifyLanding({
             </p>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-              <a
+              <TrackedCtaLink
                 href={demoCtaHref}
                 target={demoCtaExternal ? "_blank" : undefined}
                 rel={demoCtaExternal ? "noopener noreferrer" : undefined}
+                eventName="landing_demo_cta_click"
+                eventParams={{ location: "hero", locale }}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#34D399] px-6 text-sm font-bold text-[#052E16] shadow-lg shadow-emerald-500/20 transition-colors hover:bg-[#10B981]"
               >
                 {primaryWaHref ? (
@@ -198,18 +203,20 @@ export function ClubifyLanding({
                   <ArrowRight className="size-4" />
                 )}
                 {copy.hero.ctaPrimary}
-              </a>
+              </TrackedCtaLink>
 
               {demoClub && (
-                <a
+                <TrackedCtaLink
                   href={`/${demoClub.slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  eventName="landing_demo_club_click"
+                  eventParams={{ location: "hero", club_slug: demoClub.slug, locale }}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/8 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
                 >
                   {copy.hero.ctaDemo}
                   <ExternalLink className="size-4 text-emerald-400" />
-                </a>
+                </TrackedCtaLink>
               )}
             </div>
 
@@ -424,15 +431,17 @@ export function ClubifyLanding({
                 </div>
 
                 <div className="flex shrink-0 flex-col gap-2.5 sm:items-end">
-                  <a
+                  <TrackedCtaLink
                     href={`/${demoClub.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
+                    eventName="landing_demo_club_click"
+                    eventParams={{ location: "demo_card", club_slug: demoClub.slug, locale }}
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#34D399] px-5 text-sm font-bold text-[#052E16] transition-colors hover:bg-[#10B981]"
                   >
                     {copy.demo.viewLive}
                     <ExternalLink className="size-4" />
-                  </a>
+                  </TrackedCtaLink>
                   <div className="flex flex-wrap gap-2 text-xs text-zinc-300">
                     <span className="rounded-lg border border-white/15 px-2.5 py-1">
                       {copy.demo.stats.fixtures}
@@ -662,15 +671,17 @@ export function ClubifyLanding({
             {copy.finalCta.subtitle}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <a
+            <TrackedCtaLink
               href={demoCtaHref}
               target={demoCtaExternal ? "_blank" : undefined}
               rel={demoCtaExternal ? "noopener noreferrer" : undefined}
+              eventName="landing_demo_cta_click"
+              eventParams={{ location: "final_cta", locale }}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#34D399] px-6 text-sm font-bold text-[#052E16] transition-colors hover:bg-[#10B981]"
             >
               <MessageCircle className="size-4" />
               {copy.finalCta.whatsappBtn}
-            </a>
+            </TrackedCtaLink>
             <Link
               href={panelHref ?? "/login"}
               className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/20 bg-white/8 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
@@ -719,6 +730,12 @@ export function ClubifyLanding({
                 Instagram
               </a>
             )}
+            <Link href="/terminos" className="hover:text-white">
+              {legalUi.termsLink}
+            </Link>
+            <Link href="/privacidad" className="hover:text-white">
+              {legalUi.privacyLink}
+            </Link>
             <Link href="/login" className="hover:text-white">
               {copy.footer.panelAccess}
             </Link>

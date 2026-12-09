@@ -134,6 +134,7 @@ export default async function PublicMemberDetailPage({
             <img
               src={detailBanner.url}
               alt=""
+              aria-hidden="true"
               className="h-full w-full object-cover grayscale contrast-110 brightness-95"
               style={getBannerImageStyle(detailBanner)}
             />
