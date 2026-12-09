@@ -35,11 +35,14 @@ import {
   normalizeSectionBanners,
   sanitizeExternalHttpUrl,
 } from "@/lib/public-helpers";
+import { compressImageForUpload } from "@/lib/client-image-compression";
 import {
   CLUB_ASSETS_BUCKET,
   buildAssetPath,
+  getImageValidationMessage,
   removeManagedAssets,
-  validateImageFile,
+  validateFinalAssetSize,
+  validateRawImageInput,
 } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -96,6 +99,8 @@ const BANNERS_EXTRA: Record<
     duotoneOn: string;
     duotoneOff: string;
     uploadBannerBtn: string;
+    optimizingLabel: string;
+    uploadingLabel: string;
     previewAltPrefix: string;
     noBannerInSlot: string;
     resetBtn: string;
@@ -118,6 +123,8 @@ const BANNERS_EXTRA: Record<
     duotoneOn: "Duotono: Sí",
     duotoneOff: "Duotono: No",
     uploadBannerBtn: "Subir portada",
+    optimizingLabel: "Optimizando…",
+    uploadingLabel: "Subiendo…",
     previewAltPrefix: "Vista previa",
     noBannerInSlot: "Sin portada cargada en esta sección",
     resetBtn: "Centrar / Restablecer",
@@ -139,6 +146,8 @@ const BANNERS_EXTRA: Record<
     duotoneOn: "Duotono: Sí",
     duotoneOff: "Duotono: No",
     uploadBannerBtn: "Subir portada",
+    optimizingLabel: "Optimizando…",
+    uploadingLabel: "Subiendo…",
     previewAltPrefix: "Vista previa",
     noBannerInSlot: "Sin portada cargada en esta sección",
     resetBtn: "Centrar / Restablecer",
@@ -160,6 +169,8 @@ const BANNERS_EXTRA: Record<
     duotoneOn: "Duotone: On",
     duotoneOff: "Duotone: Off",
     uploadBannerBtn: "Upload banner",
+    optimizingLabel: "Optimizing…",
+    uploadingLabel: "Uploading…",
     previewAltPrefix: "Preview",
     noBannerInSlot: "No banner uploaded for this section",
     resetBtn: "Center / Reset",
@@ -189,7 +200,10 @@ export function SectionBannersEditor({
   const [activeKey, setActiveKey] =
     useState<SectionBannerKey>("quienes_somos");
   const [showDuotone, setShowDuotone] = useState(true);
-  const [uploading, setUploading] = useState(false);
+  const [uploadStage, setUploadStage] = useState<
+    "idle" | "optimizing" | "uploading"
+  >("idle");
+  const uploading = uploadStage !== "idle";
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragRef = useRef<{
@@ -239,20 +253,41 @@ export function SectionBannersEditor({
 
   async function handleFileChange(file: File | undefined) {
     if (!file || uploading) return;
-    const validationError = validateImageFile(file);
-    if (validationError) {
-      toast.error(validationError);
+    const rawError = validateRawImageInput(file);
+    if (rawError) {
+      toast.error(getImageValidationMessage(rawError, adminLocale));
+      if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
 
-    setUploading(true);
+    const targetKey = activeKey;
+    const prevUrl = banners[targetKey]?.url ?? null;
+
+    setUploadStage("optimizing");
     try {
+      const { file: optimizedFile } = await compressImageForUpload(
+        file,
+        "banners"
+      );
+
+      const finalError = validateFinalAssetSize(optimizedFile);
+      if (finalError) {
+        toast.error(getImageValidationMessage(finalError, adminLocale));
+        return;
+      }
+
+      setUploadStage("uploading");
       const supabase = createClient();
-      const path = buildAssetPath(clubId, "banners", file.name, file.type);
+      const path = buildAssetPath(
+        clubId,
+        "banners",
+        optimizedFile.name,
+        optimizedFile.type
+      );
       const { error: uploadError } = await supabase.storage
         .from(CLUB_ASSETS_BUCKET)
-        .upload(path, file, {
-          contentType: file.type,
+        .upload(path, optimizedFile, {
+          contentType: optimizedFile.type,
           upsert: false,
         });
 
@@ -265,10 +300,9 @@ export function SectionBannersEditor({
         data: { publicUrl },
       } = supabase.storage.from(CLUB_ASSETS_BUCKET).getPublicUrl(path);
 
-      const prevUrl = activeSlot?.url ?? null;
       const nextBanners: SectionBanners = {
         ...banners,
-        [activeKey]: {
+        [targetKey]: {
           url: publicUrl,
           x: 50,
           y: 50,
@@ -293,7 +327,7 @@ export function SectionBannersEditor({
     } catch {
       toast.error(t.genericError);
     } finally {
-      setUploading(false);
+      setUploadStage("idle");
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   }
@@ -389,9 +423,10 @@ export function SectionBannersEditor({
               <button
                 key={slot.key}
                 type="button"
+                disabled={uploading}
                 onClick={() => setActiveKey(slot.key)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-60",
                   isSelected
                     ? "font-semibold shadow-2xs"
                     : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -473,7 +508,13 @@ export function SectionBannersEditor({
                 ) : (
                   <Upload className="size-3.5" />
                 )}
-                {activeSlot ? copy.media.changeBtn : t.uploadBannerBtn}
+                {uploadStage === "optimizing"
+                  ? t.optimizingLabel
+                  : uploadStage === "uploading"
+                    ? t.uploadingLabel
+                    : activeSlot
+                      ? copy.media.changeBtn
+                      : t.uploadBannerBtn}
               </Button>
               {activeSlot && (
                 <Button

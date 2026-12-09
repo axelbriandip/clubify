@@ -8,11 +8,14 @@ import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-co
 import { getAdminClubCopy } from "@/lib/i18n/admin-club";
 import type { AppLocale } from "@/lib/i18n/types";
 import { createClient } from "@/lib/supabase/client";
+import { compressImageForUpload } from "@/lib/client-image-compression";
 import {
   CLUB_ASSETS_BUCKET,
   buildAssetPath,
+  getImageValidationMessage,
   removeManagedAssets,
-  validateImageFile,
+  validateFinalAssetSize,
+  validateRawImageInput,
   type AssetModule,
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -23,6 +26,7 @@ const UPLOAD_EXTRA: Record<
     uploadError: string;
     uploadSuccess: string;
     genericError: string;
+    optimizingLabel: string;
     uploadingLabel: string;
     previewAlt: string;
     emptyLabel: string;
@@ -32,6 +36,7 @@ const UPLOAD_EXTRA: Record<
     uploadError: "No se pudo subir la imagen. Intentá de nuevo.",
     uploadSuccess: "Imagen subida. Guardá los cambios para aplicarla.",
     genericError: "Ocurrió un error al subir la imagen.",
+    optimizingLabel: "Optimizando imagen…",
     uploadingLabel: "Subiendo imagen…",
     previewAlt: "Vista previa",
     emptyLabel: "Sin imagen cargada",
@@ -40,6 +45,7 @@ const UPLOAD_EXTRA: Record<
     uploadError: "No se pudo subir la imagen. Inténtalo de nuevo.",
     uploadSuccess: "Imagen subida. Guarda los cambios para aplicarla.",
     genericError: "Ocurrió un error al subir la imagen.",
+    optimizingLabel: "Optimizando imagen…",
     uploadingLabel: "Subiendo imagen…",
     previewAlt: "Vista previa",
     emptyLabel: "Sin imagen cargada",
@@ -48,6 +54,7 @@ const UPLOAD_EXTRA: Record<
     uploadError: "Could not upload image. Please try again.",
     uploadSuccess: "Image uploaded. Save changes to apply it.",
     genericError: "An error occurred while uploading the image.",
+    optimizingLabel: "Optimizing image…",
     uploadingLabel: "Uploading image…",
     previewAlt: "Preview",
     emptyLabel: "No image uploaded",
@@ -100,7 +107,10 @@ export function ImageUpload({
   const fileRef = useRef<HTMLInputElement>(null);
   const isControlled = value !== undefined;
   const [internal, setInternal] = useState<string | null>(defaultValue);
-  const [uploading, setUploading] = useState(false);
+  const [uploadStage, setUploadStage] = useState<
+    "idle" | "optimizing" | "uploading"
+  >("idle");
+  const uploading = uploadStage !== "idle";
 
   // URL guardada inicialmente (para nunca borrarla hasta que la Server Action guarde en DB)
   const effectiveSaved = savedUrl !== undefined ? savedUrl : (isControlled ? value ?? null : defaultValue ?? null);
@@ -128,21 +138,36 @@ export function ImageUpload({
   async function handleFile(file: File | undefined) {
     if (!file || disabled || uploading) return;
 
-    const validationError = validateImageFile(file);
-    if (validationError) {
-      toast.error(validationError);
+    const rawError = validateRawImageInput(file);
+    if (rawError) {
+      toast.error(getImageValidationMessage(rawError, adminLocale));
+      if (fileRef.current) fileRef.current.value = "";
       return;
     }
 
-    setUploading(true);
+    setUploadStage("optimizing");
     try {
+      const { file: optimizedFile } = await compressImageForUpload(file, module);
+
+      const finalError = validateFinalAssetSize(optimizedFile);
+      if (finalError) {
+        toast.error(getImageValidationMessage(finalError, adminLocale));
+        return;
+      }
+
+      setUploadStage("uploading");
       const supabase = createClient();
-      const path = buildAssetPath(clubId, module, file.name, file.type);
+      const path = buildAssetPath(
+        clubId,
+        module,
+        optimizedFile.name,
+        optimizedFile.type
+      );
 
       const { error: uploadError } = await supabase.storage
         .from(CLUB_ASSETS_BUCKET)
-        .upload(path, file, {
-          contentType: file.type,
+        .upload(path, optimizedFile, {
+          contentType: optimizedFile.type,
           upsert: false,
         });
 
@@ -172,7 +197,7 @@ export function ImageUpload({
     } catch {
       toast.error(t.genericError);
     } finally {
-      setUploading(false);
+      setUploadStage("idle");
       if (fileRef.current) fileRef.current.value = "";
     }
   }
@@ -218,7 +243,11 @@ export function ImageUpload({
         {uploading ? (
           <div className="flex flex-col items-center gap-1.5 text-xs text-muted-foreground">
             <Loader2 className="size-5 animate-spin" />
-            <span>{t.uploadingLabel}</span>
+            <span>
+              {uploadStage === "optimizing"
+                ? t.optimizingLabel
+                : t.uploadingLabel}
+            </span>
           </div>
         ) : currentUrl ? (
           // eslint-disable-next-line @next/next/no-img-element

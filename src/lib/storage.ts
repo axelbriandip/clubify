@@ -1,10 +1,42 @@
+import type { AppLocale } from "@/lib/i18n/types";
+
 export const CLUB_ASSETS_BUCKET = "club-assets";
-export const MAX_ASSET_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_ASSET_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB (límite real del bucket)
+export const MAX_RAW_IMAGE_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB (límite previo a compresión)
 export const ALLOWED_IMAGE_MIME_TYPES = [
   "image/png",
   "image/jpeg",
   "image/webp",
 ] as const;
+
+export type ImageValidationCode =
+  | "invalid_mime"
+  | "raw_too_large"
+  | "final_too_large";
+
+const VALIDATION_MESSAGES: Record<
+  AppLocale,
+  Record<ImageValidationCode, string>
+> = {
+  "es-AR": {
+    invalid_mime: "Formato no permitido. Usá imágenes PNG, JPG o WEBP.",
+    raw_too_large: "La imagen original supera el máximo permitido de 15 MB.",
+    final_too_large:
+      "Incluso optimizada, la imagen supera el máximo de 5 MB del servidor.",
+  },
+  "es-ES": {
+    invalid_mime: "Formato no permitido. Usa imágenes PNG, JPG o WEBP.",
+    raw_too_large: "La imagen original supera el máximo permitido de 15 MB.",
+    final_too_large:
+      "Incluso optimizada, la imagen supera el máximo de 5 MB del servidor.",
+  },
+  en: {
+    invalid_mime: "Unsupported format. Please use PNG, JPG, or WEBP images.",
+    raw_too_large: "The original image exceeds the 15 MB maximum limit.",
+    final_too_large:
+      "Even after optimization, the image exceeds the 5 MB server limit.",
+  },
+};
 
 export type AssetModule =
   | "logos"
@@ -57,13 +89,41 @@ export function buildAssetPath(
   return `${clubId}/${module}/${uid}-${sanitized}.${ext}`;
 }
 
+export function getImageValidationMessage(
+  code: ImageValidationCode,
+  locale: AppLocale = "es-AR"
+): string {
+  return VALIDATION_MESSAGES[locale]?.[code] ?? VALIDATION_MESSAGES["es-AR"][code];
+}
+
+export function validateRawImageInput(file: File): ImageValidationCode | null {
+  if (
+    !ALLOWED_IMAGE_MIME_TYPES.includes(
+      file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number]
+    )
+  ) {
+    return "invalid_mime";
+  }
+  if (file.size > MAX_RAW_IMAGE_SIZE_BYTES) {
+    return "raw_too_large";
+  }
+  return null;
+}
+
+export function validateFinalAssetSize(file: File): ImageValidationCode | null {
+  if (file.size > MAX_ASSET_SIZE_BYTES) {
+    return "final_too_large";
+  }
+  return null;
+}
+
 export function validateImageFile(file: File): string | null {
   if (
     !ALLOWED_IMAGE_MIME_TYPES.includes(
       file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number]
     )
   ) {
-    return "Formato no permitido. Usá imágenes PNG, JPG o WEBP.";
+    return VALIDATION_MESSAGES["es-AR"].invalid_mime;
   }
   if (file.size > MAX_ASSET_SIZE_BYTES) {
     return "La imagen supera el máximo permitido de 5 MB.";
