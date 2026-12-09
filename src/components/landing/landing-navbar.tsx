@@ -8,6 +8,7 @@ import {
   PlatformLogo,
   PlatformThemeToggle,
 } from "@/components/platform/platform-theme";
+import { TrackedCtaLink } from "@/components/platform/tracked-cta-link";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -34,10 +35,10 @@ export function LandingNavbar({
   const copy = getLandingCopy(locale);
 
   const navLinks = [
-    { href: "#como-funciona", label: copy.nav.features },
-    { href: "#funciones", label: copy.nav.demo },
+    { href: "#como-funciona", label: copy.nav.howItWorks },
+    { href: "#beneficios", label: copy.nav.benefits },
     { href: "#planes", label: copy.nav.plans },
-    { href: "#faq", label: copy.nav.faq },
+    { href: "#preguntas", label: copy.nav.faq },
   ];
 
   const authHref = panelHref ?? "/login";
@@ -81,20 +82,31 @@ export function LandingNavbar({
             {authLabel}
           </Link>
 
-          <a
+          <TrackedCtaLink
             href={demoCtaHref}
             target={demoCtaExternal ? "_blank" : undefined}
             rel={demoCtaExternal ? "noopener noreferrer" : undefined}
+            eventName="landing_demo_cta_click"
+            eventParams={{ location: "navbar", locale }}
             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[var(--plat-accent)] px-4 text-sm font-semibold text-[var(--plat-accent-fg)] shadow-xs transition-colors hover:bg-[var(--plat-accent-hover)]"
           >
             {copy.nav.requestDemo}
             <ArrowRight className="size-3.5" />
-          </a>
+          </TrackedCtaLink>
         </div>
 
         {/* Menú móvil */}
         <div className="flex items-center gap-1.5 md:hidden">
-          <LocaleSwitcher locale={locale} compact />
+          <TrackedCtaLink
+            href={demoCtaHref}
+            target={demoCtaExternal ? "_blank" : undefined}
+            rel={demoCtaExternal ? "noopener noreferrer" : undefined}
+            eventName="landing_demo_cta_click"
+            eventParams={{ location: "navbar_mobile", locale }}
+            className="inline-flex h-9 items-center justify-center rounded-lg bg-[var(--plat-accent)] px-2.5 text-xs font-semibold text-[var(--plat-accent-fg)] shadow-xs transition-colors hover:bg-[var(--plat-accent-hover)]"
+          >
+            {copy.nav.requestDemo}
+          </TrackedCtaLink>
           <PlatformThemeToggle
             lightLabel={copy.nav.switchToLight}
             darkLabel={copy.nav.switchToDark}
@@ -122,11 +134,18 @@ export function LandingNavbar({
                   <PlatformLogo layout="full" className="h-7 w-auto" />
                 </SheetTitle>
                 <SheetDescription className="text-left text-[var(--plat-fg-muted)]">
-                  {copy.hero.badge}
+                  {copy.hero.eyebrow}
                 </SheetDescription>
               </SheetHeader>
 
-              <nav className="mt-6 flex flex-col gap-1">
+              <div className="mt-4 flex items-center justify-between border-b border-[var(--plat-border)] pb-4">
+                <span className="text-xs font-medium text-[var(--plat-fg-muted)]">
+                  {copy.nav.localeLabel}
+                </span>
+                <LocaleSwitcher locale={locale} compact />
+              </div>
+
+              <nav className="mt-4 flex flex-col gap-1">
                 {navLinks.map((item) => (
                   <a
                     key={item.href}
@@ -147,16 +166,18 @@ export function LandingNavbar({
                 >
                   {authLabel}
                 </Link>
-                <a
+                <TrackedCtaLink
                   href={demoCtaHref}
                   target={demoCtaExternal ? "_blank" : undefined}
                   rel={demoCtaExternal ? "noopener noreferrer" : undefined}
+                  eventName="landing_demo_cta_click"
+                  eventParams={{ location: "navbar_sheet", locale }}
                   onClick={() => setOpen(false)}
                   className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[var(--plat-accent)] px-4 text-sm font-semibold text-[var(--plat-accent-fg)] transition-colors hover:bg-[var(--plat-accent-hover)]"
                 >
                   {copy.nav.requestDemo}
                   <ArrowRight className="size-4" />
-                </a>
+                </TrackedCtaLink>
               </div>
             </SheetContent>
           </Sheet>

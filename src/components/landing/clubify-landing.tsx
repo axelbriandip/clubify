@@ -1,27 +1,26 @@
 import Link from "next/link";
 import {
+  ArrowDown,
   ArrowRight,
-  Calendar,
   Camera,
   Check,
+  CheckCheck,
   ChevronDown,
   ExternalLink,
+  Landmark,
   Mail,
-  Megaphone,
   MessageCircle,
-  Newspaper,
   Palette,
   Share2,
+  ShieldCheck,
   Smartphone,
-  Sparkles,
-  Trophy,
-  Users,
   UsersRound,
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { HeroIdentityShowcase } from "@/components/landing/hero-identity-showcase";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
-import { CurrencySwitcher } from "@/components/landing/locale-currency-switcher";
+import { PricingSection } from "@/components/landing/pricing-section";
 import { PlatformThemeProvider } from "@/components/platform/platform-theme";
 import { TrackedCtaLink } from "@/components/platform/tracked-cta-link";
 import {
@@ -33,68 +32,165 @@ import { LEGAL_UI_COPY } from "@/lib/i18n/legal";
 import {
   buildPlatformMailtoUrl,
   buildPlatformWhatsAppUrl,
-  formatPlatformPrice,
   type DemoClubPreview,
   type PlatformSettings,
 } from "@/lib/platform-settings";
-import { getClubTheme } from "@/lib/public-helpers";
 
-const FEATURE_ICONS = [
-  Palette,
-  Calendar,
-  UsersRound,
-  Share2,
-  Users,
-  Megaphone,
-  Smartphone,
-];
+function StepIcon({ index }: { index: number }) {
+  if (index === 0) return <Palette className="size-4" aria-hidden="true" />;
+  if (index === 1) return <Smartphone className="size-4" aria-hidden="true" />;
+  return <Share2 className="size-4" aria-hidden="true" />;
+}
 
-function PlanContactButton({
-  planLabel,
-  ctaLabel,
-  waMessage,
-  whatsapp,
-  email,
-  highlighted,
-}: {
-  planLabel: string;
-  ctaLabel: string;
-  waMessage: string;
-  whatsapp: string | null;
-  email: string | null;
-  highlighted?: boolean;
-}) {
-  const waHref = buildPlatformWhatsAppUrl(whatsapp, waMessage);
-  const mailHref = buildPlatformMailtoUrl(
-    email,
-    `${planLabel} — Grex Club`,
-    waMessage
-  );
-  const href = waHref ?? mailHref;
-
-  const baseClass = highlighted
-    ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#34D399] px-5 text-sm font-semibold text-[#052E16] shadow-sm transition-colors hover:bg-[#10B981]"
-    : "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--plat-fg)] px-5 text-sm font-semibold text-[var(--plat-bg)] shadow-xs transition-opacity hover:opacity-90";
-
-  if (!href) {
-    return (
-      <span className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center rounded-xl border border-[var(--plat-border)] bg-[var(--plat-surface-alt)] px-5 text-sm font-medium text-[var(--plat-fg-subtle)]">
-        {ctaLabel}
-      </span>
-    );
+function FoundationIcon({ id }: { id: "history" | "members" | "fast" }) {
+  if (id === "history") {
+    return <Landmark className="size-5" aria-hidden="true" />;
   }
+  if (id === "members") {
+    return <UsersRound className="size-5" aria-hidden="true" />;
+  }
+  return <ShieldCheck className="size-5" aria-hidden="true" />;
+}
+
+function MiniSportCover({ className = "h-20" }: { className?: string }) {
+  return (
+    <div
+      className={`relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-800 to-zinc-900 ${className}`}
+    >
+      <svg
+        viewBox="0 0 240 100"
+        className="absolute inset-0 h-full w-full opacity-30"
+        fill="none"
+        aria-hidden="true"
+      >
+        <rect x="8" y="8" width="224" height="84" rx="4" stroke="white" strokeWidth="1.5" />
+        <line x1="120" y1="8" x2="120" y2="92" stroke="white" strokeWidth="1.5" />
+        <circle cx="120" cy="50" r="18" stroke="white" strokeWidth="1.5" />
+        <rect x="8" y="28" width="24" height="44" stroke="white" strokeWidth="1.5" />
+        <rect x="208" y="28" width="24" height="44" stroke="white" strokeWidth="1.5" />
+      </svg>
+    </div>
+  );
+}
+
+function MiniCrest({
+  initials,
+  accent,
+}: {
+  initials: string;
+  accent: "emerald" | "zinc";
+}) {
+  const fill = accent === "emerald" ? "#059669" : "#52525b";
+  return (
+    <svg
+      viewBox="0 0 32 36"
+      className="size-7 shrink-0"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M16 2L29 6.5V16.5C29 24.5 23.4 30.8 16 34C8.6 30.8 3 24.5 3 16.5V6.5L16 2Z"
+        fill={fill}
+        stroke="white"
+        strokeWidth="1.5"
+      />
+      <text
+        x="16"
+        y="21"
+        textAnchor="middle"
+        fill="white"
+        fontSize="10"
+        fontWeight="800"
+        fontFamily="sans-serif"
+      >
+        {initials}
+      </text>
+    </svg>
+  );
+}
+
+function PlayerPortrait({
+  index,
+  isPro,
+}: {
+  index: number;
+  isPro?: boolean;
+}) {
+  const isKeeper = index === 0;
+  const bgClass = isKeeper
+    ? "bg-amber-500/15 ring-1 ring-amber-500/25"
+    : isPro
+      ? "bg-emerald-500/15 ring-1 ring-emerald-500/30"
+      : "bg-zinc-500/10 ring-1 ring-zinc-500/20";
+  const jerseyFill = isKeeper
+    ? "#D97706"
+    : isPro
+      ? "#059669"
+      : "#3F3F46";
+  const stripeFill = isKeeper
+    ? "#FEF3C7"
+    : isPro
+      ? "#A7F3D0"
+      : "#10B981";
 
   return (
-    <a
-      href={href}
-      target={waHref ? "_blank" : undefined}
-      rel={waHref ? "noopener noreferrer" : undefined}
-      className={baseClass}
+    <div
+      className={`flex size-11 shrink-0 items-end justify-center overflow-hidden rounded-full ${bgClass}`}
     >
-      <MessageCircle className="size-4" />
-      {ctaLabel}
-    </a>
+      <svg
+        viewBox="0 0 40 40"
+        className="size-10"
+        fill="none"
+        aria-hidden="true"
+      >
+        {/* Cabello / cabeza estilizada */}
+        <circle cx="20" cy="14" r="5.5" fill="#71717A" />
+        <path
+          d="M14.5 13c.5-3.2 2.7-4.8 5.5-4.8s5 1.6 5.5 4.8c-1.4-1.2-3.2-1.8-5.5-1.8s-4.1.6-5.5 1.8z"
+          fill="#27272A"
+        />
+        {/* Camiseta deportiva */}
+        <path
+          d="M7 39c1-7.5 5.2-11.5 13-11.5S32 31.5 33 39H7z"
+          fill={jerseyFill}
+        />
+        {/* Cuello en V y detalles de camiseta */}
+        <path d="M16.2 27.6L20 32l3.8-4.4" stroke={stripeFill} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M13 30.5v8.5M27 30.5v8.5" stroke={stripeFill} strokeWidth="1.4" strokeOpacity="0.6" />
+      </svg>
+    </div>
   );
+}
+
+function MinimalSponsorMark({ index }: { index: number }) {
+  switch (index % 4) {
+    case 0:
+      return (
+        <svg viewBox="0 0 24 24" className="size-5 text-[var(--plat-fg)]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="4" />
+          <path d="M8 12h8M12 8v8" />
+        </svg>
+      );
+    case 1:
+      return (
+        <svg viewBox="0 0 24 24" className="size-5 text-[var(--plat-fg)]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" />
+          <path d="M9 12l2 2 4-4" />
+        </svg>
+      );
+    case 2:
+      return (
+        <svg viewBox="0 0 24 24" className="size-5 text-[var(--plat-fg)]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M4 17l6-10 4 6 3-4 3 8H4z" />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 24 24" className="size-5 text-[var(--plat-fg)]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <polygon points="12 3 21 9 17 20 7 20 3 9 12 3" />
+        </svg>
+      );
+  }
 }
 
 export function ClubifyLanding({
@@ -127,32 +223,17 @@ export function ClubifyLanding({
   const demoCtaHref = primaryWaHref ?? primaryMailHref ?? "#planes";
   const demoCtaExternal = Boolean(primaryWaHref);
 
-  const basicAmount =
-    currency === "USD" ? settings.basic_price_usd : settings.basic_price_ars;
-  const proAmount =
-    currency === "USD" ? settings.pro_price_usd : settings.pro_price_ars;
-
-  const showBasicPrice = settings.show_prices && basicAmount !== null;
-  const showProPrice = settings.show_prices && proAmount !== null;
-  const hasTrialBadge =
-    settings.trial_days !== null && settings.trial_days > 0;
-
-  const periodLabel =
-    locale === "es-AR" && settings.billing_period_label
-      ? settings.billing_period_label
-      : copy.pricing.periodLabels[locale];
-
-  const demoTheme = demoClub
-    ? getClubTheme(demoClub.primary_color, demoClub.secondary_color)
-    : null;
-  const demoLogo = demoClub
-    ? (demoClub.logo_original_url ?? demoClub.logo_white_url ?? null)
-    : null;
+  const trialTrustItem =
+    settings.trial_days === 0
+      ? copy.hero.whatsappSupportFallback
+      : `${settings.trial_days ?? 15} ${copy.hero.trialDaysSuffix}`;
+  const heroTrustItems = [...copy.hero.trustItems, trialTrustItem];
 
   return (
     <PlatformThemeProvider
-      className={`${fontClassName} landing-root font-landing-sans min-h-screen overflow-x-clip bg-[var(--plat-bg)] text-[var(--plat-fg)]`}
+      className={`${fontClassName} landing-root font-sans min-h-screen overflow-x-clip bg-[var(--plat-bg)] text-[var(--plat-fg)]`}
     >
+      {/* 1. NAVBAR */}
       <LandingNavbar
         panelHref={panelHref}
         demoCtaHref={demoCtaHref}
@@ -160,29 +241,23 @@ export function ClubifyLanding({
         locale={locale}
       />
 
-      {/* 1. HERO */}
-      <section className="relative overflow-hidden border-b border-zinc-800 bg-zinc-950 text-zinc-50">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-75"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 18% 20%, rgba(16, 185, 129, 0.20), transparent 46%), radial-gradient(circle at 85% 25%, rgba(255, 255, 255, 0.06), transparent 42%)",
-          }}
-        />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-12">
+      {/* 2. HERO SECTION (12 cols asimétrica) */}
+      <section className="py-12 sm:py-20">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12">
+          {/* Izquierda: 6 cols */}
           <div className="space-y-6 lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-400/10 px-3.5 py-1 text-xs font-semibold tracking-wide text-emerald-300 uppercase">
-              <Sparkles className="size-3.5 text-emerald-400" />
-              {copy.hero.badge}
-            </div>
+            <p className="text-xs font-semibold tracking-widest text-[var(--plat-accent-ink)] uppercase">
+              {copy.hero.eyebrow}
+            </p>
 
-            <h1 className="font-landing-display text-4xl leading-[0.98] font-extrabold tracking-tight uppercase sm:text-5xl lg:text-6xl">
+            <h1 className="text-4xl leading-[1.06] font-extrabold tracking-tight text-[var(--plat-fg)] sm:text-5xl lg:text-6xl">
               {copy.hero.titleStart}
-              <span className="text-emerald-400">{copy.hero.titleAccent}</span>
+              <span className="text-[var(--plat-accent-ink)]">
+                {copy.hero.titleAccent}
+              </span>
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-zinc-300 sm:text-lg">
+            <p className="max-w-2xl text-base leading-relaxed text-[var(--plat-fg-muted)] sm:text-lg">
               {copy.hero.subtitle}
             </p>
 
@@ -193,7 +268,7 @@ export function ClubifyLanding({
                 rel={demoCtaExternal ? "noopener noreferrer" : undefined}
                 eventName="landing_demo_cta_click"
                 eventParams={{ location: "hero", locale }}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#34D399] px-6 text-sm font-bold text-[#052E16] shadow-lg shadow-emerald-500/20 transition-colors hover:bg-[#10B981]"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--plat-accent)] px-6 text-sm font-semibold text-[var(--plat-accent-fg)] shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[var(--plat-accent-hover)]"
               >
                 {primaryWaHref ? (
                   <MessageCircle className="size-4" />
@@ -211,130 +286,138 @@ export function ClubifyLanding({
                   target="_blank"
                   rel="noopener noreferrer"
                   eventName="landing_demo_club_click"
-                  eventParams={{ location: "hero", club_slug: demoClub.slug, locale }}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/8 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+                  eventParams={{
+                    location: "hero",
+                    club_slug: demoClub.slug,
+                    locale,
+                  }}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--plat-border)] bg-[var(--plat-surface)] px-5 text-sm font-semibold text-[var(--plat-fg)] transition-colors hover:bg-[var(--plat-surface-alt)]"
                 >
                   {copy.hero.ctaDemo}
-                  <ExternalLink className="size-4 text-emerald-400" />
+                  <ExternalLink className="size-4 text-[var(--plat-accent-ink)]" />
                 </TrackedCtaLink>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-zinc-400">
-              {copy.hero.trustItems.map((item) => (
-                <span key={item} className="flex items-center gap-1.5">
-                  <Check className="size-3.5 text-emerald-400" />
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--plat-fg-muted)]">
+              {heroTrustItems.map((item) => (
+                <span key={item} className="inline-flex items-center gap-1.5">
+                  <Check
+                    className="size-3.5 shrink-0 text-[var(--plat-accent-ink)]"
+                    aria-hidden="true"
+                  />
                   {item}
                 </span>
               ))}
             </div>
           </div>
 
-          {/* Composición ilustrativa HTML/CSS */}
+          {/* Derecha: 6 cols Showcase Interactivo */}
           <div className="lg:col-span-6">
-            <div className="relative mx-auto max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-4 shadow-2xl sm:p-5">
-              {/* Barra superior simulada */}
-              <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex size-8 items-center justify-center rounded-lg bg-[#34D399] text-xs font-bold text-[#052E16]">
-                    CA
-                  </span>
-                  <div>
-                    <p className="text-xs font-semibold text-white">
-                      {copy.hero.mockupHeadline}
-                    </p>
-                    <p className="text-[10px] text-zinc-400">
-                      {copy.hero.mockupSubheadline}
-                    </p>
-                  </div>
-                </div>
-                <span className="rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
-                  {copy.hero.mockupLive}
-                </span>
-              </div>
+            <HeroIdentityShowcase
+              hero={copy.hero}
+              players={copy.benefits.squads.players}
+            />
+          </div>
+        </div>
+      </section>
 
-              {/* Bloque partido */}
-              <div className="mb-3 rounded-xl border border-zinc-800 bg-zinc-950 p-3.5">
-                <div className="mb-2 flex items-center justify-between text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
-                  <span>{copy.hero.mockupNextMatch}</span>
-                  <span className="text-emerald-400">{copy.hero.mockupDay}</span>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="flex size-8 items-center justify-center rounded-lg bg-white/10 text-xs font-bold">
-                      LOC
-                    </span>
-                    <span className="text-sm font-semibold">Club Central</span>
-                  </div>
-                  <div className="font-landing-display rounded-lg bg-white/10 px-3 py-1 text-xl font-bold tracking-wider">
-                    2 - 0
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-zinc-300">
-                      Rival FC
-                    </span>
-                    <span className="flex size-8 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-zinc-300">
-                      VIS
-                    </span>
-                  </div>
-                </div>
-              </div>
+      {/* 3. ANTES VS. AHORA */}
+      <section className="border-y border-[var(--plat-border)] bg-[var(--plat-surface-alt)] py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs font-semibold tracking-widest text-[var(--plat-accent-ink)] uppercase">
+              {copy.beforeAfter.eyebrow}
+            </p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-[var(--plat-fg)] sm:text-4xl">
+              {copy.beforeAfter.title}
+            </h2>
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[var(--plat-fg-muted)] sm:text-base">
+              {copy.beforeAfter.subtitle}
+            </p>
+          </div>
 
-              {/* Placa de noticia + vista móvil */}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                  <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold text-emerald-300 uppercase">
-                    <Newspaper className="size-3 text-emerald-400" />
-                    {copy.hero.mockupNews}
-                  </div>
-                  <p className="text-xs font-semibold leading-snug text-white">
-                    1200×630 & 1080×1080
-                  </p>
-                </div>
+          <div className="mt-10 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
+            {/* Hoy */}
+            <div className="flex flex-col rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-surface)]/70 p-6 sm:p-8">
+              <span className="inline-block w-fit rounded-full border border-[var(--plat-border)] bg-[var(--plat-surface-alt)] px-3 py-1 text-[11px] font-semibold tracking-wide text-[var(--plat-fg-muted)] uppercase">
+                {copy.beforeAfter.beforeBadge}
+              </span>
+              <ul className="mt-6 space-y-4 text-sm text-[var(--plat-fg-muted)]">
+                {copy.beforeAfter.beforePoints.map((point) => (
+                  <li key={point.lead} className="flex items-start gap-3">
+                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-zinc-200/80 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+                      <X className="size-3.5" />
+                    </span>
+                    <span className="leading-relaxed">
+                      <strong className="font-semibold text-[var(--plat-fg)]">
+                        {point.lead}
+                      </strong>{" "}
+                      {point.body}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-                <div className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3">
-                  <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold text-emerald-300 uppercase">
-                    <Trophy className="size-3 text-emerald-400" />
-                    {copy.hero.mockupSponsors}
-                  </div>
-                  <p className="text-xs font-semibold leading-snug text-white">
-                    {copy.demo.stats.squads}
-                  </p>
-                </div>
-              </div>
+            {/* Con Grex Club */}
+            <div className="flex flex-col rounded-2xl border border-[var(--plat-accent-border)] border-t-2 border-t-emerald-500 bg-[var(--plat-surface)] p-6 shadow-sm sm:p-8">
+              <span className="inline-block w-fit rounded-full border border-[var(--plat-accent-border)] bg-[var(--plat-accent-soft)] px-3 py-1 text-[11px] font-semibold tracking-wide text-[var(--plat-accent-ink)] uppercase">
+                {copy.beforeAfter.afterBadge}
+              </span>
+              <ul className="mt-6 space-y-4 text-sm text-[var(--plat-fg)]">
+                {copy.beforeAfter.afterPoints.map((point) => (
+                  <li key={point.lead} className="flex items-start gap-3">
+                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--plat-accent-soft)] text-[var(--plat-accent-ink)]">
+                      <Check className="size-3.5" />
+                    </span>
+                    <span className="leading-relaxed">
+                      <strong className="font-semibold">{point.lead}</strong>{" "}
+                      {point.body}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. CÓMO FUNCIONA */}
-      <section
-        id="como-funciona"
-        className="border-b border-[var(--plat-border)] bg-[var(--plat-surface)] py-16 sm:py-20"
-      >
+      {/* 4. CÓMO FUNCIONA (Stepper conectado + Flujo Celular -> WhatsApp) */}
+      <section id="como-funciona" className="py-16 sm:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold tracking-widest text-[var(--plat-accent-ink)] uppercase">
+            <p className="text-xs font-semibold tracking-widest text-[var(--plat-accent-ink)] uppercase">
               {copy.howItWorks.eyebrow}
             </p>
-            <h2 className="font-landing-display mt-2 text-3xl font-extrabold tracking-tight text-[var(--plat-fg)] uppercase sm:text-4xl">
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-[var(--plat-fg)] sm:text-4xl">
               {copy.howItWorks.title}
             </h2>
-            <p className="mt-3 text-sm text-[var(--plat-fg-muted)] sm:text-base">
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[var(--plat-fg-muted)] sm:text-base">
               {copy.howItWorks.subtitle}
             </p>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {copy.howItWorks.steps.map((step) => (
+          {/* Stepper conectado con íconos */}
+          <div className="relative mt-12 grid gap-6 md:grid-cols-3">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-11 right-20 left-20 hidden h-0.5 bg-gradient-to-r from-emerald-500/30 via-[var(--plat-border)] to-emerald-500/30 md:block"
+            />
+            {copy.howItWorks.steps.map((step, idx) => (
               <div
                 key={step.number}
-                className="rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-bg)] p-6 transition-colors hover:border-[var(--plat-accent-border)]"
+                className="relative rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-surface)] p-6 shadow-2xs"
               >
-                <span className="font-landing-display text-3xl font-extrabold text-[var(--plat-accent-ink)]">
-                  {step.number}
-                </span>
-                <h3 className="mt-2 text-lg font-bold text-[var(--plat-fg)]">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex size-10 items-center justify-center rounded-xl border border-[var(--plat-accent-border)] bg-[var(--plat-accent-soft)] text-[var(--plat-accent-ink)]">
+                    <StepIcon index={idx} />
+                  </span>
+                  <span className="rounded-md bg-[var(--plat-surface-alt)] px-2 py-0.5 text-[11px] font-extrabold tracking-wider text-[var(--plat-fg-muted)] tabular-nums">
+                    {step.number}
+                  </span>
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-[var(--plat-fg)]">
                   {step.title}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-[var(--plat-fg-muted)]">
@@ -343,316 +426,409 @@ export function ClubifyLanding({
               </div>
             ))}
           </div>
-        </div>
-      </section>
 
-      {/* 3. FUNCIONALIDADES */}
-      <section id="funciones" className="py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold tracking-widest text-[var(--plat-accent-ink)] uppercase">
-              {copy.features.eyebrow}
-            </p>
-            <h2 className="font-landing-display mt-2 text-3xl font-extrabold tracking-tight text-[var(--plat-fg)] uppercase sm:text-4xl">
-              {copy.features.title}
-            </h2>
-            <p className="mt-3 text-sm text-[var(--plat-fg-muted)] sm:text-base">
-              {copy.features.subtitle}
-            </p>
-          </div>
-
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {copy.features.items.map((feat, idx) => {
-              const Icon = FEATURE_ICONS[idx % FEATURE_ICONS.length];
-              return (
-                <div
-                  key={feat.title}
-                  className="rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-surface)] p-6 shadow-2xs transition-shadow hover:shadow-md"
-                >
-                  <div className="flex size-11 items-center justify-center rounded-xl border border-[var(--plat-border)] bg-zinc-900 text-emerald-400">
-                    <Icon className="size-5" />
-                  </div>
-                  <h3 className="mt-4 text-base font-bold text-[var(--plat-fg)]">
-                    {feat.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--plat-fg-muted)]">
-                    {feat.description}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 4. CLUB DEMO EN VIVO (condicional) */}
-      {demoClub && demoTheme && (
-        <section className="border-y border-[var(--plat-border)] bg-[var(--plat-surface)] py-14 sm:py-16">
-          <div className="mx-auto max-w-5xl px-4 sm:px-6">
-            <div className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 text-zinc-50 shadow-xl">
-              <div
-                className="h-2 w-full"
-                style={{ backgroundColor: demoTheme.primary }}
-              />
-              <div className="flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex items-start gap-4">
-                  {demoLogo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={demoLogo}
-                      alt={demoClub.name}
-                      className="size-16 shrink-0 rounded-2xl border border-white/15 bg-white object-contain p-1.5"
-                    />
-                  ) : (
-                    <div
-                      className="flex size-16 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold"
-                      style={{
-                        backgroundColor: demoTheme.primary,
-                        color: demoTheme.primaryFg,
-                      }}
-                    >
-                      {(demoClub.short_name || demoClub.name)
-                        .slice(0, 2)
-                        .toUpperCase()}
-                    </div>
-                  )}
-
-                  <div className="space-y-1.5">
-                    <span className="inline-block rounded-full bg-emerald-400/15 px-3 py-0.5 text-[11px] font-semibold text-emerald-300 uppercase">
-                      {copy.demo.badge}
+          {/* Flujo demostrativo: Celular -> Burbuja WhatsApp */}
+          <div className="mt-10 grid items-center gap-5 rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-surface-alt)] p-5 sm:p-8 lg:grid-cols-11">
+            {/* Izquierda: Subís la noticia desde el celu (formulario simple) */}
+            <div className="flex flex-col items-center lg:col-span-5">
+              <p className="mb-3 text-[11px] font-semibold tracking-wider text-[var(--plat-fg-subtle)] uppercase">
+                {copy.howItWorks.dual.panelLabel}
+              </p>
+              <div className="w-full max-w-[300px] rounded-[1.75rem] border-[3px] border-zinc-800 bg-[var(--plat-surface)] p-3.5 shadow-md dark:border-zinc-700">
+                <div className="mx-auto mb-2.5 h-1.5 w-12 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                <div className="rounded-xl border border-[var(--plat-border)] bg-[var(--plat-bg)] p-3">
+                  <div className="flex items-center justify-between border-b border-[var(--plat-border)] pb-2">
+                    <span className="text-xs font-bold text-[var(--plat-fg)]">
+                      {copy.howItWorks.dual.panelHeaderTitle}
                     </span>
-                    <h2 className="font-landing-display text-2xl font-extrabold uppercase sm:text-3xl">
-                      {demoClub.name}
-                    </h2>
-                    <p className="max-w-xl text-sm text-zinc-300">
-                      {copy.demo.subtitle}
+                    <span className="size-2 rounded-full bg-emerald-500" />
+                  </div>
+
+                  <div className="mt-2.5 space-y-2.5">
+                    <div>
+                      <p className="text-[10px] font-semibold text-[var(--plat-fg-subtle)]">
+                        {copy.howItWorks.dual.panelCategoryLabel}
+                      </p>
+                      <div className="mt-1 flex items-center justify-between rounded-lg border border-[var(--plat-border)] bg-[var(--plat-surface)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--plat-fg)]">
+                        <span>{copy.howItWorks.dual.panelCategory}</span>
+                        <ChevronDown className="size-3.5 text-[var(--plat-fg-subtle)]" aria-hidden="true" />
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="text-[10px] font-semibold text-[var(--plat-fg-subtle)]">
+                        {copy.howItWorks.dual.panelTitleLabel}
+                      </p>
+                      <div className="mt-1 rounded-lg border border-[var(--plat-border)] bg-[var(--plat-surface)] px-2.5 py-1.5 text-[11px] leading-snug font-semibold text-[var(--plat-fg)]">
+                        {copy.howItWorks.dual.panelTitleValue}
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="text-[10px] font-semibold text-[var(--plat-fg-subtle)]">
+                        {copy.howItWorks.dual.panelPhotoLabel}
+                      </p>
+                      <div className="mt-1 flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5">
+                        <MiniSportCover className="h-6 w-9 shrink-0 rounded" />
+                        <span className="inline-flex min-w-0 items-center gap-1 truncate text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                          <Check className="size-3 shrink-0" aria-hidden="true" />
+                          {copy.howItWorks.dual.panelPhotoStatus}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="pt-1">
+                      <span className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--plat-accent)] px-3 py-2 text-[11px] font-bold text-[var(--plat-accent-fg)] shadow-2xs">
+                        <Check className="size-3.5" aria-hidden="true" />
+                        {copy.howItWorks.dual.panelPublishBtn}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Conector central */}
+            <div className="flex items-center justify-center lg:col-span-1">
+              <span className="flex size-10 items-center justify-center rounded-full border border-[var(--plat-accent-border)] bg-[var(--plat-surface)] text-[var(--plat-accent-ink)] shadow-sm">
+                <ArrowRight className="hidden size-4 lg:block" aria-hidden="true" />
+                <ArrowDown className="size-4 lg:hidden" aria-hidden="true" />
+              </span>
+            </div>
+
+            {/* Derecha: Así llega a los grupos de WhatsApp */}
+            <div className="flex flex-col items-center lg:col-span-5">
+              <p className="mb-3 text-[11px] font-semibold tracking-wider text-[var(--plat-fg-subtle)] uppercase">
+                {copy.howItWorks.dual.webLabel}
+              </p>
+              <div className="w-full max-w-[330px] rounded-2xl border border-emerald-500/25 bg-[#E7F8EE] p-3.5 shadow-sm dark:border-emerald-500/30 dark:bg-[#0D2B1F]">
+                <div className="mb-2 flex items-center justify-between text-[10px] font-semibold text-emerald-900/75 dark:text-emerald-200/80">
+                  <span>{copy.howItWorks.dual.chatGroupTitle}</span>
+                  <span>WhatsApp</span>
+                </div>
+                <div className="overflow-hidden rounded-xl border border-emerald-600/15 bg-white shadow-2xs dark:border-white/10 dark:bg-zinc-900">
+                  <div className="relative">
+                    <MiniSportCover className="h-24" />
+                    <div className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-1 backdrop-blur-xs">
+                      <MiniCrest initials="CAC" accent="emerald" />
+                      <span className="text-[10px] font-bold text-white">
+                        {copy.howItWorks.dual.chatDomain}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-3">
+                    <p className="text-xs leading-snug font-bold text-zinc-900 dark:text-zinc-50">
+                      {copy.howItWorks.dual.chatLinkTitle}
+                    </p>
+                    <p className="mt-1 text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">
+                      {copy.howItWorks.dual.chatLinkSubtitle}
                     </p>
                   </div>
                 </div>
+                <div className="mt-2 flex items-end justify-between gap-2 px-1">
+                  <p className="text-xs font-medium text-emerald-950 dark:text-emerald-50">
+                    {copy.howItWorks.dual.chatMessage}
+                  </p>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-emerald-800/80 dark:text-emerald-300/80">
+                    {copy.howItWorks.dual.chatTime}
+                    <CheckCheck className="size-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-                <div className="flex shrink-0 flex-col gap-2.5 sm:items-end">
-                  <TrackedCtaLink
-                    href={`/${demoClub.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    eventName="landing_demo_club_click"
-                    eventParams={{ location: "demo_card", club_slug: demoClub.slug, locale }}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#34D399] px-5 text-sm font-bold text-[#052E16] transition-colors hover:bg-[#10B981]"
+      {/* 5. BENEFICIOS EN BENTO GRID */}
+      <section
+        id="beneficios"
+        className="border-y border-[var(--plat-border)] bg-[var(--plat-surface-alt)] py-16 sm:py-20"
+      >
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs font-semibold tracking-widest text-[var(--plat-accent-ink)] uppercase">
+              {copy.benefits.eyebrow}
+            </p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-[var(--plat-fg)] sm:text-4xl">
+              {copy.benefits.title}
+            </h2>
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[var(--plat-fg-muted)] sm:text-base">
+              {copy.benefits.subtitle}
+            </p>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+            {/* Tarjeta 1 (col-span-2) — El lugar que se merecen tus jugadores */}
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-surface)] p-6 md:col-span-2">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="max-w-lg space-y-1.5">
+                  <h3 className="text-lg font-bold text-[var(--plat-fg)]">
+                    {copy.benefits.squads.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[var(--plat-fg-muted)]">
+                    {copy.benefits.squads.description}
+                  </p>
+                </div>
+                <span className="rounded-full border border-[var(--plat-accent-border)] bg-[var(--plat-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--plat-accent-ink)]">
+                  {copy.benefits.squads.proBadge}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {copy.benefits.squads.tabs.map((tab, idx) => (
+                  <span
+                    key={tab}
+                    className={
+                      idx === 0
+                        ? "rounded-lg bg-[var(--plat-fg)] px-3 py-1 text-xs font-semibold text-[var(--plat-bg)]"
+                        : "rounded-lg border border-[var(--plat-border)] bg-[var(--plat-bg)] px-3 py-1 text-xs font-medium text-[var(--plat-fg-muted)]"
+                    }
                   >
-                    {copy.demo.viewLive}
-                    <ExternalLink className="size-4" />
-                  </TrackedCtaLink>
-                  <div className="flex flex-wrap gap-2 text-xs text-zinc-300">
-                    <span className="rounded-lg border border-white/15 px-2.5 py-1">
-                      {copy.demo.stats.fixtures}
+                    {tab}
+                  </span>
+                ))}
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                {copy.benefits.squads.players.map((player, idx) => (
+                  <div
+                    key={player.number}
+                    className={
+                      player.hasProProfile
+                        ? "relative overflow-hidden rounded-xl border border-[var(--plat-accent-border)] bg-[var(--plat-accent-soft)]/50 p-3.5"
+                        : "relative overflow-hidden rounded-xl border border-[var(--plat-border)] bg-[var(--plat-bg)] p-3.5"
+                    }
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-1 -bottom-2 text-5xl leading-none font-black tracking-tighter text-[var(--plat-fg)]/[0.06] tabular-nums select-none"
+                    >
+                      {player.number}
                     </span>
-                    <span className="rounded-lg border border-white/15 px-2.5 py-1">
-                      {copy.demo.stats.squads}
-                    </span>
-                    <span className="rounded-lg border border-white/15 px-2.5 py-1">
-                      {copy.demo.stats.news}
+                    <div className="relative z-10 flex items-center gap-2.5">
+                      <PlayerPortrait index={idx} isPro={player.hasProProfile} />
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-[var(--plat-fg)]">
+                          {player.name}
+                        </p>
+                        <p className="truncate text-[11px] text-[var(--plat-fg-subtle)]">
+                          {player.position}
+                        </p>
+                      </div>
+                    </div>
+                    {player.hasProProfile && (
+                      <span className="relative z-10 mt-2.5 inline-block rounded-md border border-[var(--plat-accent-border)] bg-[var(--plat-surface)] px-2 py-0.5 text-[10px] font-semibold text-[var(--plat-accent-ink)]">
+                        {copy.benefits.squads.proFeatureNote}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Tarjeta 2 (col-span-1) — Noticias al instante y listas para WhatsApp */}
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-surface)] p-6 md:col-span-1">
+              <div className="space-y-1.5">
+                <h3 className="text-lg font-bold text-[var(--plat-fg)]">
+                  {copy.benefits.whatsapp.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-[var(--plat-fg-muted)]">
+                  {copy.benefits.whatsapp.description}
+                </p>
+              </div>
+
+              <div className="overflow-hidden rounded-xl border border-[var(--plat-border)] bg-[var(--plat-bg)]">
+                <div className="relative">
+                  <MiniSportCover className="h-20" />
+                  <span className="absolute top-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-[9px] font-bold tracking-wider text-white uppercase">
+                    {copy.benefits.whatsapp.cardBadge}
+                  </span>
+                </div>
+                <div className="space-y-2 p-3">
+                  <p className="text-[10px] font-medium text-[var(--plat-fg-subtle)]">
+                    {copy.benefits.whatsapp.cardDomain}
+                  </p>
+                  <p className="text-xs leading-snug font-bold text-[var(--plat-fg)]">
+                    {copy.benefits.whatsapp.cardTitle}
+                  </p>
+                  <div className="pt-1">
+                    <span className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#16A34A] px-3 py-1.5 text-[11px] font-semibold text-white">
+                      <MessageCircle className="size-3.5" aria-hidden="true" />
+                      {copy.benefits.whatsapp.shareBtn}
                     </span>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
-      )}
 
-      {/* 5. PLANES Y PRECIOS */}
-      <section id="planes" className="py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold tracking-widest text-[var(--plat-accent-ink)] uppercase">
-              {copy.pricing.eyebrow}
-            </p>
-            <h2 className="font-landing-display mt-2 text-3xl font-extrabold tracking-tight text-[var(--plat-fg)] uppercase sm:text-4xl">
-              {copy.pricing.title}
-            </h2>
-            <p className="mt-3 text-sm text-[var(--plat-fg-muted)] sm:text-base">
-              {copy.pricing.subtitle}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-              {hasTrialBadge && (
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--plat-accent-border)] bg-[var(--plat-accent-soft)] px-3.5 py-1 text-xs font-semibold text-[var(--plat-fg)]">
-                  <Sparkles className="size-3.5 text-[var(--plat-accent-ink)]" />
-                  {copy.pricing.trialPrefix} {settings.trial_days}{" "}
-                  {copy.pricing.trialSuffix}
+            {/* Tarjeta 3 (col-span-1) — Partidos y resultados en portada */}
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-surface)] p-6 md:col-span-1">
+              <div className="space-y-1.5">
+                <h3 className="text-lg font-bold text-[var(--plat-fg)]">
+                  {copy.benefits.matches.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-[var(--plat-fg-muted)]">
+                  {copy.benefits.matches.description}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[var(--plat-border)] bg-[var(--plat-bg)] p-3.5">
+                <div className="flex items-center justify-between text-[10px] font-semibold text-[var(--plat-fg-subtle)] uppercase">
+                  <span>{copy.benefits.matches.category}</span>
+                  <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+                    {copy.benefits.matches.finalBadge}
+                  </span>
                 </div>
-              )}
-              <div className="inline-flex items-center gap-2">
-                <span className="text-xs font-medium text-[var(--plat-fg-subtle)]">
-                  {copy.pricing.currencyLabel}
+                <div className="mt-3.5 flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <MiniCrest initials="CAC" accent="emerald" />
+                    <span className="truncate text-xs font-bold text-[var(--plat-fg)]">
+                      {copy.benefits.matches.homeTeam}
+                    </span>
+                  </div>
+                  <span className="shrink-0 rounded-lg border border-[var(--plat-border)] bg-[var(--plat-surface)] px-2.5 py-1 text-sm font-extrabold text-[var(--plat-fg)] tabular-nums">
+                    2 - 0
+                  </span>
+                  <div className="flex min-w-0 items-center justify-end gap-2">
+                    <span className="truncate text-xs font-bold text-[var(--plat-fg-muted)]">
+                      {copy.benefits.matches.awayTeam}
+                    </span>
+                    <MiniCrest initials="DN" accent="zinc" />
+                  </div>
+                </div>
+                <p className="mt-3.5 border-t border-[var(--plat-border)] pt-2 text-[11px] font-medium text-[var(--plat-accent-ink)]">
+                  {copy.benefits.matches.nextFixture}
+                </p>
+              </div>
+            </div>
+
+            {/* Tarjeta 4 (col-span-2) — Financiá la web con tus sponsors (Carrusel infinito) */}
+            <div className="flex flex-col justify-between gap-5 overflow-hidden rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-surface)] p-6 md:col-span-2">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="max-w-lg space-y-1.5">
+                  <h3 className="text-lg font-bold text-[var(--plat-fg)]">
+                    {copy.benefits.sponsors.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[var(--plat-fg-muted)]">
+                    {copy.benefits.sponsors.description}
+                  </p>
+                </div>
+                <span className="rounded-full border border-[var(--plat-accent-border)] bg-[var(--plat-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--plat-accent-ink)]">
+                  {copy.benefits.sponsors.badge}
                 </span>
-                <CurrencySwitcher currency={currency} />
+              </div>
+
+              <div className="sponsor-marquee-container relative overflow-hidden py-1">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-[var(--plat-surface)] to-transparent"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-[var(--plat-surface)] to-transparent"
+                />
+                <div
+                  className="sponsor-marquee-track gap-3"
+                  style={{ "--marquee-duration": "24s" } as React.CSSProperties}
+                >
+                  {copy.benefits.sponsors.items.map((name, idx) => (
+                    <div
+                      key={`a-${name}`}
+                      className="flex min-w-[148px] shrink-0 items-center gap-2.5 rounded-xl border border-[var(--plat-border)] bg-[var(--plat-bg)] px-3.5 py-3"
+                    >
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--plat-surface)] ring-1 ring-[var(--plat-border)]">
+                        <MinimalSponsorMark index={idx} />
+                      </span>
+                      <span className="text-xs font-semibold whitespace-nowrap text-[var(--plat-fg)]">
+                        {name}
+                      </span>
+                    </div>
+                  ))}
+                  {copy.benefits.sponsors.items.map((name, idx) => (
+                    <div
+                      key={`b-${name}`}
+                      aria-hidden="true"
+                      className="sponsor-marquee-duplicate flex min-w-[148px] shrink-0 items-center gap-2.5 rounded-xl border border-[var(--plat-border)] bg-[var(--plat-bg)] px-3.5 py-3"
+                    >
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--plat-surface)] ring-1 ring-[var(--plat-border)]">
+                        <MinimalSponsorMark index={idx} />
+                      </span>
+                      <span className="text-xs font-semibold whitespace-nowrap text-[var(--plat-fg)]">
+                        {name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="mt-10 grid gap-6 lg:grid-cols-2">
-            {/* Plan Club (Básico) */}
-            <div className="flex flex-col justify-between rounded-3xl border border-[var(--plat-border)] bg-[var(--plat-surface)] p-6 shadow-xs sm:p-8">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-[var(--plat-bg)] px-3 py-1 text-xs font-bold text-[var(--plat-fg)] ring-1 ring-[var(--plat-border)] uppercase">
-                    {copy.pricing.basic.name}
+          {/* Franja inferior: 3 tarjetas independientes */}
+          <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
+            {copy.benefits.foundation.cards.map((card) => (
+              <div
+                key={card.id}
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-surface)] p-6"
+              >
+                <div className="space-y-2.5">
+                  <span className="inline-flex size-10 items-center justify-center rounded-xl border border-[var(--plat-accent-border)] bg-[var(--plat-accent-soft)] text-[var(--plat-accent-ink)]">
+                    <FoundationIcon id={card.id} />
                   </span>
-                  <span className="text-xs font-semibold text-[var(--plat-fg-subtle)] uppercase">
-                    {copy.pricing.basic.badge}
-                  </span>
+                  <h3 className="text-base font-bold text-[var(--plat-fg)]">
+                    {card.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[var(--plat-fg-muted)]">
+                    {card.body}
+                  </p>
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-baseline gap-2">
-                  <span className="font-landing-display text-4xl font-extrabold text-[var(--plat-fg)] sm:text-5xl">
-                    {showBasicPrice
-                      ? formatPlatformPrice(basicAmount!, currency, locale)
-                      : copy.pricing.consultPrice}
-                  </span>
-                  {showBasicPrice && (
-                    <span className="text-sm text-[var(--plat-fg-muted)]">
-                      {periodLabel}
+                {card.ctaLabel && (
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--plat-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--plat-accent-fg)]">
+                      <MessageCircle className="size-3.5" aria-hidden="true" />
+                      {card.ctaLabel}
                     </span>
-                  )}
-                </div>
-
-                <p className="mt-2 text-sm text-[var(--plat-fg-muted)]">
-                  {copy.pricing.basic.description}
-                </p>
-
-                <ul className="mt-6 space-y-3 border-t border-[var(--plat-border)] pt-6 text-sm">
-                  {copy.pricing.rows.map((row) => (
-                    <li
-                      key={row.feature}
-                      className="flex items-center justify-between gap-3"
-                    >
-                      <span className="text-[var(--plat-fg-muted)]">{row.feature}</span>
-                      {typeof row.basic === "boolean" ? (
-                        row.basic ? (
-                          <Check className="size-4 shrink-0 text-[var(--plat-accent-ink)]" />
-                        ) : (
-                          <X className="size-4 shrink-0 text-[var(--plat-fg-subtle)]/50" />
-                        )
-                      ) : (
-                        <span className="shrink-0 font-semibold text-[var(--plat-fg)]">
-                          {row.basic}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                  </div>
+                )}
               </div>
-
-              <div className="mt-8">
-                <PlanContactButton
-                  planLabel={copy.pricing.basic.name}
-                  ctaLabel={copy.pricing.basic.cta}
-                  waMessage={copy.whatsappMessages.planBasic}
-                  whatsapp={settings.sales_whatsapp}
-                  email={settings.sales_email}
-                />
-              </div>
-            </div>
-
-            {/* Plan Pro */}
-            <div className="relative flex flex-col justify-between rounded-3xl border-2 border-emerald-500 bg-zinc-950 p-6 text-zinc-50 shadow-xl sm:p-8">
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-emerald-300 uppercase">
-                    {copy.pricing.pro.name}
-                  </span>
-                  <span className="rounded-full bg-[#34D399] px-3 py-1 text-xs font-bold text-[#052E16] uppercase">
-                    {copy.pricing.pro.badge}
-                  </span>
-                </div>
-
-                <div className="mt-5 flex flex-wrap items-baseline gap-2">
-                  <span className="font-landing-display text-4xl font-extrabold text-white sm:text-5xl">
-                    {showProPrice
-                      ? formatPlatformPrice(proAmount!, currency, locale)
-                      : copy.pricing.consultPrice}
-                  </span>
-                  {showProPrice && (
-                    <span className="text-sm text-zinc-400">
-                      {periodLabel}
-                    </span>
-                  )}
-                </div>
-
-                <p className="mt-2 text-sm text-zinc-300">
-                  {copy.pricing.pro.description}
-                </p>
-
-                <ul className="mt-6 space-y-3 border-t border-white/15 pt-6 text-sm">
-                  {copy.pricing.rows.map((row) => (
-                    <li
-                      key={row.feature}
-                      className="flex items-center justify-between gap-3"
-                    >
-                      <span className="text-zinc-300">{row.feature}</span>
-                      {typeof row.pro === "boolean" ? (
-                        row.pro ? (
-                          <Check className="size-4 shrink-0 text-emerald-400" />
-                        ) : (
-                          <X className="size-4 shrink-0 text-zinc-600" />
-                        )
-                      ) : (
-                        <span className="shrink-0 font-semibold text-emerald-300">
-                          {row.pro}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="mt-8">
-                <PlanContactButton
-                  planLabel={copy.pricing.pro.name}
-                  ctaLabel={copy.pricing.pro.cta}
-                  waMessage={copy.whatsappMessages.planPro}
-                  whatsapp={settings.sales_whatsapp}
-                  email={settings.sales_email}
-                  highlighted
-                />
-              </div>
-            </div>
+            ))}
           </div>
-
-          {locale === "es-AR" && settings.pricing_note && (
-            <p className="mt-6 text-center text-xs text-[var(--plat-fg-muted)] sm:text-sm">
-              {settings.pricing_note}
-            </p>
-          )}
         </div>
       </section>
 
-      {/* 6. PREGUNTAS FRECUENTES */}
+      {/* 6. COMPARATIVA DE PLANES */}
+      <PricingSection
+        copy={copy.pricing}
+        whatsappMessages={copy.whatsappMessages}
+        settings={settings}
+        locale={locale}
+        currency={currency}
+      />
+
+      {/* 7. PREGUNTAS FRECUENTES */}
       <section
-        id="faq"
-        className="border-t border-[var(--plat-border)] bg-[var(--plat-surface)] py-16 sm:py-20"
+        id="preguntas"
+        className="border-y border-[var(--plat-border)] bg-[var(--plat-surface-alt)] py-16 sm:py-20"
       >
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
           <div className="text-center">
-            <p className="text-xs font-bold tracking-widest text-[var(--plat-accent-ink)] uppercase">
+            <p className="text-xs font-semibold tracking-widest text-[var(--plat-accent-ink)] uppercase">
               {copy.faq.eyebrow}
             </p>
-            <h2 className="font-landing-display mt-2 text-3xl font-extrabold tracking-tight text-[var(--plat-fg)] uppercase sm:text-4xl">
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-[var(--plat-fg)] sm:text-4xl">
               {copy.faq.title}
             </h2>
           </div>
 
-          <div className="mt-10 space-y-3">
+          <div className="mt-10 divide-y divide-[var(--plat-border)] rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-surface)] px-5 sm:px-7">
             {copy.faq.items.map((item) => (
-              <details
-                key={item.q}
-                className="group rounded-2xl border border-[var(--plat-border)] bg-[var(--plat-bg)] px-5 py-4 open:bg-[var(--plat-surface)] open:shadow-xs"
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-[var(--plat-fg)] sm:text-base">
+              <details key={item.q} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-sm font-semibold text-[var(--plat-fg)] sm:text-base">
                   <span>{item.q}</span>
-                  <ChevronDown className="size-4 shrink-0 text-[var(--plat-accent-ink)] transition-transform group-open:rotate-180" />
+                  <ChevronDown className="size-4 shrink-0 text-[var(--plat-accent-ink)] transition-transform duration-200 group-open:rotate-180" />
                 </summary>
-                <p className="mt-3 text-sm leading-relaxed text-[var(--plat-fg-muted)]">
+                <p className="pb-5 text-sm leading-relaxed text-[var(--plat-fg-muted)]">
                   {item.a}
                 </p>
               </details>
@@ -661,85 +837,185 @@ export function ClubifyLanding({
         </div>
       </section>
 
-      {/* 7. CTA FINAL + FOOTER */}
-      <section className="border-t border-zinc-800 bg-zinc-950 py-14 text-zinc-50">
-        <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
-          <h2 className="font-landing-display text-3xl font-extrabold uppercase sm:text-4xl">
-            {copy.finalCta.title}
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-zinc-300 sm:text-base">
-            {copy.finalCta.subtitle}
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <TrackedCtaLink
-              href={demoCtaHref}
-              target={demoCtaExternal ? "_blank" : undefined}
-              rel={demoCtaExternal ? "noopener noreferrer" : undefined}
-              eventName="landing_demo_cta_click"
-              eventParams={{ location: "final_cta", locale }}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#34D399] px-6 text-sm font-bold text-[#052E16] transition-colors hover:bg-[#10B981]"
+      {/* 8. BANNER DE CIERRE */}
+      <section className="py-16 sm:py-20">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="relative overflow-hidden rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/80 via-white to-zinc-50 px-6 py-12 text-center shadow-sm sm:px-12 sm:py-16 dark:border-emerald-500/20 dark:from-emerald-950/25 dark:via-zinc-900 dark:to-zinc-900">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-8 -bottom-10 opacity-[0.06]"
             >
-              <MessageCircle className="size-4" />
-              {copy.finalCta.whatsappBtn}
-            </TrackedCtaLink>
-            <Link
-              href={panelHref ?? "/login"}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/20 bg-white/8 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
-            >
-              {panelHref ? copy.nav.panel : copy.finalCta.loginLink}
-            </Link>
+              <BrandLogo variant="color" layout="isotype" className="h-56 w-auto dark:hidden" />
+              <BrandLogo variant="white" layout="isotype" className="hidden h-56 w-auto dark:block" />
+            </div>
+
+            <div className="relative z-10 mx-auto max-w-2xl">
+              <h2 className="text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl dark:text-zinc-50">
+                {copy.finalCta.title}
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-300">
+                {copy.finalCta.subtitle}
+              </p>
+
+              <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                <TrackedCtaLink
+                  href={demoCtaHref}
+                  target={demoCtaExternal ? "_blank" : undefined}
+                  rel={demoCtaExternal ? "noopener noreferrer" : undefined}
+                  eventName="landing_demo_cta_click"
+                  eventParams={{ location: "final_cta", locale }}
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-emerald-700 sm:w-auto"
+                >
+                  <MessageCircle className="size-4" />
+                  {copy.finalCta.whatsappBtn}
+                </TrackedCtaLink>
+
+                {demoClub && (
+                  <TrackedCtaLink
+                    href={`/${demoClub.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    eventName="landing_demo_club_click"
+                    eventParams={{
+                      location: "final_cta",
+                      club_slug: demoClub.slug,
+                      locale,
+                    }}
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-5 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-50 sm:w-auto dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
+                  >
+                    {copy.finalCta.demoBtn}
+                    <ExternalLink className="size-4 text-emerald-600 dark:text-emerald-400" />
+                  </TrackedCtaLink>
+                )}
+              </div>
+
+              <p className="mt-5 text-xs text-zinc-600 dark:text-zinc-400">
+                {copy.finalCta.loginPrefix}{" "}
+                <Link
+                  href={panelHref ?? "/login"}
+                  className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                >
+                  {panelHref ? copy.nav.panel : copy.finalCta.loginLink}
+                </Link>
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-zinc-800 bg-black py-8 text-zinc-400">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs sm:flex-row sm:px-6">
-          <div className="flex items-center gap-3">
+      {/* FOOTER INSTITUCIONAL */}
+      <footer className="border-t border-zinc-800 bg-zinc-950 py-12 text-zinc-400">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 text-xs sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+          <div className="space-y-3">
             <BrandLogo variant="white" layout="full" className="h-7 w-auto" />
+            <p className="font-semibold text-zinc-200">{copy.footer.tagline}</p>
+            <p className="leading-relaxed text-zinc-400">
+              {copy.footer.description}
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            {primaryWaHref && (
-              <a
-                href={primaryWaHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 hover:text-white"
-              >
-                <MessageCircle className="size-3.5 text-emerald-400" />
-                WhatsApp
-              </a>
-            )}
-            {settings.sales_email && (
-              <a
-                href={`mailto:${settings.sales_email}`}
-                className="inline-flex items-center gap-1 hover:text-white"
-              >
-                <Mail className="size-3.5 text-emerald-400" />
-                {settings.sales_email}
-              </a>
-            )}
-            {settings.instagram_url && (
-              <a
-                href={settings.instagram_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 hover:text-white"
-              >
-                <Camera className="size-3.5 text-emerald-400" />
-                Instagram
-              </a>
-            )}
-            <Link href="/terminos" className="hover:text-white">
-              {legalUi.termsLink}
-            </Link>
-            <Link href="/privacidad" className="hover:text-white">
-              {legalUi.privacyLink}
-            </Link>
-            <Link href="/login" className="hover:text-white">
-              {copy.footer.panelAccess}
-            </Link>
+          <div>
+            <p className="font-semibold tracking-wider text-zinc-200 uppercase">
+              {copy.footer.navTitle}
+            </p>
+            <ul className="mt-3 space-y-2">
+              <li>
+                <a href="#como-funciona" className="hover:text-white">
+                  {copy.nav.howItWorks}
+                </a>
+              </li>
+              <li>
+                <a href="#beneficios" className="hover:text-white">
+                  {copy.nav.benefits}
+                </a>
+              </li>
+              <li>
+                <a href="#planes" className="hover:text-white">
+                  {copy.nav.plans}
+                </a>
+              </li>
+              <li>
+                <a href="#preguntas" className="hover:text-white">
+                  {copy.nav.faq}
+                </a>
+              </li>
+            </ul>
           </div>
+
+          <div>
+            <p className="font-semibold tracking-wider text-zinc-200 uppercase">
+              {copy.footer.legalTitle}
+            </p>
+            <ul className="mt-3 space-y-2">
+              <li>
+                <Link href="/terminos" className="hover:text-white">
+                  {legalUi.termsLink}
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacidad" className="hover:text-white">
+                  {legalUi.privacyLink}
+                </Link>
+              </li>
+              <li>
+                <Link href="/login" className="hover:text-white">
+                  {copy.footer.panelAccess}
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="font-semibold tracking-wider text-zinc-200 uppercase">
+              {copy.footer.contactTitle}
+            </p>
+            <ul className="mt-3 space-y-2">
+              {primaryWaHref && (
+                <li>
+                  <a
+                    href={primaryWaHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 hover:text-white"
+                  >
+                    <MessageCircle className="size-3.5 text-emerald-400" />
+                    WhatsApp
+                  </a>
+                </li>
+              )}
+              {settings.sales_email && (
+                <li>
+                  <a
+                    href={`mailto:${settings.sales_email}`}
+                    className="inline-flex items-center gap-1.5 hover:text-white"
+                  >
+                    <Mail className="size-3.5 text-emerald-400" />
+                    {settings.sales_email}
+                  </a>
+                </li>
+              )}
+              {settings.instagram_url && (
+                <li>
+                  <a
+                    href={settings.instagram_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 hover:text-white"
+                  >
+                    <Camera className="size-3.5 text-emerald-400" />
+                    Instagram
+                  </a>
+                </li>
+              )}
+            </ul>
+          </div>
+        </div>
+
+        <div className="mx-auto mt-10 flex max-w-6xl flex-col items-center justify-between gap-2 border-t border-zinc-800/80 px-4 pt-6 text-[11px] text-zinc-500 sm:flex-row sm:px-6">
+          <p>
+            © {new Date().getFullYear()} Grex Club. {copy.footer.rights}
+          </p>
+          <p>{copy.footer.tagline}</p>
         </div>
       </footer>
     </PlatformThemeProvider>
