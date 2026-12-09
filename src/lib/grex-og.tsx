@@ -7,7 +7,7 @@ export const GREX_OG_SIZE = {
   height: 630,
 };
 
-export const GREX_OG_ALT = "Grex Club — Presencia digital de primera";
+export const GREX_OG_ALT = "GREX:Club — Tu escudo en la web";
 
 function resolveSiteHost(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL || "https://grexclub.vercel.app";
@@ -43,13 +43,13 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
           position: "relative",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#09090B",
+          backgroundColor: "#0D0D0D",
           color: "#FAFAFA",
           padding: "56px 72px",
           overflow: "hidden",
         }}
       >
-        {/* Detalles geométricos sutiles en Verde Esmeralda */}
+        {/* Detalles geométricos sutiles en Bold Blue / Light Blue */}
         <div
           style={{
             position: "absolute",
@@ -57,7 +57,7 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
             left: 0,
             right: 0,
             height: 10,
-            backgroundColor: "#10B981",
+            backgroundColor: "#4260E6",
             display: "flex",
           }}
         />
@@ -70,7 +70,7 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
             height: 440,
             borderRadius: 9999,
             background:
-              "radial-gradient(circle, rgba(16,185,129,0.22) 0%, rgba(16,185,129,0) 70%)",
+              "radial-gradient(circle, rgba(66,96,230,0.28) 0%, rgba(25,36,132,0) 70%)",
             display: "flex",
           }}
         />
@@ -81,14 +81,14 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
             bottom: -40,
             width: 240,
             height: 240,
-            border: "2px solid rgba(16,185,129,0.22)",
+            border: "2px solid rgba(66,96,230,0.28)",
             borderRadius: 36,
             transform: "rotate(18deg)",
             display: "flex",
           }}
         />
 
-        {/* Header: Marca Grex Club */}
+        {/* Header: Marca GREX:Club */}
         <div
           style={{
             display: "flex",
@@ -105,44 +105,38 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
               width: 74,
               height: 74,
               borderRadius: 18,
-              backgroundColor: "rgba(255,255,255,0.08)",
-              border: "1px solid rgba(255,255,255,0.16)",
+              backgroundColor: "rgba(25,36,132,0.38)",
+              border: "1px solid rgba(66,96,230,0.45)",
             }}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 238.55 275"
-              width={43}
-              height={50}
+              viewBox="0 0 78 61"
+              width={46}
+              height={36}
             >
               <path
                 fill="#FFFFFF"
-                d="M232.75,47.34,119.27,0,5.79,47.34S-38.76,222.78,119.27,275C277.31,222.78,232.75,47.34,232.75,47.34ZM119.27,244.6V133.67H31c-4.11-26.72-2-51.36.1-65.86L119.27,31V133.67h88.28q-.36,2.36-.78,4.74C197.46,190,168,225.7,119.27,244.6Z"
-              />
-              <path
-                fill="#FFFFFF"
-                d="M146.22,159.57a15.78,15.78,0,0,1,5.34-3.5,18.12,18.12,0,0,1,6.77-1.24,16.83,16.83,0,0,1,7.26,1.58,18,18,0,0,1,6,4.66l7.89-7.22a24,24,0,0,0-9.32-6.95,33.44,33.44,0,0,0-23.73-.38,26.9,26.9,0,0,0-9.1,5.68,26,26,0,0,0-6,8.65,28.85,28.85,0,0,0,0,21.81,26.35,26.35,0,0,0,6,8.65,26.62,26.62,0,0,0,9.06,5.68,31.73,31.73,0,0,0,11.32,2,31.06,31.06,0,0,0,12.49-2.41,24.24,24.24,0,0,0,9.32-7l-7.89-7.22a18.5,18.5,0,0,1-6,4.7,16.43,16.43,0,0,1-7.26,1.62,18.12,18.12,0,0,1-6.77-1.24,15.67,15.67,0,0,1-8.84-8.84,19.51,19.51,0,0,1,0-13.69A15.83,15.83,0,0,1,146.22,159.57Z"
-              />
-              <path
-                fill="#FFFFFF"
-                d="M89.31,93.43H81.62v7.68H89v7.8a19.62,19.62,0,0,1-2.45,1.1,21.19,21.19,0,0,1-7,1.2,17.87,17.87,0,0,1-6.89-1.28,16.53,16.53,0,0,1-5.42-3.54A15.23,15.23,0,0,1,63.63,101a19.09,19.09,0,0,1,0-13.59,15.25,15.25,0,0,1,3.54-5.35,16,16,0,0,1,5.46-3.51,18.77,18.77,0,0,1,6.93-1.24A18.56,18.56,0,0,1,87,78.78a19.46,19.46,0,0,1,6.33,4.56l7.76-7.24a25.08,25.08,0,0,0-9.46-6.78A32.7,32.7,0,0,0,79,67a32.55,32.55,0,0,0-11.6,2,27.29,27.29,0,0,0-9.19,5.68,26,26,0,0,0-6.07,8.67,29,29,0,0,0,0,21.85,26.27,26.27,0,0,0,15.11,14.35,32.31,32.31,0,0,0,11.53,2,39.19,39.19,0,0,0,11.3-1.69,31.42,31.42,0,0,0,10-5V93.43H89.31Z"
+                d="M77.11,57.37V39.78S73.54,23.51,59.66,23.51H28.8A1.79,1.79,0,0,0,27,25.29V35.61a1.79,1.79,0,0,0,1.79,1.78H57.37a2,2,0,0,1,2,2h0a2,2,0,0,1-2,2H26.56A11.13,11.13,0,0,1,17.91,30c0-9.67,9.1-10.81,9.1-10.81H75.33a1.78,1.78,0,0,0,1.78-1.78V3.23a1.78,1.78,0,0,0-1.78-1.78H26.1S0,2.63,0,30.3,25.76,59.15,25.76,59.15H75.33A1.77,1.77,0,0,0,77.11,57.37Z"
               />
             </svg>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <span
+            <div
               style={{
                 fontFamily: barlowFont ? '"Barlow Condensed"' : "sans-serif",
                 fontSize: 46,
                 fontWeight: 800,
                 letterSpacing: "0.04em",
                 lineHeight: 1,
-                color: "#FFFFFF",
+                display: "flex",
+                alignItems: "baseline",
               }}
             >
-              GREX CLUB
-            </span>
+              <span style={{ color: "#FFFFFF" }}>GREX</span>
+              <span style={{ color: "#6B85FF" }}>:Club</span>
+            </div>
             <span
               style={{
                 fontSize: 18,
@@ -178,8 +172,8 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
               flexDirection: "column",
             }}
           >
-            <span>Presencia digital</span>
-            <span style={{ color: "#34D399" }}>de primera</span>
+            <span>Tu escudo</span>
+            <span style={{ color: "#6B85FF" }}>en la web</span>
           </div>
 
           <div
@@ -224,7 +218,7 @@ export async function renderGrexOgImage(): Promise<ImageResponse> {
                 width: 10,
                 height: 10,
                 borderRadius: 9999,
-                backgroundColor: "#10B981",
+                backgroundColor: "#4260E6",
                 display: "flex",
               }}
             />

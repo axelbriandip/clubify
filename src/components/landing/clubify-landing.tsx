@@ -78,9 +78,9 @@ function MiniCrest({
   accent,
 }: {
   initials: string;
-  accent: "emerald" | "zinc";
+  accent: "blue" | "zinc";
 }) {
-  const fill = accent === "emerald" ? "#059669" : "#52525b";
+  const fill = accent === "blue" ? "#192484" : "#52525b";
   return (
     <svg
       viewBox="0 0 32 36"
@@ -120,18 +120,18 @@ function PlayerPortrait({
   const bgClass = isKeeper
     ? "bg-amber-500/15 ring-1 ring-amber-500/25"
     : isPro
-      ? "bg-emerald-500/15 ring-1 ring-emerald-500/30"
+      ? "bg-[#4260E6]/15 ring-1 ring-[#4260E6]/30"
       : "bg-zinc-500/10 ring-1 ring-zinc-500/20";
   const jerseyFill = isKeeper
     ? "#D97706"
     : isPro
-      ? "#059669"
+      ? "#192484"
       : "#3F3F46";
   const stripeFill = isKeeper
     ? "#FEF3C7"
     : isPro
-      ? "#A7F3D0"
-      : "#10B981";
+      ? "#9DB0FF"
+      : "#4260E6";
 
   return (
     <div
@@ -361,7 +361,7 @@ export function ClubifyLanding({
             </div>
 
             {/* Con Grex Club */}
-            <div className="flex flex-col rounded-2xl border border-[var(--plat-accent-border)] border-t-2 border-t-emerald-500 bg-[var(--plat-surface)] p-6 shadow-sm sm:p-8">
+            <div className="flex flex-col rounded-2xl border border-[var(--plat-accent-border)] border-t-2 border-t-[#4260E6] bg-[var(--plat-surface)] p-6 shadow-sm sm:p-8">
               <span className="inline-block w-fit rounded-full border border-[var(--plat-accent-border)] bg-[var(--plat-accent-soft)] px-3 py-1 text-[11px] font-semibold tracking-wide text-[var(--plat-accent-ink)] uppercase">
                 {copy.beforeAfter.afterBadge}
               </span>
@@ -402,7 +402,7 @@ export function ClubifyLanding({
           <div className="relative mt-12 grid gap-6 md:grid-cols-3">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-11 right-20 left-20 hidden h-0.5 bg-gradient-to-r from-emerald-500/30 via-[var(--plat-border)] to-emerald-500/30 md:block"
+              className="pointer-events-none absolute top-11 right-20 left-20 hidden h-0.5 bg-gradient-to-r from-[#4260E6]/35 via-[var(--plat-border)] to-[#4260E6]/35 md:block"
             />
             {copy.howItWorks.steps.map((step, idx) => (
               <div
@@ -441,7 +441,7 @@ export function ClubifyLanding({
                     <span className="text-xs font-bold text-[var(--plat-fg)]">
                       {copy.howItWorks.dual.panelHeaderTitle}
                     </span>
-                    <span className="size-2 rounded-full bg-emerald-500" />
+                    <span className="size-2 rounded-full bg-[#4260E6]" />
                   </div>
 
                   <div className="mt-2.5 space-y-2.5">
@@ -468,9 +468,9 @@ export function ClubifyLanding({
                       <p className="text-[10px] font-semibold text-[var(--plat-fg-subtle)]">
                         {copy.howItWorks.dual.panelPhotoLabel}
                       </p>
-                      <div className="mt-1 flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5">
+                      <div className="mt-1 flex items-center gap-2 rounded-lg border border-[#4260E6]/30 bg-[#4260E6]/10 px-2.5 py-1.5">
                         <MiniSportCover className="h-6 w-9 shrink-0 rounded" />
-                        <span className="inline-flex min-w-0 items-center gap-1 truncate text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                        <span className="inline-flex min-w-0 items-center gap-1 truncate text-[11px] font-medium text-[#192484] dark:text-[#6B85FF]">
                           <Check className="size-3 shrink-0" aria-hidden="true" />
                           {copy.howItWorks.dual.panelPhotoStatus}
                         </span>
@@ -510,7 +510,7 @@ export function ClubifyLanding({
                   <div className="relative">
                     <MiniSportCover className="h-24" />
                     <div className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-1 backdrop-blur-xs">
-                      <MiniCrest initials="CAC" accent="emerald" />
+                      <MiniCrest initials="CAC" accent="blue" />
                       <span className="text-[10px] font-bold text-white">
                         {copy.howItWorks.dual.chatDomain}
                       </span>
@@ -682,7 +682,7 @@ export function ClubifyLanding({
                 </div>
                 <div className="mt-3.5 flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <MiniCrest initials="CAC" accent="emerald" />
+                    <MiniCrest initials="CAC" accent="blue" />
                     <span className="truncate text-xs font-bold text-[var(--plat-fg)]">
                       {copy.benefits.matches.homeTeam}
                     </span>
@@ -840,7 +840,7 @@ export function ClubifyLanding({
       {/* 8. BANNER DE CIERRE */}
       <section className="py-16 sm:py-20">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
-          <div className="relative overflow-hidden rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/80 via-white to-zinc-50 px-6 py-12 text-center shadow-sm sm:px-12 sm:py-16 dark:border-emerald-500/20 dark:from-emerald-950/25 dark:via-zinc-900 dark:to-zinc-900">
+          <div className="relative overflow-hidden rounded-3xl border border-[#4260E6]/25 bg-gradient-to-br from-[#4260E6]/10 via-white to-[#FAFAFA] px-6 py-12 text-center shadow-sm sm:px-12 sm:py-16 dark:border-[#6B85FF]/25 dark:from-[#192484]/30 dark:via-[#161619] dark:to-[#161619]">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-8 -bottom-10 opacity-[0.06]"
@@ -850,7 +850,7 @@ export function ClubifyLanding({
             </div>
 
             <div className="relative z-10 mx-auto max-w-2xl">
-              <h2 className="text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl dark:text-zinc-50">
+              <h2 className="text-3xl font-extrabold tracking-tight text-[#0D0D0D] sm:text-4xl dark:text-[#FAFAFA]">
                 {copy.finalCta.title}
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-300">
@@ -864,7 +864,7 @@ export function ClubifyLanding({
                   rel={demoCtaExternal ? "noopener noreferrer" : undefined}
                   eventName="landing_demo_cta_click"
                   eventParams={{ location: "final_cta", locale }}
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-emerald-700 sm:w-auto"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#192484] px-6 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#2536B0] sm:w-auto dark:bg-[#4260E6] dark:hover:bg-[#3550CF]"
                 >
                   <MessageCircle className="size-4" />
                   {copy.finalCta.whatsappBtn}
@@ -884,7 +884,7 @@ export function ClubifyLanding({
                     className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-5 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-50 sm:w-auto dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
                   >
                     {copy.finalCta.demoBtn}
-                    <ExternalLink className="size-4 text-emerald-600 dark:text-emerald-400" />
+                    <ExternalLink className="size-4 text-[#192484] dark:text-[#6B85FF]" />
                   </TrackedCtaLink>
                 )}
               </div>
@@ -893,7 +893,7 @@ export function ClubifyLanding({
                 {copy.finalCta.loginPrefix}{" "}
                 <Link
                   href={panelHref ?? "/login"}
-                  className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                  className="font-semibold text-[#192484] hover:underline dark:text-[#6B85FF]"
                 >
                   {panelHref ? copy.nav.panel : copy.finalCta.loginLink}
                 </Link>
@@ -904,7 +904,7 @@ export function ClubifyLanding({
       </section>
 
       {/* FOOTER INSTITUCIONAL */}
-      <footer className="border-t border-zinc-800 bg-zinc-950 py-12 text-zinc-400">
+      <footer className="border-t border-zinc-800 bg-[#0D0D0D] py-12 text-zinc-400">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 text-xs sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
           <div className="space-y-3">
             <BrandLogo variant="white" layout="full" className="h-7 w-auto" />
@@ -978,7 +978,7 @@ export function ClubifyLanding({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 hover:text-white"
                   >
-                    <MessageCircle className="size-3.5 text-emerald-400" />
+                    <MessageCircle className="size-3.5 text-[#6B85FF]" />
                     WhatsApp
                   </a>
                 </li>
@@ -989,7 +989,7 @@ export function ClubifyLanding({
                     href={`mailto:${settings.sales_email}`}
                     className="inline-flex items-center gap-1.5 hover:text-white"
                   >
-                    <Mail className="size-3.5 text-emerald-400" />
+                    <Mail className="size-3.5 text-[#6B85FF]" />
                     {settings.sales_email}
                   </a>
                 </li>
@@ -1002,7 +1002,7 @@ export function ClubifyLanding({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 hover:text-white"
                   >
-                    <Camera className="size-3.5 text-emerald-400" />
+                    <Camera className="size-3.5 text-[#6B85FF]" />
                     Instagram
                   </a>
                 </li>

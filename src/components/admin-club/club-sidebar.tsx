@@ -346,11 +346,11 @@ export function ClubShell({
       {/* Columna principal */}
       <div className="flex min-w-0 flex-1 flex-col">
         {isSuperAdmin && (
-          <div className="border-b border-zinc-800 bg-zinc-950 px-4 py-2 text-xs text-zinc-100">
+          <div className="border-b border-zinc-800 bg-[#0D0D0D] px-4 py-2 text-xs text-zinc-100">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-2">
-                <ShieldAlert className="size-3.5 shrink-0 text-emerald-400" />
-                <span className="hidden rounded border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-300 uppercase sm:inline">
+                <ShieldAlert className="size-3.5 shrink-0 text-[#6B85FF]" />
+                <span className="hidden rounded border border-[#6B85FF]/35 bg-[#4260E6]/20 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-[#9DB0FF] uppercase sm:inline">
                   Grex Club
                 </span>
                 <span>
@@ -362,7 +362,7 @@ export function ClubShell({
                 href={`/superadmin/clubes/${club.id}`}
                 className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/10 px-2.5 py-1 font-medium text-white transition-colors hover:bg-white/20"
               >
-                <ArrowLeft className="size-3 text-emerald-400" />
+                <ArrowLeft className="size-3 text-[#6B85FF]" />
                 {copy.nav.backToSuperadmin}
               </Link>
             </div>

@@ -222,7 +222,7 @@ export function PricingSection({
                 )}
               >
                 <span>{copy.billingToggle.annual}</span>
-                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="rounded-full bg-[#4260E6]/15 px-2 py-0.5 text-[10px] font-bold text-[#192484] dark:bg-[#4260E6]/20 dark:text-[#6B85FF]">
                   {copy.billingToggle.annualBadge}
                 </span>
               </button>
@@ -318,7 +318,7 @@ export function PricingSection({
           </div>
 
           {/* Plan Pro */}
-          <div className="relative flex flex-col justify-between rounded-2xl bg-[var(--plat-surface)] p-6 shadow-md ring-2 ring-emerald-500 sm:p-8">
+          <div className="relative flex flex-col justify-between rounded-2xl bg-[var(--plat-surface)] p-6 shadow-md ring-2 ring-[#4260E6] sm:p-8">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="rounded-full border border-[var(--plat-accent-border)] bg-[var(--plat-accent-soft)] px-3 py-1 text-xs font-bold text-[var(--plat-accent-ink)] uppercase">

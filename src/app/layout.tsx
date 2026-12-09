@@ -19,13 +19,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(getSiteBaseUrl()),
   applicationName: "Grex Club",
   title: {
-    default: "Grex Club — Presencia digital de primera",
+    default: "GREX:Club — Tu escudo en la web",
     template: "%s · Grex Club",
   },
   description:
     "Portales oficiales autoadministrables para clubes deportivos: partidos, planteles, noticias, socios y sponsors. Autoadministrable desde el celular.",
   openGraph: {
-    title: "Grex Club — Presencia digital de primera",
+    title: "GREX:Club — Tu escudo en la web",
     description:
       "Portales oficiales autoadministrables para clubes deportivos: partidos, planteles, noticias, socios y sponsors.",
     locale: "es_AR",
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Grex Club — Presencia digital de primera",
+    title: "GREX:Club — Tu escudo en la web",
     description:
       "Portales oficiales autoadministrables para clubes deportivos: partidos, planteles, noticias, socios y sponsors.",
   },

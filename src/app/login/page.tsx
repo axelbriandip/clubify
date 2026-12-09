@@ -89,26 +89,26 @@ export default async function LoginPage({
       className={`${barlowCondensed.variable} ${plusJakartaSans.variable} font-landing-sans login-root grid min-h-screen bg-[var(--plat-bg)] text-[var(--plat-fg)] lg:grid-cols-2`}
     >
       {/* Panel izquierdo institucional (desktop) */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-zinc-950 p-10 text-zinc-50 lg:flex xl:p-14">
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-[#0D0D0D] p-10 text-zinc-50 lg:flex xl:p-14">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-70"
+          className="pointer-events-none absolute inset-0 opacity-75"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.20), transparent 48%), radial-gradient(circle at 80% 85%, rgba(255, 255, 255, 0.06), transparent 45%)",
+              "radial-gradient(circle at 20% 20%, rgba(66, 96, 230, 0.26), transparent 50%), radial-gradient(circle at 80% 85%, rgba(25, 36, 132, 0.22), transparent 48%)",
           }}
         />
 
         <div className="relative z-10">
           <Link href="/" className="inline-block">
-            <BrandLogo variant="white" layout="full" className="h-9 w-auto" />
+            <BrandLogo variant="white" layout="stacked" className="h-12 w-auto" />
           </Link>
         </div>
 
         <div className="relative z-10 max-w-md space-y-6">
           <h1 className="font-landing-display text-4xl leading-none font-extrabold uppercase xl:text-5xl">
             {copy.heroTitleStart}
-            <span className="text-emerald-400">{copy.heroTitleAccent}</span>
+            <span className="text-[#6B85FF]">{copy.heroTitleAccent}</span>
           </h1>
           <p className="text-sm leading-relaxed text-zinc-300">
             {copy.heroSubtitle}
@@ -116,7 +116,7 @@ export default async function LoginPage({
           <ul className="space-y-3 text-sm text-zinc-300">
             {copy.bullets.map((bullet) => (
               <li key={bullet} className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" />
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#6B85FF]" />
                 <span>{bullet}</span>
               </li>
             ))}

@@ -67,7 +67,7 @@ export function SuperAdminShell({
 
   const sidebarBody = (
     <div className="flex h-full flex-col">
-      <div className="h-1 w-full shrink-0 bg-emerald-600 dark:bg-emerald-400" />
+      <div className="h-1 w-full shrink-0 bg-[#192484] dark:bg-[#4260E6]" />
 
       <div className="border-b border-border px-4 py-4">
         <Link href="/superadmin" className="block" onClick={() => setOpen(false)}>
@@ -103,20 +103,20 @@ export function SuperAdminShell({
               className={cn(
                 "relative flex min-h-10 items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors",
                 active
-                  ? "border-emerald-500/25 bg-emerald-500/10 font-semibold text-emerald-700 shadow-2xs dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300"
+                  ? "border-[#4260E6]/25 bg-[#4260E6]/10 font-semibold text-[#192484] shadow-2xs dark:border-[#6B85FF]/30 dark:bg-[#4260E6]/15 dark:text-[#6B85FF]"
                   : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground"
               )}
             >
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-emerald-600 dark:bg-emerald-400"
+                  className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-[#192484] dark:bg-[#4260E6]"
                 />
               )}
               <Icon
                 className={cn(
                   "size-4 shrink-0",
-                  active && "text-emerald-600 dark:text-emerald-400"
+                  active && "text-[#192484] dark:text-[#6B85FF]"
                 )}
               />
               <span>{item.label}</span>

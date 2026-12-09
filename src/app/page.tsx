@@ -23,11 +23,11 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Grex Club — Presencia digital de primera",
+  title: "GREX:Club — Tu escudo en la web",
   description:
     "Portales oficiales autoadministrables para clubes deportivos: partidos, planteles, noticias con placas para redes, socios y sponsors. Autoadministrable desde el celular.",
   openGraph: {
-    title: "Grex Club — Presencia digital de primera",
+    title: "GREX:Club — Tu escudo en la web",
     description:
       "Mostrá partidos, planteles, noticias, campaña de socios y sponsors con los colores y escudos de tu club.",
     locale: "es_AR",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Grex Club — Presencia digital de primera",
+    title: "GREX:Club — Tu escudo en la web",
     description:
       "La web oficial de tu club, autoadministrable desde el celular.",
   },

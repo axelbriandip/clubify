@@ -167,7 +167,7 @@ export function LegalPageShell({
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-zinc-800 bg-black py-7 text-zinc-400">
+      <footer className="border-t border-zinc-800 bg-[#0D0D0D] py-7 text-zinc-400">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-4 text-xs sm:flex-row sm:px-6">
           <Link href="/" aria-label="Grex Club">
             <BrandLogo variant="white" layout="full" className="h-6 w-auto" />
@@ -178,7 +178,7 @@ export function LegalPageShell({
               href="/terminos"
               className={
                 currentPath === "/terminos"
-                  ? "font-semibold text-emerald-400"
+                  ? "font-semibold text-[#6B85FF]"
                   : "hover:text-white"
               }
             >
@@ -188,7 +188,7 @@ export function LegalPageShell({
               href="/privacidad"
               className={
                 currentPath === "/privacidad"
-                  ? "font-semibold text-emerald-400"
+                  ? "font-semibold text-[#6B85FF]"
                   : "hover:text-white"
               }
             >

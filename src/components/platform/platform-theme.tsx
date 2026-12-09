@@ -97,7 +97,7 @@ export function PlatformThemeToggle({
       )}
     >
       {isDark ? (
-        <Sun className="size-4 text-emerald-400" aria-hidden="true" />
+        <Sun className="size-4 text-[#6B85FF]" aria-hidden="true" />
       ) : (
         <Moon className="size-4" aria-hidden="true" />
       )}

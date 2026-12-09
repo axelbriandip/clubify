@@ -536,7 +536,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       loginLink: "Ingresar al panel",
     },
     footer: {
-      tagline: "Presencia digital de primera",
+      tagline: "Tu escudo en la web",
       description:
         "Webs oficiales autoadministrables para clubes e instituciones deportivas.",
       rights: "Todos los derechos reservados.",
@@ -889,7 +889,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       loginLink: "Acceder al panel",
     },
     footer: {
-      tagline: "Presencia digital de primera",
+      tagline: "Tu escudo en la web",
       description:
         "Webs oficiales autogestionables para clubes e instituciones deportivas.",
       rights: "Todos los derechos reservados.",
@@ -1242,7 +1242,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       loginLink: "Sign in to dashboard",
     },
     footer: {
-      tagline: "First-division digital presence",
+      tagline: "Your crest on the web",
       description:
         "Self-managed official websites for sports clubs and institutions.",
       rights: "All rights reserved.",

@@ -63,7 +63,7 @@ export function LocaleSwitcher({
             className={cn(
               "rounded-md px-2 py-1 text-[11px] font-semibold tracking-wide transition-colors",
               active
-                ? "bg-[var(--plat-accent,#059669)] text-[var(--plat-accent-fg,#FFFFFF)] shadow-xs"
+                ? "bg-[var(--plat-accent,#192484)] text-[var(--plat-accent-fg,#FFFFFF)] shadow-xs"
                 : "text-[var(--plat-fg-muted,#52525B)] hover:text-[var(--plat-fg,#09090B)]"
             )}
             title={LOCALE_META[loc].label}
@@ -115,7 +115,7 @@ export function CurrencySwitcher({
             className={cn(
               "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
               active
-                ? "bg-[var(--plat-accent,#059669)] text-[var(--plat-accent-fg,#FFFFFF)] shadow-xs"
+                ? "bg-[var(--plat-accent,#192484)] text-[var(--plat-accent-fg,#FFFFFF)] shadow-xs"
                 : "text-[var(--plat-fg-muted,#52525B)] hover:text-[var(--plat-fg,#09090B)]"
             )}
             aria-pressed={active}
