@@ -7,6 +7,7 @@ import {
   type ClubAccessContext,
 } from "@/lib/auth-guard";
 import {
+  CLUB_ABOUT_MAX_BLOCKS,
   SPONSOR_CATEGORY_COLUMNS,
   type SponsorCategory,
 } from "@/lib/clubs";
@@ -244,6 +245,12 @@ export async function createAboutBlock(
   if (!parsed.ok) return parsed;
 
   const current = await listOrdered(ctx, "club_about_blocks", clubId);
+  if (current.length >= CLUB_ABOUT_MAX_BLOCKS) {
+    return {
+      ok: false,
+      error: `Ya alcanzaste el máximo permitido de ${CLUB_ABOUT_MAX_BLOCKS} bloques.`,
+    };
+  }
   const { error } = await ctx.supabase.from("club_about_blocks").insert({
     club_id: clubId,
     ...parsed.data,

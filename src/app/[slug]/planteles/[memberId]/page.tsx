@@ -21,6 +21,7 @@ import { DOMINANT_SIDE_LABELS } from "@/lib/planteles";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import {
   getBannerImageStyle,
+  isSectionVisible,
   resolveSectionBanner,
 } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
@@ -69,6 +70,7 @@ export default async function PublicMemberDetailPage({
   // Guard estricto: ficha individual habilitada en Plan Club y Plan Pro
   if (
     !club ||
+    !isSectionVisible(club, "planteles") ||
     !PLAN_LIMITS[club.plan_type].canUseDetailedPlayerProfile ||
     !isValidUuid(memberId)
   ) {

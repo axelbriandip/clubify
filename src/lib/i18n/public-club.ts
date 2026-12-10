@@ -143,16 +143,20 @@ export type PublicClubCopy = {
       subtitle: string;
       nameLabel: string;
       namePlaceholder: string;
+      emailLabel: string;
+      emailPlaceholder: string;
       subjectLabel: string;
       subjectPlaceholder: string;
       messageLabel: string;
       messagePlaceholder: string;
       validationError: string;
+      invalidEmailError: string;
       submitButton: string;
-      mailGreetingPrefix: string;
-      mailGreetingMiddle: string;
-      mailSubjectLabel: string;
-      mailDefaultSubjectPrefix: string;
+      sendingButton: string;
+      successTitle: string;
+      successDescription: string;
+      sendAnotherButton: string;
+      sendError: string;
     };
   };
   membership: {
@@ -362,19 +366,26 @@ export const PUBLIC_CLUB_COPY: Record<AppLocale, PublicClubCopy> = {
           "El formulario por correo no está habilitado por el momento. Podés comunicarte por los canales de atención publicados.",
         title: "Escribinos un mensaje",
         subtitle:
-          "Completá tus datos y se abrirá tu aplicación de correo lista para enviar la consulta.",
+          "Completá tus datos y enviá tu consulta directo al correo oficial del club.",
         nameLabel: "Nombre *",
         namePlaceholder: "Tu nombre y apellido",
+        emailLabel: "Tu correo electrónico *",
+        emailPlaceholder: "tu@correo.com",
         subjectLabel: "Asunto",
         subjectPlaceholder: "Ej: Consulta sobre horarios o inscripciones",
         messageLabel: "Mensaje *",
         messagePlaceholder: "Escribí tu consulta...",
-        validationError: "Completá tu nombre y el mensaje antes de enviarlo.",
+        validationError:
+          "Completá tu nombre, correo electrónico y mensaje (mínimo 10 caracteres).",
+        invalidEmailError: "Ingresá un correo electrónico válido.",
         submitButton: "Enviar por correo",
-        mailGreetingPrefix: "Hola",
-        mailGreetingMiddle: "soy",
-        mailSubjectLabel: "Asunto:",
-        mailDefaultSubjectPrefix: "Consulta desde la web —",
+        sendingButton: "Enviando...",
+        successTitle: "¡Mensaje enviado!",
+        successDescription:
+          "El club recibió tu consulta y te responderá a la casilla que ingresaste.",
+        sendAnotherButton: "Enviar otra consulta",
+        sendError:
+          "No pudimos enviar tu mensaje en este momento. Probá nuevamente más tarde.",
       },
     },
     membership: {
@@ -587,19 +598,26 @@ export const PUBLIC_CLUB_COPY: Record<AppLocale, PublicClubCopy> = {
           "El formulario por correo no está habilitado por el momento. Puedes comunicarte por los canales de atención publicados.",
         title: "Envíanos un mensaje",
         subtitle:
-          "Completa tus datos y se abrirá tu aplicación de correo lista para enviar la consulta.",
+          "Completa tus datos y envía tu consulta directamente al correo oficial del club.",
         nameLabel: "Nombre *",
         namePlaceholder: "Tu nombre y apellidos",
+        emailLabel: "Tu correo electrónico *",
+        emailPlaceholder: "tu@correo.com",
         subjectLabel: "Asunto",
         subjectPlaceholder: "Ej: Consulta sobre horarios o inscripciones",
         messageLabel: "Mensaje *",
         messagePlaceholder: "Escribe tu consulta...",
-        validationError: "Completa tu nombre y el mensaje antes de enviarlo.",
+        validationError:
+          "Completa tu nombre, correo electrónico y mensaje (mínimo 10 caracteres).",
+        invalidEmailError: "Introduce un correo electrónico válido.",
         submitButton: "Enviar por correo",
-        mailGreetingPrefix: "Hola",
-        mailGreetingMiddle: "soy",
-        mailSubjectLabel: "Asunto:",
-        mailDefaultSubjectPrefix: "Consulta desde la web —",
+        sendingButton: "Enviando...",
+        successTitle: "¡Mensaje enviado!",
+        successDescription:
+          "El club ha recibido tu consulta y te responderá al correo que indicaste.",
+        sendAnotherButton: "Enviar otra consulta",
+        sendError:
+          "No hemos podido enviar tu mensaje en este momento. Inténtalo de nuevo más tarde.",
       },
     },
     membership: {
@@ -810,19 +828,26 @@ export const PUBLIC_CLUB_COPY: Record<AppLocale, PublicClubCopy> = {
           "The email form is currently disabled. Please reach out using the published contact channels.",
         title: "Send us a message",
         subtitle:
-          "Fill in your details and your email app will open ready to send your inquiry.",
+          "Fill in your details to send your inquiry directly to the club's official email.",
         nameLabel: "Name *",
         namePlaceholder: "Your full name",
+        emailLabel: "Your email address *",
+        emailPlaceholder: "you@example.com",
         subjectLabel: "Subject",
         subjectPlaceholder: "E.g. Schedule or registration inquiry",
         messageLabel: "Message *",
         messagePlaceholder: "Write your message...",
-        validationError: "Please enter your name and message before sending.",
-        submitButton: "Send via email",
-        mailGreetingPrefix: "Hello",
-        mailGreetingMiddle: "my name is",
-        mailSubjectLabel: "Subject:",
-        mailDefaultSubjectPrefix: "Website inquiry —",
+        validationError:
+          "Please enter your name, email address, and message (at least 10 characters).",
+        invalidEmailError: "Please enter a valid email address.",
+        submitButton: "Send message",
+        sendingButton: "Sending...",
+        successTitle: "Message sent!",
+        successDescription:
+          "The club received your inquiry and will reply to the email address you provided.",
+        sendAnotherButton: "Send another message",
+        sendError:
+          "We could not send your message right now. Please try again later.",
       },
     },
     membership: {

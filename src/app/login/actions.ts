@@ -25,6 +25,16 @@ export async function login(
   });
 
   if (error || !data.user) {
+    const msg = error?.message?.toLowerCase() ?? "";
+    if (
+      error?.code === "email_not_confirmed" ||
+      msg.includes("email not confirmed")
+    ) {
+      return {
+        error:
+          "Tu correo todavía no está confirmado. Revisá tu casilla y hacé clic en el enlace de confirmación.",
+      };
+    }
     return { error: "Email o contraseña incorrectos." };
   }
 

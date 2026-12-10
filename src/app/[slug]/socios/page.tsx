@@ -20,6 +20,7 @@ import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import {
   getBannerImageStyle,
+  isSectionVisible,
   resolveMembershipCta,
   resolveSectionBanner,
 } from "@/lib/public-helpers";
@@ -46,7 +47,7 @@ export default async function PublicSociosPage({
 }) {
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
-  if (!club) notFound();
+  if (!club || !isSectionVisible(club, "socios")) notFound();
   const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
   const copy = getPublicClubCopy(effectiveLocale);
 

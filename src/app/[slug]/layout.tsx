@@ -16,7 +16,11 @@ import {
   getPublicClubNavigationData,
   getPublicClubSponsors,
 } from "@/lib/public-club";
-import { getClubTheme, pickClubIconUrl } from "@/lib/public-helpers";
+import {
+  getClubTheme,
+  isSectionVisible,
+  pickClubIconUrl,
+} from "@/lib/public-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -133,11 +137,13 @@ export default async function PublicClubLayout({
         locale={effectiveLocale}
       />
       <main className="flex-1">{children}</main>
-      <SponsorsSection
-        categories={categories}
-        sponsors={sponsors}
-        locale={effectiveLocale}
-      />
+      {isSectionVisible(club, "sponsors") && (
+        <SponsorsSection
+          categories={categories}
+          sponsors={sponsors}
+          locale={effectiveLocale}
+        />
+      )}
       <PublicFooter
         club={club}
         contact={contact}

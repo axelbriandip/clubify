@@ -13,7 +13,12 @@ import {
 import { getPublicClubCopy } from "@/lib/i18n";
 import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import { getPublicClubBySlug } from "@/lib/public-club";
-import { resolveSectionBanner } from "@/lib/public-helpers";
+import {
+  formatAuthorityName,
+  formatAuthorityRole,
+  isSectionVisible,
+  resolveSectionBanner,
+} from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +49,7 @@ export default async function PublicClubQuienesSomosPage({
 }) {
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
-  if (!club) notFound();
+  if (!club || !isSectionVisible(club, "quienes_somos")) notFound();
   const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
   const copy = getPublicClubCopy(effectiveLocale);
 
@@ -85,16 +90,24 @@ export default async function PublicClubQuienesSomosPage({
             href: `/${club.slug}/club/quienes-somos`,
             active: true,
           },
-          {
-            label: copy.nav.history,
-            href: `/${club.slug}/club/historia`,
-            active: false,
-          },
-          {
-            label: copy.nav.contact,
-            href: `/${club.slug}/club/contacto`,
-            active: false,
-          },
+          ...(isSectionVisible(club, "historia")
+            ? [
+                {
+                  label: copy.nav.history,
+                  href: `/${club.slug}/club/historia`,
+                  active: false,
+                },
+              ]
+            : []),
+          ...(isSectionVisible(club, "contacto")
+            ? [
+                {
+                  label: copy.nav.contact,
+                  href: `/${club.slug}/club/contacto`,
+                  active: false,
+                },
+              ]
+            : []),
         ]}
       />
 
@@ -179,16 +192,24 @@ export default async function PublicClubQuienesSomosPage({
                             </div>
                           )}
                         </div>
-                        {auth.role && (
-                          <p
-                            className="mb-1 text-[11px] font-bold tracking-[0.14em] uppercase"
-                            style={{ color: "var(--club-accent)" }}
-                          >
-                            {auth.role}
-                          </p>
-                        )}
+                        {(() => {
+                          const formattedRole = formatAuthorityRole(
+                            auth.role,
+                            auth.gender
+                          );
+                          return (
+                            formattedRole && (
+                              <p
+                                className="mb-1 text-[11px] font-bold tracking-[0.14em] uppercase"
+                                style={{ color: "var(--club-accent)" }}
+                              >
+                                {formattedRole}
+                              </p>
+                            )
+                          );
+                        })()}
                         <p className="font-club-display text-xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
-                          {auth.first_name} {auth.last_name}
+                          {formatAuthorityName(auth.first_name, auth.last_name)}
                         </p>
                       </div>
                     ))}

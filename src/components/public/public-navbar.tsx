@@ -21,6 +21,7 @@ import type { Discipline, SquadCategory } from "@/lib/clubs";
 import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 import {
   getClubInitials,
+  isSectionVisible,
   pickClubCrest,
   type ClubTheme,
   type PublicClub,
@@ -81,10 +82,23 @@ export function PublicNavbar({
   const displayName = club.short_name || club.name;
 
   const clubSubLinks = [
-    { label: copy.nav.about, href: `${basePath}/club/quienes-somos` },
-    { label: copy.nav.history, href: `${basePath}/club/historia` },
-    { label: copy.nav.contact, href: `${basePath}/club/contacto` },
-  ];
+    isSectionVisible(club, "quienes_somos") && {
+      label: copy.nav.about,
+      href: `${basePath}/club/quienes-somos`,
+    },
+    isSectionVisible(club, "historia") && {
+      label: copy.nav.history,
+      href: `${basePath}/club/historia`,
+    },
+    isSectionVisible(club, "contacto") && {
+      label: copy.nav.contact,
+      href: `${basePath}/club/contacto`,
+    },
+  ].filter((x): x is { label: string; href: string } => Boolean(x));
+
+  const showPlanteles = isSectionVisible(club, "planteles");
+  const showNoticias = isSectionVisible(club, "noticias");
+  const showSocios = isSectionVisible(club, "socios");
 
   const isInicioActive = pathname === basePath || pathname === `${basePath}/`;
   const isClubActive = pathname.startsWith(`${basePath}/club`);
@@ -174,6 +188,7 @@ export function PublicNavbar({
           </Link>
 
           {/* Dropdown Club */}
+          {clubSubLinks.length > 0 && (
           <div
             className="relative"
             onMouseEnter={() => setOpenDropdown("club")}
@@ -230,8 +245,10 @@ export function PublicNavbar({
               </div>
             )}
           </div>
+          )}
 
           {/* Dropdown Planteles */}
+          {showPlanteles && (
           <div
             className="relative"
             onMouseEnter={() => setOpenDropdown("planteles")}
@@ -339,7 +356,9 @@ export function PublicNavbar({
               </div>
             )}
           </div>
+          )}
 
+          {showNoticias && (
           <Link
             href={`${basePath}/noticias`}
             onClick={() => setOpenDropdown(null)}
@@ -349,7 +368,9 @@ export function PublicNavbar({
             {copy.nav.news}
             <ActiveIndicator active={isNoticiasActive} />
           </Link>
+          )}
 
+          {showSocios && (
           <Link
             href={`${basePath}/socios`}
             onClick={() => setOpenDropdown(null)}
@@ -359,6 +380,7 @@ export function PublicNavbar({
             {copy.nav.membership}
             <ActiveIndicator active={isSociosActive} />
           </Link>
+          )}
 
           <div className="flex items-center gap-1.5 pl-2">
             <PublicClubLocaleSelector
@@ -449,6 +471,7 @@ export function PublicNavbar({
                 </Link>
 
                 {/* Acordeón Club */}
+                {clubSubLinks.length > 0 && (
                 <div>
                   <button
                     type="button"
@@ -496,8 +519,10 @@ export function PublicNavbar({
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Acordeón Planteles */}
+                {showPlanteles && (
                 <div>
                   <button
                     type="button"
@@ -619,7 +644,9 @@ export function PublicNavbar({
                     </div>
                   )}
                 </div>
+                )}
 
+                {showNoticias && (
                 <Link
                   href={`${basePath}/noticias`}
                   onClick={closeMobileMenu}
@@ -630,9 +657,11 @@ export function PublicNavbar({
                       : "text-slate-700 hover:bg-slate-100"
                   )}
                 >
-                  Noticias
+                  {copy.nav.news}
                 </Link>
+                )}
 
+                {showSocios && (
                 <Link
                   href={`${basePath}/socios`}
                   onClick={closeMobileMenu}
@@ -643,8 +672,9 @@ export function PublicNavbar({
                       : "text-slate-700 hover:bg-slate-100"
                   )}
                 >
-                  Socios
+                  {copy.nav.membership}
                 </Link>
+                )}
               </nav>
             </SheetContent>
           </Sheet>

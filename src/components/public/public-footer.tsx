@@ -10,6 +10,7 @@ import {
 import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 import {
   buildWhatsAppUrl,
+  isSectionVisible,
   sanitizeExternalHttpUrl,
   type PublicClub,
 } from "@/lib/public-helpers";
@@ -82,16 +83,34 @@ export function PublicFooter({
 
   const siteLinks = [
     { label: copy.nav.home, href: basePath },
-    { label: copy.nav.squads, href: `${basePath}/planteles` },
-    { label: copy.nav.news, href: `${basePath}/noticias` },
-    { label: copy.nav.membership, href: `${basePath}/socios` },
-  ];
+    isSectionVisible(club, "planteles") && {
+      label: copy.nav.squads,
+      href: `${basePath}/planteles`,
+    },
+    isSectionVisible(club, "noticias") && {
+      label: copy.nav.news,
+      href: `${basePath}/noticias`,
+    },
+    isSectionVisible(club, "socios") && {
+      label: copy.nav.membership,
+      href: `${basePath}/socios`,
+    },
+  ].filter((x): x is { label: string; href: string } => Boolean(x));
 
   const clubLinks = [
-    { label: copy.nav.about, href: `${basePath}/club/quienes-somos` },
-    { label: copy.nav.history, href: `${basePath}/club/historia` },
-    { label: copy.nav.contact, href: `${basePath}/club/contacto` },
-  ];
+    isSectionVisible(club, "quienes_somos") && {
+      label: copy.nav.about,
+      href: `${basePath}/club/quienes-somos`,
+    },
+    isSectionVisible(club, "historia") && {
+      label: copy.nav.history,
+      href: `${basePath}/club/historia`,
+    },
+    isSectionVisible(club, "contacto") && {
+      label: copy.nav.contact,
+      href: `${basePath}/club/contacto`,
+    },
+  ].filter((x): x is { label: string; href: string } => Boolean(x));
 
   const activeSocials = SOCIAL_LINK_KEYS.map((key) => {
     const raw = contact?.social_links?.[key];
@@ -174,6 +193,7 @@ export function PublicFooter({
         </div>
 
         {/* Institucional */}
+        {clubLinks.length > 0 && (
         <div className="lg:col-span-2">
           <h3 className="flex items-center gap-2 text-xs font-bold tracking-[0.16em] text-slate-300 uppercase">
             <span
@@ -196,6 +216,7 @@ export function PublicFooter({
             ))}
           </ul>
         </div>
+        )}
 
         {/* Contacto directo */}
         <div className="lg:col-span-4">

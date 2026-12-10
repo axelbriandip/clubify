@@ -24,6 +24,7 @@ import {
   buildNewsExcerpt,
   formatLongDate,
   getSiteBaseUrlFromEnv,
+  isSectionVisible,
   sanitizeExternalHttpUrl,
 } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
@@ -150,7 +151,7 @@ export default async function PublicNewsDetailPage({
 }) {
   const { slug, newsSlug } = await params;
   const club = await getPublicClubBySlug(slug);
-  if (!club) notFound();
+  if (!club || !isSectionVisible(club, "noticias")) notFound();
 
   const item = await findPublishedNewsBySlug(club.id, newsSlug);
   if (!item) notFound();

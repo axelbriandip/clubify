@@ -234,6 +234,19 @@ export type AdminClubCopy = {
     crestBlackLabel: string;
     saveButton: string;
     savedToast: string;
+    visibleSectionsTitle: string;
+    visibleSectionsDescription: string;
+    visibleSectionsHomeNote: string;
+    visibleSectionsDisabledHint: string;
+    sectionLabels: {
+      quienes_somos: string;
+      historia: string;
+      contacto: string;
+      planteles: string;
+      noticias: string;
+      socios: string;
+      sponsors: string;
+    };
   };
   matches: {
     dateTimeLabel: string;
@@ -527,6 +540,21 @@ export const ADMIN_CLUB_COPY: Record<AppLocale, AdminClubCopy> = {
       crestBlackLabel: "Escudo negro",
       saveButton: "Guardar ajustes",
       savedToast: "Ajustes guardados.",
+      visibleSectionsTitle: "Secciones visibles del sitio",
+      visibleSectionsDescription:
+        "Elegí qué secciones se muestran en el menú y en la web pública. Ocultar una sección no borra su contenido.",
+      visibleSectionsHomeNote: "Inicio siempre está visible.",
+      visibleSectionsDisabledHint:
+        "Si ocultás las 3 subsecciones de Club, el menú desplegable 'Club' también se oculta.",
+      sectionLabels: {
+        quienes_somos: "Club — Quiénes somos",
+        historia: "Club — Historia",
+        contacto: "Club — Contacto",
+        planteles: "Planteles",
+        noticias: "Noticias",
+        socios: "Socios",
+        sponsors: "Sponsors (Inicio y pie de página)",
+      },
     },
     matches: {
       dateTimeLabel: "Fecha y hora del partido",
@@ -821,6 +849,21 @@ export const ADMIN_CLUB_COPY: Record<AppLocale, AdminClubCopy> = {
       crestBlackLabel: "Escudo negro",
       saveButton: "Guardar ajustes",
       savedToast: "Ajustes guardados.",
+      visibleSectionsTitle: "Secciones visibles de la web",
+      visibleSectionsDescription:
+        "Elige qué secciones se muestran en el menú y en la web pública. Ocultar una sección no borra su contenido.",
+      visibleSectionsHomeNote: "Inicio siempre está visible.",
+      visibleSectionsDisabledHint:
+        "Si ocultas las 3 subsecciones de Club, el menú desplegable 'Club' también se oculta.",
+      sectionLabels: {
+        quienes_somos: "Club — Quiénes somos",
+        historia: "Club — Historia",
+        contacto: "Club — Contacto",
+        planteles: "Plantillas",
+        noticias: "Noticias",
+        socios: "Socios",
+        sponsors: "Patrocinadores (Inicio y pie)",
+      },
     },
     matches: {
       dateTimeLabel: "Fecha y hora del partido",
@@ -1115,6 +1158,21 @@ export const ADMIN_CLUB_COPY: Record<AppLocale, AdminClubCopy> = {
       crestBlackLabel: "Black crest",
       saveButton: "Save settings",
       savedToast: "Settings saved.",
+      visibleSectionsTitle: "Visible website sections",
+      visibleSectionsDescription:
+        "Choose which sections appear in the navigation menu and public website. Hiding a section does not delete its content.",
+      visibleSectionsHomeNote: "Home is always visible.",
+      visibleSectionsDisabledHint:
+        "If all 3 Club sub-sections are hidden, the 'Club' menu dropdown is also hidden.",
+      sectionLabels: {
+        quienes_somos: "Club — About us",
+        historia: "Club — History",
+        contacto: "Club — Contact",
+        planteles: "Squads",
+        noticias: "News",
+        socios: "Members",
+        sponsors: "Sponsors (Home & footer)",
+      },
     },
     matches: {
       dateTimeLabel: "Match date and kickoff time",

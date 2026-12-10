@@ -14,7 +14,7 @@ import {
   fetchPublishedNewsForClub,
   getPublicClubBySlug,
 } from "@/lib/public-club";
-import { resolveSectionBanner } from "@/lib/public-helpers";
+import { isSectionVisible, resolveSectionBanner } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({
@@ -48,7 +48,7 @@ export default async function PublicNoticiasPage({
   const { slug } = await params;
   const rawSearch = await searchParams;
   const club = await getPublicClubBySlug(slug);
-  if (!club) notFound();
+  if (!club || !isSectionVisible(club, "noticias")) notFound();
   const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
   const copy = getPublicClubCopy(effectiveLocale).news;
   const limits = PLAN_LIMITS[club.plan_type];

@@ -22,6 +22,7 @@ import { normalizePlantelParams } from "@/lib/planteles";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import {
   groupSquadForPublic,
+  isSectionVisible,
   resolveSectionBanner,
 } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
@@ -50,7 +51,7 @@ export default async function PublicPlantelesPage({
   const { slug } = await params;
   const query = await searchParams;
   const club = await getPublicClubBySlug(slug);
-  if (!club) notFound();
+  if (!club || !isSectionVisible(club, "planteles")) notFound();
   const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
   const copy = getPublicClubCopy(effectiveLocale);
 

@@ -50,6 +50,10 @@ async function LoginContent({
   const errorMap: Record<string, string> = {
     disabled: copy.errors.inactive,
     no_profile: copy.errors.noProfile,
+    confirm_failed:
+      locale === "en"
+        ? "The confirmation link expired or was already used. If your account is already confirmed, sign in normally."
+        : "El enlace de confirmación venció o ya fue usado. Si ya confirmaste tu cuenta, iniciá sesión normalmente.",
   };
   return (
     <LoginForm

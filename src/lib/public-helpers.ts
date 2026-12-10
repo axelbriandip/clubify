@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import {
   SECTION_BANNER_KEYS,
+  VISIBLE_SECTION_KEYS,
+  type AuthorityGender,
   type ClubStatus,
   type DisciplineRole,
   type PlanType,
@@ -8,6 +10,8 @@ import {
   type SectionBannerSlot,
   type SectionBanners,
   type SquadMember,
+  type VisibleSectionKey,
+  type VisibleSections,
 } from "@/lib/clubs";
 import {
   resolveClubLogo,
@@ -28,7 +32,7 @@ import { normalizeTimeZone } from "@/lib/timezones";
 import { normalizeKnownPublicRoute } from "@/lib/public-routes";
 
 export const PUBLIC_CLUB_COLUMNS =
-  "id, name, short_name, slug, plan_type, status, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, featured_category_id, section_banner_url, section_banners, locale, timezone, default_theme, logo_on_light, logo_on_dark, footer_tagline";
+  "id, name, short_name, slug, plan_type, status, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, featured_category_id, section_banner_url, section_banners, locale, timezone, default_theme, logo_on_light, logo_on_dark, footer_tagline, visible_sections";
 
 export type PublicClub = {
   id: string;
@@ -51,6 +55,7 @@ export type PublicClub = {
   logo_on_light?: LogoOnLightMode;
   logo_on_dark?: LogoOnDarkMode;
   footer_tagline?: string | null;
+  visible_sections?: VisibleSections | null;
 };
 
 export function pickClubCrest(
@@ -502,4 +507,106 @@ export function groupSquadForPublic(
     });
 
   return { playerGroups, staff };
+}
+
+export function normalizeVisibleSections(raw: unknown): VisibleSections {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {};
+  }
+  const src = raw as Record<string, unknown>;
+  const out: VisibleSections = {};
+  for (const key of VISIBLE_SECTION_KEYS) {
+    if (typeof src[key] === "boolean") {
+      out[key] = src[key];
+    }
+  }
+  return out;
+}
+
+export function isSectionVisible(
+  clubOrSections:
+    | Pick<PublicClub, "visible_sections">
+    | VisibleSections
+    | null
+    | undefined,
+  key: VisibleSectionKey
+): boolean {
+  if (!clubOrSections) return true;
+  const sections: VisibleSections | null | undefined =
+    "visible_sections" in clubOrSections
+      ? clubOrSections.visible_sections
+      : (clubOrSections as VisibleSections);
+  if (!sections) return true;
+  return sections[key] !== false;
+}
+
+export function formatAuthorityName(
+  firstName: string,
+  lastName: string
+): string {
+  const last = lastName.trim().toLocaleUpperCase();
+  const first = firstName.trim().toLocaleUpperCase();
+  if (last && first) return `${last}, ${first}`;
+  return last || first;
+}
+
+const AUTHORITY_ROLE_INFLECTIONS: Array<{
+  pattern: RegExp;
+  forms: Record<AuthorityGender, string>;
+}> = [
+  {
+    pattern: /\bvicepresident(?:e\/a|e|a)\b/gi,
+    forms: { M: "Vicepresidente", F: "Vicepresidenta", N: "Vicepresidente/a" },
+  },
+  {
+    pattern: /\bpresident(?:e\/a|e|a)\b/gi,
+    forms: { M: "Presidente", F: "Presidenta", N: "Presidente/a" },
+  },
+  {
+    pattern: /\bprosecretari(?:o\/a|o|a)\b/gi,
+    forms: { M: "Prosecretario", F: "Prosecretaria", N: "Prosecretario/a" },
+  },
+  {
+    pattern: /\bsecretari(?:o\/a|o|a)\b/gi,
+    forms: { M: "Secretario", F: "Secretaria", N: "Secretario/a" },
+  },
+  {
+    pattern: /\bprotesorer(?:o\/a|o|a)\b/gi,
+    forms: { M: "Protesorero", F: "Protesorera", N: "Protesorero/a" },
+  },
+  {
+    pattern: /\btesorer(?:o\/a|o|a)\b/gi,
+    forms: { M: "Tesorero", F: "Tesorera", N: "Tesorero/a" },
+  },
+  {
+    pattern: /\bfiscalizador(?:\/a|a)?\b/gi,
+    forms: { M: "Fiscalizador", F: "Fiscalizadora", N: "Fiscalizador/a" },
+  },
+  {
+    pattern: /\brevisor(?:\/a|a)?\b/gi,
+    forms: { M: "Revisor", F: "Revisora", N: "Revisor/a" },
+  },
+  {
+    pattern: /\bcoordinador(?:\/a|a)?\b/gi,
+    forms: { M: "Coordinador", F: "Coordinadora", N: "Coordinador/a" },
+  },
+  {
+    pattern: /\bdirector(?:\/a|a)?\b/gi,
+    forms: { M: "Director", F: "Directora", N: "Director/a" },
+  },
+];
+
+export function formatAuthorityRole(
+  role: string | null | undefined,
+  gender: AuthorityGender | null | undefined = "M"
+): string | null {
+  const trimmed = role?.trim();
+  if (!trimmed) return null;
+  const g: AuthorityGender =
+    gender === "F" || gender === "N" ? gender : "M";
+  let result = trimmed;
+  for (const entry of AUTHORITY_ROLE_INFLECTIONS) {
+    result = result.replace(entry.pattern, entry.forms[g]);
+  }
+  return result;
 }

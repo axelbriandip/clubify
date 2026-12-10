@@ -13,6 +13,7 @@ import {
   type MemberType,
 } from "@/lib/clubs";
 import { PLAN_LIMITS } from "@/lib/plan-limits";
+import type { SquadImportRowPayload } from "@/lib/squad-excel";
 import { removeManagedAssets } from "@/lib/storage";
 import {
   parseDisciplineForm,
@@ -991,4 +992,180 @@ export async function deleteSquadMember(
 
   refreshPlanteles(clubId);
   return { ok: true, message: "Integrante eliminado." };
+}
+
+export async function bulkImportSquadMembers(
+  clubId: string,
+  categoryId: string,
+  rows: SquadImportRowPayload[]
+): Promise<ActionResult<{ inserted: number; createdRoles: number }>> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(categoryId)) {
+    return { ok: false, error: "Identificador de categoría inválido." };
+  }
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return { ok: false, error: "No hay filas válidas para importar." };
+  }
+  if (rows.length > 500) {
+    return {
+      ok: false,
+      error: "Podés importar hasta 500 integrantes por archivo.",
+    };
+  }
+
+  const { data: category } = await ctx.supabase
+    .from("categories")
+    .select("id, discipline_id")
+    .eq("id", categoryId)
+    .eq("club_id", clubId)
+    .maybeSingle<{ id: string; discipline_id: string }>();
+  if (!category) {
+    return {
+      ok: false,
+      error: "La categoría seleccionada no pertenece a este club.",
+    };
+  }
+
+  const allowProFields =
+    PLAN_LIMITS[ctx.club.plan_type].canUseDetailedPlayerProfile;
+
+  const { data: existingRoles } = await ctx.supabase
+    .from("discipline_roles")
+    .select(DISCIPLINE_ROLE_COLUMNS)
+    .eq("club_id", clubId)
+    .eq("discipline_id", category.discipline_id)
+    .order("display_order", { ascending: true })
+    .returns<DisciplineRole[]>();
+
+  const roleMap = new Map<string, { id: string; name: string }>();
+  const nextOrderByType: Record<MemberType, number> = { PLAYER: 1, STAFF: 1 };
+  for (const r of existingRoles ?? []) {
+    const key = `${r.member_type}::${r.name.trim().toLowerCase()}`;
+    if (!roleMap.has(key)) {
+      roleMap.set(key, { id: r.id, name: r.name });
+    }
+    if (r.display_order >= nextOrderByType[r.member_type]) {
+      nextOrderByType[r.member_type] = r.display_order + 1;
+    }
+  }
+
+  let createdRoles = 0;
+  const inserts: Record<string, unknown>[] = [];
+
+  for (const raw of rows) {
+    const first_name = typeof raw.first_name === "string" ? raw.first_name.trim() : "";
+    const last_name = typeof raw.last_name === "string" ? raw.last_name.trim() : "";
+    if (!first_name || !last_name) continue;
+
+    const member_type: MemberType =
+      raw.member_type === "STAFF" ? "STAFF" : "PLAYER";
+
+    const roleName =
+      typeof raw.position_or_role === "string"
+        ? raw.position_or_role.trim().slice(0, 80)
+        : "";
+
+    let role_id: string | null = null;
+    let position_or_role: string | null = null;
+
+    if (roleName) {
+      const key = `${member_type}::${roleName.toLowerCase()}`;
+      const found = roleMap.get(key);
+      if (found) {
+        role_id = found.id;
+        position_or_role = found.name;
+      } else {
+        const order = nextOrderByType[member_type]++;
+        const { data: insertedRole, error: roleErr } = await ctx.supabase
+          .from("discipline_roles")
+          .insert({
+            club_id: clubId,
+            discipline_id: category.discipline_id,
+            member_type,
+            name: roleName,
+            display_order: order,
+          })
+          .select("id, name")
+          .single<{ id: string; name: string }>();
+        if (roleErr || !insertedRole) {
+          return {
+            ok: false,
+            error: translateError(roleErr) || "No se pudo crear la posición/cargo.",
+          };
+        }
+        roleMap.set(key, insertedRole);
+        role_id = insertedRole.id;
+        position_or_role = insertedRole.name;
+        createdRoles++;
+      }
+    }
+
+    let jersey_number: number | null = null;
+    if (
+      member_type === "PLAYER" &&
+      typeof raw.jersey_number === "number" &&
+      Number.isInteger(raw.jersey_number) &&
+      raw.jersey_number >= 0 &&
+      raw.jersey_number <= 99
+    ) {
+      jersey_number = raw.jersey_number;
+    }
+
+    const birth_date =
+      typeof raw.birth_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.birth_date)
+        ? raw.birth_date
+        : null;
+
+    const dominant_side =
+      allowProFields &&
+      (raw.dominant_side === "DERECHO" ||
+        raw.dominant_side === "IZQUIERDO" ||
+        raw.dominant_side === "AMBIDIESTRO")
+        ? raw.dominant_side
+        : null;
+
+    inserts.push({
+      club_id: clubId,
+      category_id: categoryId,
+      member_type,
+      first_name: first_name.slice(0, 80),
+      last_name: last_name.slice(0, 80),
+      birth_date,
+      role_id,
+      position_or_role,
+      jersey_number,
+      photo_url: null,
+      birth_city:
+        allowProFields && typeof raw.birth_city === "string"
+          ? raw.birth_city.trim().slice(0, 100) || null
+          : null,
+      birth_country:
+        allowProFields && typeof raw.birth_country === "string"
+          ? raw.birth_country.trim().slice(0, 100) || null
+          : null,
+      dominant_side,
+      biography:
+        allowProFields && typeof raw.biography === "string"
+          ? raw.biography.trim().slice(0, 2000) || null
+          : null,
+      career_history: [],
+    });
+  }
+
+  if (inserts.length === 0) {
+    return { ok: false, error: "No hubo filas válidas para importar." };
+  }
+
+  const { error } = await ctx.supabase.from("squad_members").insert(inserts);
+  if (error) return { ok: false, error: translateError(error) };
+
+  refreshPlanteles(clubId);
+  return {
+    ok: true,
+    data: { inserted: inserts.length, createdRoles },
+    message: `Se importaron ${inserts.length} integrantes.`,
+  };
 }

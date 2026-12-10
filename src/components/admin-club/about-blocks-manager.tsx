@@ -41,7 +41,7 @@ import {
   updateAboutBlock,
 } from "@/app/admin/club/[clubId]/phase4-actions";
 import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
-import type { ClubAboutBlock } from "@/lib/clubs";
+import { CLUB_ABOUT_MAX_BLOCKS, type ClubAboutBlock } from "@/lib/clubs";
 import { getAdminClubCopy } from "@/lib/i18n/admin-club";
 import type { AppLocale } from "@/lib/i18n/types";
 
@@ -67,6 +67,7 @@ const ABOUT_EXTRA: Record<
     deleteConfirmPre: string;
     deleteConfirmPost: string;
     thisBlock: string;
+    limitReached: (max: number) => string;
   }
 > = {
   "es-AR": {
@@ -91,6 +92,7 @@ const ABOUT_EXTRA: Record<
     deleteConfirmPre: "Se quitará",
     deleteConfirmPost: "de Quiénes Somos.",
     thisBlock: "este bloque",
+    limitReached: (max) => `Máximo de ${max} bloques alcanzado.`,
   },
   "es-ES": {
     savedToast: "Bloque guardado.",
@@ -114,6 +116,7 @@ const ABOUT_EXTRA: Record<
     deleteConfirmPre: "Se quitará",
     deleteConfirmPost: "de Quiénes Somos.",
     thisBlock: "este bloque",
+    limitReached: (max) => `Máximo de ${max} bloques alcanzado.`,
   },
   en: {
     savedToast: "Block saved.",
@@ -136,6 +139,7 @@ const ABOUT_EXTRA: Record<
     deleteConfirmPre: "This will remove",
     deleteConfirmPost: "from About Us.",
     thisBlock: "this block",
+    limitReached: (max) => `Maximum of ${max} blocks reached.`,
   },
 };
 
@@ -267,6 +271,8 @@ export function AboutBlocksManager({
     });
   }
 
+  const atLimit = blocks.length >= CLUB_ABOUT_MAX_BLOCKS;
+
   return (
     <Card>
       <CardHeader>
@@ -274,13 +280,21 @@ export function AboutBlocksManager({
           <div>
             <div className="flex items-center gap-2">
               <CardTitle>{copy.clubModule.aboutTitle}</CardTitle>
-              <Badge variant="secondary">{blocks.length}</Badge>
+              <Badge variant="secondary">
+                {blocks.length} / {CLUB_ABOUT_MAX_BLOCKS}
+              </Badge>
             </div>
             <CardDescription>{copy.clubModule.aboutDescription}</CardDescription>
+            {atLimit && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t.limitReached(CLUB_ABOUT_MAX_BLOCKS)}
+              </p>
+            )}
           </div>
           <Button
             onClick={() => setEditing("new")}
-            disabled={pending}
+            disabled={pending || atLimit}
+            title={atLimit ? t.limitReached(CLUB_ABOUT_MAX_BLOCKS) : undefined}
             className="min-h-11 w-full sm:min-h-9 sm:w-auto"
           >
             <Plus />

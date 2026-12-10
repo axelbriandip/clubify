@@ -11,7 +11,7 @@ import {
 import { getPublicClubCopy } from "@/lib/i18n";
 import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import { getPublicClubBySlug } from "@/lib/public-club";
-import { resolveSectionBanner } from "@/lib/public-helpers";
+import { isSectionVisible, resolveSectionBanner } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +38,7 @@ export default async function PublicClubHistoriaPage({
 }) {
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
-  if (!club) notFound();
+  if (!club || !isSectionVisible(club, "historia")) notFound();
   const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
   const copy = getPublicClubCopy(effectiveLocale);
 
@@ -63,21 +63,29 @@ export default async function PublicClubHistoriaPage({
         banner={resolveSectionBanner(club, "historia")}
         locale={effectiveLocale}
         tabs={[
-          {
-            label: copy.nav.about,
-            href: `/${club.slug}/club/quienes-somos`,
-            active: false,
-          },
+          ...(isSectionVisible(club, "quienes_somos")
+            ? [
+                {
+                  label: copy.nav.about,
+                  href: `/${club.slug}/club/quienes-somos`,
+                  active: false,
+                },
+              ]
+            : []),
           {
             label: copy.nav.history,
             href: `/${club.slug}/club/historia`,
             active: true,
           },
-          {
-            label: copy.nav.contact,
-            href: `/${club.slug}/club/contacto`,
-            active: false,
-          },
+          ...(isSectionVisible(club, "contacto")
+            ? [
+                {
+                  label: copy.nav.contact,
+                  href: `/${club.slug}/club/contacto`,
+                  active: false,
+                },
+              ]
+            : []),
         ]}
       />
 

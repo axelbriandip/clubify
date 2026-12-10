@@ -2,6 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { requireSuperAdmin } from "@/lib/auth-guard";
+import type { ClubStatus, PlanType } from "@/lib/clubs";
+import {
+  getEmailSiteUrl,
+  isEmailConfigured,
+  sendAdminAccountConfirmationEmail,
+  sendInternalNewClubAdminEmail,
+} from "@/lib/email";
 import { PLAN_LIMITS } from "@/lib/plan-limits";
 import { sanitizeExternalHttpUrl } from "@/lib/public-helpers";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -30,12 +37,22 @@ function refresh() {
   revalidatePath("/superadmin", "layout");
 }
 
-/** Crea el usuario de Auth + su perfil ADMIN_CLUB. Revierte el usuario si falla el perfil. */
+/** Crea el usuario de Auth (sin confirmar) + su perfil ADMIN_CLUB. Revierte el usuario si falla el perfil. */
 async function createAdminUser(
   db: Db,
   clubId: string,
   formData: FormData
-): Promise<{ ok: true; userId: string } | { ok: false; error: string }> {
+): Promise<
+  | {
+      ok: true;
+      userId: string;
+      email: string;
+      password: string;
+      hashedToken: string | null;
+      profile: ReturnType<typeof parseProfileFields>;
+    }
+  | { ok: false; error: string }
+> {
   const email = str(formData, "email")?.toLowerCase() ?? null;
   if (!email || !isValidEmail(email)) {
     return { ok: false, error: "Ingresá un email válido para el administrador." };
@@ -45,33 +62,100 @@ async function createAdminUser(
   if (passwordError) return { ok: false, error: passwordError };
 
   const authAdmin = createAdminClient();
-  const { data: created, error: userError } =
-    await authAdmin.auth.admin.createUser({
+  const { data: linkData, error: userError } =
+    await authAdmin.auth.admin.generateLink({
+      type: "signup",
       email,
       password: password!,
-      email_confirm: true,
     });
-  if (userError || !created.user) {
+  if (userError || !linkData?.user) {
     return { ok: false, error: translateError(userError) };
   }
 
+  const profileFields = parseProfileFields(formData);
   const { error: profileError } = await db.from("profiles").insert({
-    id: created.user.id,
+    id: linkData.user.id,
     club_id: clubId,
     role: "ADMIN_CLUB",
     email,
-    ...parseProfileFields(formData),
+    ...profileFields,
   });
   if (profileError) {
     const { error: cleanupError } = await authAdmin.auth.admin.deleteUser(
-      created.user.id
+      linkData.user.id
     );
     if (cleanupError) {
       console.error("[superadmin] rollback de usuario falló:", cleanupError);
     }
     return { ok: false, error: translateError(profileError) };
   }
-  return { ok: true, userId: created.user.id };
+  return {
+    ok: true,
+    userId: linkData.user.id,
+    email,
+    password: password!,
+    hashedToken: linkData.properties?.hashed_token ?? null,
+    profile: profileFields,
+  };
+}
+
+async function dispatchOnboardingEmails(params: {
+  clubId: string;
+  clubName: string;
+  clubSlug: string;
+  planType: PlanType;
+  status: ClubStatus;
+  planStartDate: string | null;
+  planEndDate: string | null;
+  adminEmail: string;
+  tempPassword: string;
+  hashedToken: string | null;
+  profile: ReturnType<typeof parseProfileFields>;
+}) {
+  const siteUrl = getEmailSiteUrl();
+  const loginUrl = `${siteUrl}/login`;
+  const confirmUrl = params.hashedToken
+    ? `${siteUrl}/auth/confirm?token_hash=${encodeURIComponent(params.hashedToken)}&type=signup`
+    : loginUrl;
+
+  if (!isEmailConfigured()) {
+    console.info(
+      `[superadmin] Enlace de confirmación local para ${params.adminEmail}: ${confirmUrl}`
+    );
+  }
+
+  const results = await Promise.allSettled([
+    sendInternalNewClubAdminEmail({
+      clubId: params.clubId,
+      clubName: params.clubName,
+      clubSlug: params.clubSlug,
+      planType: params.planType,
+      status: params.status,
+      planStartDate: params.planStartDate,
+      planEndDate: params.planEndDate,
+      adminEmail: params.adminEmail,
+      adminFirstName: params.profile.first_name,
+      adminLastName: params.profile.last_name,
+      adminPhone: params.profile.phone,
+      siteUrl,
+    }),
+    sendAdminAccountConfirmationEmail({
+      to: params.adminEmail,
+      clubName: params.clubName,
+      adminFirstName: params.profile.first_name,
+      tempPassword: params.tempPassword,
+      confirmUrl,
+      loginUrl,
+    }),
+  ]);
+
+  for (const r of results) {
+    if (r.status === "rejected") {
+      console.error("[superadmin] Error enviando correo de alta:", r.reason);
+    } else if (!r.value.ok && !r.value.skipped) {
+      console.error("[superadmin] Falló envío de correo de alta:", r.value.error);
+    }
+  }
 }
 
 export async function createClubWithAdmin(
@@ -111,6 +195,20 @@ export async function createClubWithAdmin(
     }
     return result;
   }
+
+  await dispatchOnboardingEmails({
+    clubId: inserted.id,
+    clubName: club.name,
+    clubSlug: club.slug,
+    planType: club.plan_type,
+    status: club.status,
+    planStartDate: club.plan_start_date,
+    planEndDate: club.plan_end_date,
+    adminEmail: result.email,
+    tempPassword: result.password,
+    hashedToken: result.hashedToken,
+    profile: result.profile,
+  });
 
   refresh();
   revalidatePath(`/${club.slug}`, "layout");
@@ -215,9 +313,17 @@ export async function createClubAdmin(
 
   const { data: club } = await db
     .from("clubs")
-    .select("id")
+    .select("id, name, slug, plan_type, status, plan_start_date, plan_end_date")
     .eq("id", clubId)
-    .maybeSingle();
+    .maybeSingle<{
+      id: string;
+      name: string;
+      slug: string;
+      plan_type: PlanType;
+      status: ClubStatus;
+      plan_start_date: string | null;
+      plan_end_date: string | null;
+    }>();
   if (!club) return { ok: false, error: "El club no existe." };
 
   const { data: existing } = await db
@@ -232,6 +338,20 @@ export async function createClubAdmin(
 
   const result = await createAdminUser(db, clubId, formData);
   if (!result.ok) return result;
+
+  await dispatchOnboardingEmails({
+    clubId: club.id,
+    clubName: club.name,
+    clubSlug: club.slug,
+    planType: club.plan_type,
+    status: club.status,
+    planStartDate: club.plan_start_date,
+    planEndDate: club.plan_end_date,
+    adminEmail: result.email,
+    tempPassword: result.password,
+    hashedToken: result.hashedToken,
+    profile: result.profile,
+  });
 
   refresh();
   return { ok: true, message: "Usuario administrador creado." };

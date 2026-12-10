@@ -532,14 +532,14 @@ export function SectionBannersEditor({
             </div>
           </div>
 
-          {/* Marco panorámico 21:7 (100% cover + pan & zoom) */}
+          {/* Marco panorámico real de PublicPageHeader (pan & zoom) */}
           <div
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
             className={cn(
-              "relative aspect-[21/7] w-full overflow-hidden rounded-xl border border-slate-800 select-none",
+              "relative h-48 sm:h-56 w-full overflow-hidden rounded-xl border border-slate-800 select-none",
               activeSlot
                 ? "cursor-grab active:cursor-grabbing touch-none"
                 : "cursor-default"
@@ -575,7 +575,17 @@ export function SectionBannersEditor({
                   </>
                 )}
 
-                <div className="pointer-events-none absolute bottom-2.5 left-3 flex items-center gap-2 rounded-md bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
+                {/* Overlay simulado de PublicPageHeader */}
+                <div className="pointer-events-none absolute inset-0 flex flex-col justify-center px-5 sm:px-8">
+                  <span className="text-[10px] font-semibold tracking-wider text-white/75 uppercase">
+                    Inicio / {activeMeta.label}
+                  </span>
+                  <p className="mt-1 text-lg font-extrabold tracking-tight text-white drop-shadow-xs sm:text-2xl">
+                    {activeMeta.label}
+                  </p>
+                </div>
+
+                <div className="pointer-events-none absolute right-3 bottom-2.5 flex items-center gap-2 rounded-md bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
                   {activeSlot && <Move className="size-3" />}
                   <span>
                     X: {previewBanner.x}% · Y: {previewBanner.y}% · Zoom:{" "}

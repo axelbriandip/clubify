@@ -38,6 +38,7 @@ import {
 import {
   getBannerImageStyle,
   getClubTheme,
+  isSectionVisible,
   pickClubCrest,
   resolveMembershipCta,
   resolveSectionBanner,
@@ -226,7 +227,7 @@ export default async function PublicClubHomePage({
       )}
 
       {/* 3. Noticias Destacadas (grilla editorial asimétrica con 3 notas) */}
-      {featuredNews.length > 0 && (
+      {isSectionVisible(club, "noticias") && featuredNews.length > 0 && (
         <section className="py-14" aria-labelledby="featured-news-heading">
           <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
             <PublicSectionHeader
@@ -301,7 +302,7 @@ export default async function PublicClubHomePage({
       )}
 
       {/* 4. Últimas Noticias (excluyendo Destacadas) */}
-      {latestNews.length > 0 && (
+      {isSectionVisible(club, "noticias") && latestNews.length > 0 && (
         <section
           className={
             featuredNews.length > 0
@@ -341,7 +342,8 @@ export default async function PublicClubHomePage({
       )}
 
       {/* 5. Plantel Destacado (carrusel horizontal infinito) */}
-      {limits.canShowFeaturedSquadOnHome &&
+      {isSectionVisible(club, "planteles") &&
+        limits.canShowFeaturedSquadOnHome &&
         featuredCat &&
         featuredDisc &&
         featuredPlayers.length > 0 && (
@@ -359,6 +361,20 @@ export default async function PublicClubHomePage({
         )}
 
       {/* 6. Banner de Campaña de Socios */}
+      {(() => {
+        const showSocios = isSectionVisible(club, "socios");
+        const firstClubSubHref = isSectionVisible(club, "quienes_somos")
+          ? `/${club.slug}/club/quienes-somos`
+          : isSectionVisible(club, "historia")
+            ? `/${club.slug}/club/historia`
+            : isSectionVisible(club, "contacto")
+              ? `/${club.slug}/club/contacto`
+              : null;
+
+        if (!showSocios && !firstClubSubHref) return null;
+        if (hasMembershipCampaign && !showSocios) return null;
+
+        return (
       <section className="border-t border-[var(--club-border)] bg-[var(--club-surface)] py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           {hasMembershipCampaign ? (
@@ -489,9 +505,15 @@ export default async function PublicClubHomePage({
               </div>
             </div>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2">
+            <div
+              className={cn(
+                "grid gap-6",
+                firstClubSubHref && showSocios ? "md:grid-cols-2" : "md:grid-cols-1"
+              )}
+            >
+              {firstClubSubHref && (
               <Link
-                href={`/${club.slug}/club/quienes-somos`}
+                href={firstClubSubHref}
                 className="club-stadium-pattern group flex items-start justify-between gap-4 rounded-2xl border-b-4 p-7 text-white shadow-sm transition-transform hover:-translate-y-0.5 sm:p-8"
                 style={{
                   backgroundColor: "var(--club-surface-dark)",
@@ -517,7 +539,9 @@ export default async function PublicClubHomePage({
                 </div>
                 <ArrowRight className="h-5 w-5 shrink-0 text-slate-300 transition-transform group-hover:translate-x-1" />
               </Link>
+              )}
 
+              {showSocios && (
               <Link
                 href={`/${club.slug}/socios`}
                 className="group flex items-start justify-between gap-4 rounded-2xl border border-[var(--club-border)] bg-[var(--club-canvas)] p-7 text-[var(--club-fg)] shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md sm:p-8"
@@ -541,10 +565,13 @@ export default async function PublicClubHomePage({
                 </div>
                 <ArrowRight className="h-5 w-5 shrink-0 text-[var(--club-fg-subtle)] transition-transform group-hover:translate-x-1" />
               </Link>
+              )}
             </div>
           )}
         </div>
       </section>
+        );
+      })()}
     </div>
   );
 }

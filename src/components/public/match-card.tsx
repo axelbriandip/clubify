@@ -109,9 +109,15 @@ export function MatchCard({
 
           <div className="flex h-14 shrink-0 flex-col items-center justify-center px-1 sm:h-16">
             {hasGoals ? (
-              <div className="font-club-display flex items-center gap-2 rounded-xl bg-slate-950 px-3.5 py-1.5 text-3xl leading-none font-extrabold tracking-tight text-white tabular-nums">
+              <div
+                className="font-club-display flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-3xl leading-none font-extrabold tracking-tight tabular-nums shadow-xs"
+                style={{
+                  backgroundColor: "var(--club-primary)",
+                  color: "var(--club-primary-fg)",
+                }}
+              >
                 <span>{match.home_goals}</span>
-                <span className="text-lg font-medium text-slate-400">-</span>
+                <span className="text-lg font-medium opacity-75">-</span>
                 <span>{match.away_goals}</span>
               </div>
             ) : !isResult && timePart ? (

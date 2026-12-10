@@ -8,9 +8,11 @@ import {
   type PlanTaglinesConfig,
 } from "@/lib/platform-settings-shared";
 import {
+  AUTHORITY_GENDERS,
   CLUB_STATUSES,
   PLAN_TYPES,
   SOCIAL_LINK_KEYS,
+  type AuthorityGender,
   type CareerHistoryItem,
   type ClubStatus,
   type DominantSide,
@@ -20,6 +22,7 @@ import {
   type PlanType,
   type SectionBanners,
   type SocialLinks,
+  type VisibleSections,
 } from "@/lib/clubs";
 import {
   CLUB_THEMES,
@@ -40,7 +43,10 @@ import {
   isValidTimeZone,
 } from "@/lib/timezones";
 import { DOMINANT_SIDES } from "@/lib/planteles";
-import { normalizeSectionBanners } from "@/lib/public-helpers";
+import {
+  normalizeSectionBanners,
+  normalizeVisibleSections,
+} from "@/lib/public-helpers";
 import {
   EXTERNAL_URL_OPTION,
   isKnownPublicRoute,
@@ -96,6 +102,7 @@ export type ClubInput = {
   logo_on_light: LogoOnLightMode;
   logo_on_dark: LogoOnDarkMode;
   footer_tagline: string | null;
+  visible_sections?: VisibleSections;
 };
 
 export type Parsed<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -414,6 +421,7 @@ export type ClubSettingsInput = {
   logo_on_light: LogoOnLightMode;
   logo_on_dark: LogoOnDarkMode;
   footer_tagline: string | null;
+  visible_sections?: VisibleSections;
 };
 
 export function parseClubSettingsForm(
@@ -490,6 +498,19 @@ export function parseClubSettingsForm(
     };
   }
 
+  let visible_sections: VisibleSections = {};
+  const rawVisibleSections = str(formData, "visible_sections_json");
+  if (rawVisibleSections) {
+    try {
+      visible_sections = normalizeVisibleSections(JSON.parse(rawVisibleSections));
+    } catch {
+      return {
+        ok: false,
+        error: "La configuración de secciones visibles no es válida.",
+      };
+    }
+  }
+
   const data: ClubSettingsInput = {
     name,
     short_name: str(formData, "short_name"),
@@ -506,6 +527,7 @@ export function parseClubSettingsForm(
     logo_on_light,
     logo_on_dark,
     footer_tagline,
+    visible_sections,
   };
 
   if (options.canEditSlug) {
@@ -525,11 +547,30 @@ export function parseClubSettingsForm(
 
 export type HeroSlideInput = {
   image_url: string | null;
+  image_x: number;
+  image_y: number;
+  image_zoom: number;
   title: string | null;
   text: string | null;
   button_text: string | null;
   button_url: string | null;
 };
+
+function clampNumber(
+  raw: string | null,
+  min: number,
+  max: number,
+  fallback: number,
+  decimals = 0
+): number {
+  if (!raw) return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  const clamped = Math.min(max, Math.max(min, n));
+  if (decimals <= 0) return Math.round(clamped);
+  const factor = 10 ** decimals;
+  return Math.round(clamped * factor) / factor;
+}
 
 export function parseHeroSlideForm(formData: FormData): Parsed<HeroSlideInput> {
   const mode = str(formData, "button_url_mode");
@@ -569,6 +610,9 @@ export function parseHeroSlideForm(formData: FormData): Parsed<HeroSlideInput> {
   }
 
   const image_url = parseOptionalPublicUrl(str(formData, "image_url"));
+  const image_x = clampNumber(str(formData, "image_x"), 0, 100, 50, 0);
+  const image_y = clampNumber(str(formData, "image_y"), 0, 100, 50, 0);
+  const image_zoom = clampNumber(str(formData, "image_zoom"), 1, 2, 1, 2);
   const title = str(formData, "title");
   const text = str(formData, "text");
   const button_text = str(formData, "button_text");
@@ -584,6 +628,9 @@ export function parseHeroSlideForm(formData: FormData): Parsed<HeroSlideInput> {
     ok: true,
     data: {
       image_url,
+      image_x,
+      image_y,
+      image_zoom,
       title,
       text,
       button_text,
@@ -766,6 +813,7 @@ function parseStrictHttpUrl(
 export type AuthorityInput = {
   first_name: string;
   last_name: string;
+  gender: AuthorityGender;
   role: string | null;
   photo_url: string | null;
 };
@@ -779,11 +827,17 @@ export function parseAuthorityForm(formData: FormData): Parsed<AuthorityInput> {
       error: "El nombre y el apellido de la autoridad son obligatorios.",
     };
   }
+  const rawGender = str(formData, "gender");
+  const gender: AuthorityGender =
+    rawGender && (AUTHORITY_GENDERS as readonly string[]).includes(rawGender)
+      ? (rawGender as AuthorityGender)
+      : "M";
   return {
     ok: true,
     data: {
       first_name,
       last_name,
+      gender,
       role: str(formData, "role"),
       photo_url: parseOptionalPublicUrl(str(formData, "photo_url")),
     },

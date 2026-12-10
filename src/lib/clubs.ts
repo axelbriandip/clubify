@@ -44,6 +44,24 @@ export type SectionBannerSlot = {
 
 export type SectionBanners = Partial<Record<SectionBannerKey, SectionBannerSlot>>;
 
+export const VISIBLE_SECTION_KEYS = [
+  "quienes_somos",
+  "historia",
+  "contacto",
+  "planteles",
+  "noticias",
+  "socios",
+  "sponsors",
+] as const;
+
+export type VisibleSectionKey = (typeof VISIBLE_SECTION_KEYS)[number];
+export type VisibleSections = Partial<Record<VisibleSectionKey, boolean>>;
+
+export const AUTHORITY_GENDERS = ["M", "F", "N"] as const;
+export type AuthorityGender = (typeof AUTHORITY_GENDERS)[number];
+
+export const CLUB_ABOUT_MAX_BLOCKS = 6;
+
 export type Club = {
   id: string;
   name: string;
@@ -70,6 +88,7 @@ export type Club = {
   logo_on_light: LogoOnLightMode;
   logo_on_dark: LogoOnDarkMode;
   footer_tagline: string | null;
+  visible_sections: VisibleSections | null;
   created_at: string;
 };
 
@@ -79,6 +98,9 @@ export type HeroSlide = {
   id: string;
   club_id: string;
   image_url: string | null;
+  image_x: number;
+  image_y: number;
+  image_zoom: number;
   title: string | null;
   text: string | null;
   button_text: string | null;
@@ -147,10 +169,10 @@ export type Payment = {
 };
 
 export const CLUB_COLUMNS =
-  "id, name, short_name, slug, plan_type, status, plan_start_date, plan_end_date, next_payment_date, notes, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, custom_domain, featured_category_id, section_banner_url, section_banners, locale, timezone, default_theme, logo_on_light, logo_on_dark, footer_tagline, created_at";
+  "id, name, short_name, slug, plan_type, status, plan_start_date, plan_end_date, next_payment_date, notes, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, custom_domain, featured_category_id, section_banner_url, section_banners, locale, timezone, default_theme, logo_on_light, logo_on_dark, footer_tagline, visible_sections, created_at";
 
 export const HERO_SLIDE_COLUMNS =
-  "id, club_id, image_url, title, text, button_text, button_url, display_order";
+  "id, club_id, image_url, image_x, image_y, image_zoom, title, text, button_text, button_url, display_order";
 
 export const CLUB_RIVAL_COLUMNS = "id, club_id, name, logo_url, created_at";
 
@@ -164,6 +186,7 @@ export type ClubAuthority = {
   club_id: string;
   first_name: string;
   last_name: string;
+  gender: AuthorityGender;
   role: string | null;
   photo_url: string | null;
   display_order: number;
@@ -244,7 +267,7 @@ export type Sponsor = {
 };
 
 export const CLUB_AUTHORITY_COLUMNS =
-  "id, club_id, first_name, last_name, role, photo_url, display_order";
+  "id, club_id, first_name, last_name, gender, role, photo_url, display_order";
 
 export const CLUB_ABOUT_BLOCK_COLUMNS =
   "id, club_id, subtitle, paragraph, display_order";

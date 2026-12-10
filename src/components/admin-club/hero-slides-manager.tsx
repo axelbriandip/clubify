@@ -11,6 +11,7 @@ import {
   Loader2,
   Pencil,
   Plus,
+  RotateCcw,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -54,6 +55,7 @@ import {
   updateHeroSlide,
 } from "@/app/admin/club/[clubId]/actions";
 import type { HeroSlide } from "@/lib/clubs";
+import { getBannerImageStyle } from "@/lib/public-helpers";
 import { getAdminClubCopy } from "@/lib/i18n/admin-club";
 import type { AppLocale } from "@/lib/i18n/types";
 import {
@@ -104,6 +106,12 @@ const HERO_EXTRA: Record<
     deleteConfirmPrefix: string;
     deleteConfirmSuffix: string;
     thisSlide: string;
+    framingTitle: string;
+    framingDragHint: string;
+    framingReset: string;
+    zoomLabel: string;
+    horizontalLabel: string;
+    verticalLabel: string;
   }
 > = {
   "es-AR": {
@@ -145,6 +153,12 @@ const HERO_EXTRA: Record<
     deleteConfirmPrefix: "Se borrará",
     deleteConfirmSuffix: "del carrusel principal.",
     thisSlide: "este slide",
+    framingTitle: "Encuadre y zoom de la imagen",
+    framingDragHint: "Arrastrá la imagen o usá los controles para encuadrarla.",
+    framingReset: "Centrar / Restablecer",
+    zoomLabel: "Zoom",
+    horizontalLabel: "Horizontal X",
+    verticalLabel: "Vertical Y",
   },
   "es-ES": {
     slideSaved: "Slide guardado.",
@@ -185,6 +199,12 @@ const HERO_EXTRA: Record<
     deleteConfirmPrefix: "Se borrará",
     deleteConfirmSuffix: "del carrusel principal.",
     thisSlide: "este slide",
+    framingTitle: "Encuadre y zoom de la imagen",
+    framingDragHint: "Arrastra la imagen o usa los controles para encuadrarla.",
+    framingReset: "Centrar / Restablecer",
+    zoomLabel: "Zoom",
+    horizontalLabel: "Horizontal X",
+    verticalLabel: "Vertical Y",
   },
   en: {
     slideSaved: "Slide saved.",
@@ -223,6 +243,12 @@ const HERO_EXTRA: Record<
     deleteConfirmPrefix: "This will remove",
     deleteConfirmSuffix: "from the main carousel.",
     thisSlide: "this slide",
+    framingTitle: "Image framing & zoom",
+    framingDragHint: "Drag the image or use the sliders to adjust framing.",
+    framingReset: "Center / Reset",
+    zoomLabel: "Zoom",
+    horizontalLabel: "Horizontal X",
+    verticalLabel: "Vertical Y",
   },
 };
 
@@ -245,6 +271,17 @@ function SlideEditorDialog({
   const [imageUrl, setImageUrl] = useState<string | null>(
     slide?.image_url ?? null
   );
+  const [imageX, setImageX] = useState<number>(slide?.image_x ?? 50);
+  const [imageY, setImageY] = useState<number>(slide?.image_y ?? 50);
+  const [imageZoom, setImageZoom] = useState<number>(slide?.image_zoom ?? 1);
+  const dragRef = useRef<{
+    startClientX: number;
+    startClientY: number;
+    startX: number;
+    startY: number;
+    width: number;
+    height: number;
+  } | null>(null);
   const initialUrl = resolveButtonUrlSelection(slide?.button_url);
   const [urlMode, setUrlMode] = useState(initialUrl.mode);
   const [externalUrl, setExternalUrl] = useState(initialUrl.externalUrl);
@@ -309,11 +346,149 @@ function SlideEditorDialog({
               name="image_url"
               label={t.panoramicLabel}
               value={imageUrl}
-              onChange={setImageUrl}
+              onChange={(nextUrl) => {
+                setImageUrl(nextUrl);
+                if (!nextUrl || nextUrl !== imageUrl) {
+                  setImageX(50);
+                  setImageY(50);
+                  setImageZoom(1);
+                }
+              }}
               onSessionUpload={(url) => sessionUploadsRef.current.push(url)}
               aspect="wide"
               hint={t.imageHint}
             />
+            <input type="hidden" name="image_x" value={imageX} />
+            <input type="hidden" name="image_y" value={imageY} />
+            <input type="hidden" name="image_zoom" value={imageZoom} />
+
+            {imageUrl && (
+              <div className="space-y-3 rounded-lg border border-border bg-background/80 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-foreground">
+                      {t.framingTitle}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {t.framingDragHint}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => {
+                      setImageX(50);
+                      setImageY(50);
+                      setImageZoom(1);
+                    }}
+                  >
+                    <RotateCcw className="size-3" />
+                    {t.framingReset}
+                  </Button>
+                </div>
+
+                <div
+                  className="relative aspect-[16/7] w-full overflow-hidden rounded-md border border-border bg-muted select-none touch-none cursor-grab active:cursor-grabbing"
+                  onPointerDown={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    dragRef.current = {
+                      startClientX: e.clientX,
+                      startClientY: e.clientY,
+                      startX: imageX,
+                      startY: imageY,
+                      width: rect.width || 1,
+                      height: rect.height || 1,
+                    };
+                  }}
+                  onPointerMove={(e) => {
+                    const d = dragRef.current;
+                    if (!d) return;
+                    const dx = ((e.clientX - d.startClientX) / d.width) * 100;
+                    const dy = ((e.clientY - d.startClientY) / d.height) * 100;
+                    setImageX(Math.round(Math.min(100, Math.max(0, d.startX - dx))));
+                    setImageY(Math.round(Math.min(100, Math.max(0, d.startY - dy))));
+                  }}
+                  onPointerUp={() => {
+                    dragRef.current = null;
+                  }}
+                  onPointerCancel={() => {
+                    dragRef.current = null;
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imageUrl}
+                    alt={t.framingTitle}
+                    draggable={false}
+                    className="h-full w-full object-cover pointer-events-none"
+                    style={getBannerImageStyle({
+                      url: imageUrl,
+                      x: imageX,
+                      y: imageY,
+                      zoom: imageZoom,
+                    })}
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
+                </div>
+
+                <div className="grid gap-2.5 sm:grid-cols-3">
+                  <label className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-medium">
+                      <span>{t.zoomLabel}</span>
+                      <span className="tabular-nums text-muted-foreground">
+                        {Math.round(imageZoom * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1}
+                      max={2}
+                      step={0.05}
+                      value={imageZoom}
+                      onChange={(e) => setImageZoom(Number(e.target.value))}
+                      className="w-full accent-primary"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-medium">
+                      <span>{t.horizontalLabel}</span>
+                      <span className="tabular-nums text-muted-foreground">
+                        {imageX}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={imageX}
+                      onChange={(e) => setImageX(Number(e.target.value))}
+                      className="w-full accent-primary"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-medium">
+                      <span>{t.verticalLabel}</span>
+                      <span className="tabular-nums text-muted-foreground">
+                        {imageY}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={imageY}
+                      onChange={(e) => setImageY(Number(e.target.value))}
+                      className="w-full accent-primary"
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3.5">

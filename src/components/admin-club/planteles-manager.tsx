@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Briefcase,
   ExternalLink,
+  FileSpreadsheet,
   Layers,
   Loader2,
   Pencil,
@@ -42,6 +43,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { DisciplineRolesDialog } from "@/components/admin-club/discipline-roles-dialog";
 import { DisciplinesDialog } from "@/components/admin-club/disciplines-dialog";
 import { SquadCategoriesDialog } from "@/components/admin-club/squad-categories-dialog";
+import { SquadExcelImportDialog } from "@/components/admin-club/squad-excel-import-dialog";
 import { SquadMemberDialog } from "@/components/admin-club/squad-member-dialog";
 import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import { deleteSquadMember } from "@/app/admin/club/[clubId]/planteles-actions";
@@ -313,6 +315,7 @@ export function PlantelesManager({
   const [disciplinesOpen, setDisciplinesOpen] = useState(false);
   const [rolesOpen, setRolesOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [importExcelOpen, setImportExcelOpen] = useState(false);
   const [memberDialog, setMemberDialog] = useState<SquadMember | "new" | null>(
     null
   );
@@ -666,13 +669,24 @@ export function PlantelesManager({
                 </div>
                 <CardDescription>{t.cardDesc}</CardDescription>
               </div>
-              <Button
-                className="min-h-11 w-full sm:min-h-9 sm:w-auto"
-                onClick={() => setMemberDialog("new")}
-              >
-                <Plus />
-                {copy.plantelesModule.addMemberBtn}
-              </Button>
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11 w-full sm:min-h-9 sm:w-auto"
+                  onClick={() => setImportExcelOpen(true)}
+                >
+                  <FileSpreadsheet />
+                  {adminLocale === "en" ? "Import Excel" : "Importar Excel"}
+                </Button>
+                <Button
+                  className="min-h-11 w-full sm:min-h-9 sm:w-auto"
+                  onClick={() => setMemberDialog("new")}
+                >
+                  <Plus />
+                  {copy.plantelesModule.addMemberBtn}
+                </Button>
+              </div>
             </div>
           </CardHeader>
 
@@ -846,6 +860,17 @@ export function PlantelesManager({
           member={memberDialog === "new" ? null : memberDialog}
           open
           onOpenChange={(o) => !o && setMemberDialog(null)}
+        />
+      )}
+
+      {activeCategory && (
+        <SquadExcelImportDialog
+          clubId={clubId}
+          categoryId={activeCategory.id}
+          categoryName={activeCategory.name}
+          allowProFields={isPro}
+          open={importExcelOpen}
+          onOpenChange={setImportExcelOpen}
         />
       )}
 

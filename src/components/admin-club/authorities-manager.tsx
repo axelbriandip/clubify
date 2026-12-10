@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { ImageUpload } from "@/components/admin-club/image-upload";
 import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import {
@@ -44,6 +45,7 @@ import {
 import type { ClubAuthority } from "@/lib/clubs";
 import { getAdminClubCopy } from "@/lib/i18n/admin-club";
 import type { AppLocale } from "@/lib/i18n/types";
+import { formatAuthorityName, formatAuthorityRole } from "@/lib/public-helpers";
 import { removeManagedAssets } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/client";
 
@@ -70,6 +72,10 @@ const AUTH_EXTRA: Record<
     deleteTitle: string;
     deleteConfirmPre: string;
     deleteConfirmPost: string;
+    genderLabel: string;
+    genderM: string;
+    genderF: string;
+    genderN: string;
   }
 > = {
   "es-AR": {
@@ -94,6 +100,10 @@ const AUTH_EXTRA: Record<
     deleteTitle: "¿Eliminar autoridad?",
     deleteConfirmPre: "Se quitará a",
     deleteConfirmPost: "de la sección Quiénes Somos.",
+    genderLabel: "Género (para adaptar el cargo)",
+    genderM: "Masculino (ej. Presidente)",
+    genderF: "Femenino (ej. Presidenta)",
+    genderN: "Neutro (ej. Presidente/a)",
   },
   "es-ES": {
     savedToast: "Autoridad guardada.",
@@ -117,6 +127,10 @@ const AUTH_EXTRA: Record<
     deleteTitle: "¿Eliminar autoridad?",
     deleteConfirmPre: "Se quitará a",
     deleteConfirmPost: "de la sección Quiénes Somos.",
+    genderLabel: "Género (para adaptar el cargo)",
+    genderM: "Masculino (ej. Presidente)",
+    genderF: "Femenino (ej. Presidenta)",
+    genderN: "Neutro (ej. Presidente/a)",
   },
   en: {
     savedToast: "Authority saved.",
@@ -139,6 +153,10 @@ const AUTH_EXTRA: Record<
     deleteTitle: "Delete authority?",
     deleteConfirmPre: "This will remove",
     deleteConfirmPost: "from the About Us section.",
+    genderLabel: "Gender (for role inflection)",
+    genderM: "Male",
+    genderF: "Female",
+    genderN: "Neutral",
   },
 };
 
@@ -254,14 +272,28 @@ function AuthorityDialog({
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="au-role">{t.roleLabel}</Label>
-            <Input
-              id="au-role"
-              name="role"
-              defaultValue={authority?.role ?? ""}
-              placeholder={t.rolePlaceholder}
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="au-role">{t.roleLabel}</Label>
+              <Input
+                id="au-role"
+                name="role"
+                defaultValue={authority?.role ?? ""}
+                placeholder={t.rolePlaceholder}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="au-gender">{t.genderLabel}</Label>
+              <NativeSelect
+                id="au-gender"
+                name="gender"
+                defaultValue={authority?.gender ?? "M"}
+              >
+                <option value="M">{t.genderM}</option>
+                <option value="F">{t.genderF}</option>
+                <option value="N">{t.genderN}</option>
+              </NativeSelect>
+            </div>
           </div>
 
           <ImageUpload
@@ -393,11 +425,11 @@ export function AuthoritiesManager({
                         #{idx + 1}
                       </Badge>
                       <p className="truncate font-semibold text-foreground">
-                        {a.first_name} {a.last_name}
+                        {formatAuthorityName(a.first_name, a.last_name)}
                       </p>
                     </div>
                     <p className="truncate text-xs text-muted-foreground">
-                      {a.role || t.noRole}
+                      {formatAuthorityRole(a.role, a.gender) || t.noRole}
                     </p>
                   </div>
                 </div>

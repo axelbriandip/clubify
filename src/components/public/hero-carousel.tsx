@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-reac
 import type { HeroSlide } from "@/lib/clubs";
 import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 import {
+  getBannerImageStyle,
   getClubInitials,
   pickClubCrest,
   resolveHeroButtonHref,
@@ -128,14 +129,24 @@ export function HeroCarousel({
             )}
           >
             {slide.image_url ? (
-              <img
-                src={slide.image_url}
-                alt={slide.title || club.name}
+              <div
                 className={cn(
-                  "h-full w-full object-cover",
+                  "h-full w-full overflow-hidden",
                   isCurrent && "hero-slide-zoom"
                 )}
-              />
+              >
+                <img
+                  src={slide.image_url}
+                  alt={slide.title || club.name}
+                  className="h-full w-full object-cover"
+                  style={getBannerImageStyle({
+                    url: slide.image_url,
+                    x: slide.image_x ?? 50,
+                    y: slide.image_y ?? 50,
+                    zoom: slide.image_zoom ?? 1,
+                  })}
+                />
+              </div>
             ) : (
               <div
                 className="club-stadium-pattern h-full w-full"

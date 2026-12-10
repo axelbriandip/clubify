@@ -19,6 +19,7 @@ import {
 } from "@/lib/public-club";
 import {
   buildWhatsAppUrl,
+  isSectionVisible,
   resolveSectionBanner,
   sanitizeExternalHttpUrl,
 } from "@/lib/public-helpers";
@@ -56,15 +57,17 @@ export default async function PublicClubContactoPage({
 }) {
   const { slug } = await params;
   const club = await getPublicClubBySlug(slug);
-  if (!club) notFound();
+  if (!club || !isSectionVisible(club, "contacto")) notFound();
   const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
   const copy = getPublicClubCopy(effectiveLocale);
 
   const contact = await getPublicClubContact(club.id);
 
   const safeMapUrl = sanitizeExternalHttpUrl(contact?.map_url);
-  const phone1Wa = buildWhatsAppUrl(contact?.contact1_phone);
-  const phone2Wa = buildWhatsAppUrl(contact?.contact2_phone);
+  const phone1 = contact?.contact1_phone?.trim() || null;
+  const phone2 = contact?.contact2_phone?.trim() || null;
+  const phone1Wa = buildWhatsAppUrl(phone1);
+  const phone2Wa = buildWhatsAppUrl(phone2);
 
   const activeSocials = SOCIAL_LINK_KEYS.map((key) => {
     const safeUrl = sanitizeExternalHttpUrl(contact?.social_links?.[key]);
@@ -74,11 +77,32 @@ export default async function PublicClubContactoPage({
 
   const hasContactDetails = Boolean(
     contact?.address ||
-      contact?.contact1_phone ||
-      contact?.contact2_phone ||
+      phone1 ||
+      phone2 ||
       contact?.email ||
       activeSocials.length > 0
   );
+
+  const clubTabs: Array<{ label: string; href: string; active: boolean }> = [];
+  if (isSectionVisible(club, "quienes_somos")) {
+    clubTabs.push({
+      label: copy.nav.about,
+      href: `/${club.slug}/club/quienes-somos`,
+      active: false,
+    });
+  }
+  if (isSectionVisible(club, "historia")) {
+    clubTabs.push({
+      label: copy.nav.history,
+      href: `/${club.slug}/club/historia`,
+      active: false,
+    });
+  }
+  clubTabs.push({
+    label: copy.nav.contact,
+    href: `/${club.slug}/club/contacto`,
+    active: true,
+  });
 
   return (
     <div>
@@ -89,23 +113,7 @@ export default async function PublicClubContactoPage({
         breadcrumbCurrent={copy.clubPages.contactTitle}
         banner={resolveSectionBanner(club, "contacto")}
         locale={effectiveLocale}
-        tabs={[
-          {
-            label: copy.nav.about,
-            href: `/${club.slug}/club/quienes-somos`,
-            active: false,
-          },
-          {
-            label: copy.nav.history,
-            href: `/${club.slug}/club/historia`,
-            active: false,
-          },
-          {
-            label: copy.nav.contact,
-            href: `/${club.slug}/club/contacto`,
-            active: true,
-          },
-        ]}
+        tabs={clubTabs}
       />
 
       <section className="py-12 sm:py-14">
@@ -157,16 +165,16 @@ export default async function PublicClubContactoPage({
                       </div>
                     )}
 
-                    {(contact?.contact1_phone || contact?.contact2_phone) && (
+                    {(phone1 || phone2) && (
                       <div
                         className={cn(
                           "grid gap-3",
-                          contact?.contact1_phone && contact?.contact2_phone
+                          phone1 && phone2
                             ? "grid-cols-1 sm:grid-cols-2"
                             : "grid-cols-1"
                         )}
                       >
-                        {contact?.contact1_phone && (
+                        {phone1 && (
                           <div className="flex min-w-0 items-start gap-3 rounded-xl bg-slate-50 p-3.5">
                             <span
                               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
@@ -179,9 +187,9 @@ export default async function PublicClubContactoPage({
                             </span>
                             <div className="min-w-0 space-y-1">
                               <p className="truncate font-semibold text-slate-900">
-                                {contact.contact1_phone}
+                                {phone1}
                               </p>
-                              {contact.contact1_role && (
+                              {contact?.contact1_role && (
                                 <span className="inline-block max-w-full truncate rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
                                   {contact.contact1_role}
                                 </span>
@@ -203,7 +211,7 @@ export default async function PublicClubContactoPage({
                           </div>
                         )}
 
-                        {contact?.contact2_phone && (
+                        {phone2 && (
                           <div className="flex min-w-0 items-start gap-3 rounded-xl bg-slate-50 p-3.5">
                             <span
                               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
@@ -216,9 +224,9 @@ export default async function PublicClubContactoPage({
                             </span>
                             <div className="min-w-0 space-y-1">
                               <p className="truncate font-semibold text-slate-900">
-                                {contact.contact2_phone}
+                                {phone2}
                               </p>
-                              {contact.contact2_role && (
+                              {contact?.contact2_role && (
                                 <span className="inline-block max-w-full truncate rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
                                   {contact.contact2_role}
                                 </span>
@@ -287,9 +295,9 @@ export default async function PublicClubContactoPage({
                 )}
               </div>
 
-              {/* Formulario simple (solo correo) */}
+              {/* Formulario directo por correo */}
               <ContactMessageForm
-                clubName={club.short_name || club.name}
+                clubId={club.id}
                 email={contact?.email ?? null}
                 locale={effectiveLocale}
               />

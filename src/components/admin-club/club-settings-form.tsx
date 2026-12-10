@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +26,12 @@ import {
   type LogoOnDarkMode,
   type LogoOnLightMode,
 } from "@/lib/club-logo";
-import type { Club } from "@/lib/clubs";
+import {
+  VISIBLE_SECTION_KEYS,
+  type Club,
+  type VisibleSectionKey,
+  type VisibleSections,
+} from "@/lib/clubs";
 import {
   APP_LOCALES,
   DEFAULT_LOCALE,
@@ -35,7 +40,11 @@ import {
   normalizeLocale,
   type AppLocale,
 } from "@/lib/i18n";
-import { getContrastForeground, isDarkHexColor } from "@/lib/public-helpers";
+import {
+  getContrastForeground,
+  isDarkHexColor,
+  normalizeVisibleSections,
+} from "@/lib/public-helpers";
 import { CLUB_TIMEZONES, DEFAULT_TIME_ZONE } from "@/lib/timezones";
 import { isValidHexColor } from "@/lib/validation";
 
@@ -156,6 +165,9 @@ export function ClubSettingsForm({
   );
   const [defaultTheme, setDefaultTheme] = useState<ClubThemeMode>(
     club.default_theme ?? "light"
+  );
+  const [visibleSections, setVisibleSections] = useState<VisibleSections>(() =>
+    normalizeVisibleSections(club.visible_sections)
   );
   const effectiveLocale = normalizeLocale(adminLocale ?? club.locale);
   const copy = getAdminClubCopy(effectiveLocale);
@@ -660,6 +672,67 @@ export function ClubSettingsForm({
               </div>
             );
           })()}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{copy.settings.visibleSectionsTitle}</CardTitle>
+          <CardDescription>
+            {copy.settings.visibleSectionsDescription}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <input
+            type="hidden"
+            name="visible_sections_json"
+            value={JSON.stringify(visibleSections)}
+          />
+
+          <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-sm">
+            <span className="font-medium text-foreground">
+              {extra.previewHome}
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Lock className="size-3.5" />
+              {copy.settings.visibleSectionsHomeNote}
+            </span>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {VISIBLE_SECTION_KEYS.map((key: VisibleSectionKey) => {
+              const checked = visibleSections[key] !== false;
+              return (
+                <label
+                  key={key}
+                  className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2 text-sm transition-colors hover:bg-muted/40"
+                >
+                  <span className="font-medium text-foreground">
+                    {copy.settings.sectionLabels[key]}
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) =>
+                      setVisibleSections((prev) => ({
+                        ...prev,
+                        [key]: e.target.checked,
+                      }))
+                    }
+                    className="size-4 accent-primary"
+                  />
+                </label>
+              );
+            })}
+          </div>
+
+          {visibleSections.quienes_somos === false &&
+            visibleSections.historia === false &&
+            visibleSections.contacto === false && (
+              <p className="text-xs text-muted-foreground">
+                {copy.settings.visibleSectionsDisabledHint}
+              </p>
+            )}
         </CardContent>
       </Card>
 

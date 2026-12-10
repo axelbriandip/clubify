@@ -74,6 +74,8 @@ create table if not exists public.clubs (
                        check (logo_on_dark in ('auto', 'original', 'white', 'black')),
   footer_tagline     text
                        check (footer_tagline is null or char_length(footer_tagline) <= 100),
+  visible_sections   jsonb
+                       check (visible_sections is null or jsonb_typeof(visible_sections) = 'object'),
   created_at         timestamptz not null default now()
 );
 
@@ -116,6 +118,9 @@ create table if not exists public.hero_slides (
   text           text,
   button_text    text,
   button_url     text,
+  image_x        numeric(5,2) not null default 50 check (image_x >= 0 and image_x <= 100),
+  image_y        numeric(5,2) not null default 50 check (image_y >= 0 and image_y <= 100),
+  image_zoom     numeric(4,2) not null default 1.0 check (image_zoom >= 1 and image_zoom <= 2),
   display_order  int not null default 0
 );
 
@@ -163,6 +168,7 @@ create table if not exists public.club_authorities (
   first_name     text not null,
   last_name      text not null,
   role           text,
+  gender         text not null default 'M' check (gender in ('M', 'F', 'N')),
   photo_url      text,
   display_order  int not null default 0
 );
