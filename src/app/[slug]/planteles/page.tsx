@@ -17,6 +17,7 @@ import {
 } from "@/lib/clubs";
 import { getPublicClubCopy } from "@/lib/i18n";
 import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
 import { normalizePlantelParams } from "@/lib/planteles";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import {
@@ -107,7 +108,7 @@ export default async function PublicPlantelesPage({
     activeDisciplineId
   );
 
-  const isPro = club.plan_type === "PRO";
+  const isPro = PLAN_LIMITS[club.plan_type].canUseDetailedPlayerProfile;
   const activeDiscipline = disciplineList.find(
     (d) => d.id === activeDisciplineId
   );

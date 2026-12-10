@@ -28,6 +28,7 @@ import {
 } from "@/lib/clubs";
 import { getPublicClubCopy } from "@/lib/i18n";
 import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
 import { sortSquadMembers } from "@/lib/planteles";
 import {
   fetchPublishedNewsForClub,
@@ -56,6 +57,7 @@ export default async function PublicClubHomePage({
   const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
   const copy = getPublicClubCopy(effectiveLocale);
   const theme = getClubTheme(club.primary_color, club.secondary_color);
+  const limits = PLAN_LIMITS[club.plan_type];
   const supabase = await createClient();
 
   const [
@@ -119,10 +121,9 @@ export default async function PublicClubHomePage({
     return tb - ta;
   };
 
-  const featuredNews = publishedNews
-    .filter((n) => n.is_featured)
-    .sort(sortByRecent)
-    .slice(0, 3);
+  const featuredNews = limits.canFeatureNews
+    ? publishedNews.filter((n) => n.is_featured).sort(sortByRecent).slice(0, 3)
+    : [];
   const featuredIds = new Set(featuredNews.map((n) => n.id));
   const latestNews = publishedNews
     .filter((n) => !featuredIds.has(n.id))
@@ -325,10 +326,11 @@ export default async function PublicClubHomePage({
                   slug={club.slug}
                   item={item}
                   category={
-                    item.category_id
+                    limits.canUseNewsCategoriesAndTags && item.category_id
                       ? (categoryMap.get(item.category_id) ?? null)
                       : null
                   }
+                  allowFeaturedBadge={limits.canFeatureNews}
                   locale={effectiveLocale}
                   timezone={club.timezone}
                 />
@@ -339,19 +341,22 @@ export default async function PublicClubHomePage({
       )}
 
       {/* 5. Plantel Destacado (carrusel horizontal infinito) */}
-      {featuredCat && featuredDisc && featuredPlayers.length > 0 && (
-        <FeaturedSquadCarousel
-          slug={club.slug}
-          disciplineId={featuredDisc.id}
-          categoryId={featuredCat.id}
-          disciplineName={featuredDisc.name}
-          categoryName={featuredCat.name}
-          players={featuredPlayers}
-          isPro={club.plan_type === "PRO"}
-          locale={club.locale}
-          timezone={club.timezone}
-        />
-      )}
+      {limits.canShowFeaturedSquadOnHome &&
+        featuredCat &&
+        featuredDisc &&
+        featuredPlayers.length > 0 && (
+          <FeaturedSquadCarousel
+            slug={club.slug}
+            disciplineId={featuredDisc.id}
+            categoryId={featuredCat.id}
+            disciplineName={featuredDisc.name}
+            categoryName={featuredCat.name}
+            players={featuredPlayers}
+            isPro={limits.canUseDetailedPlayerProfile}
+            locale={effectiveLocale}
+            timezone={club.timezone}
+          />
+        )}
 
       {/* 6. Banner de Campaña de Socios */}
       <section className="border-t border-[var(--club-border)] bg-[var(--club-surface)] py-14">

@@ -105,19 +105,19 @@ const PLANTELES_EXTRA: Record<
 > = {
   "es-AR": {
     deletedToast: "Integrante eliminado.",
-    proBadge: "Ficha PRO",
+    proBadge: "Ficha Club+",
     noRole: "Sin posición/cargo",
     yearsOld: "años",
     viewCard: "Ver ficha",
     basicPlanNotice:
-      "En el Plan Básico se muestra la grilla estándar de planteles. La ficha individual detallada (ciudad/país, lado hábil, biografía y trayectoria) es exclusiva del Plan Pro — si ya tenías datos cargados, se conservan intactos.",
+      "En el Plan Base se muestra la grilla estándar de planteles. La ficha individual detallada (ciudad/país, lado hábil, biografía y trayectoria) está disponible desde el Plan Club — si ya tenías datos cargados, se conservan intactos.",
     overLimitPre: "Tu club supera los límites de plan en",
     overLimitDisc: (count, max) => `Disciplinas (${count}/${max})`,
     overLimitAnd: " y ",
     overLimitCat: (name, count, max) =>
       `Categorías en ${name} (${count}/${max})`,
     overLimitPost:
-      ". Podés seguir gestionando y eliminando lo existente, pero no crear nuevos hasta quedar debajo del tope o pasar al Plan Pro.",
+      ". Podés seguir gestionando y eliminando lo existente, pero no crear nuevos hasta quedar debajo del tope o ampliar tu plan.",
     step1Discipline: "1. Disciplina",
     positionsBtn: "Posiciones",
     manageBtn: "Gestionar",
@@ -155,19 +155,19 @@ const PLANTELES_EXTRA: Record<
   },
   "es-ES": {
     deletedToast: "Integrante eliminado.",
-    proBadge: "Ficha PRO",
+    proBadge: "Ficha Club+",
     noRole: "Sin posición/cargo",
     yearsOld: "años",
     viewCard: "Ver ficha",
     basicPlanNotice:
-      "En el Plan Básico se muestra la cuadrícula estándar de plantillas. La ficha individual detallada (ciudad/país, lado hábil, biografía y trayectoria) es exclusiva del Plan Pro — si ya tenías datos guardados, se conservan intactos.",
+      "En el Plan Base se muestra la cuadrícula estándar de plantillas. La ficha individual detallada (ciudad/país, lado hábil, biografía y trayectoria) está disponible desde el Plan Club — si ya tenías datos guardados, se conservan intactos.",
     overLimitPre: "Tu club supera los límites del plan en",
     overLimitDisc: (count, max) => `Disciplinas (${count}/${max})`,
     overLimitAnd: " y ",
     overLimitCat: (name, count, max) =>
       `Categorías en ${name} (${count}/${max})`,
     overLimitPost:
-      ". Puedes seguir gestionando y eliminando lo existente, pero no crear nuevos hasta quedar por debajo del límite o pasar al Plan Pro.",
+      ". Puedes seguir gestionando y eliminando lo existente, pero no crear nuevos hasta quedar por debajo del límite o ampliar tu plan.",
     step1Discipline: "1. Disciplina",
     positionsBtn: "Posiciones",
     manageBtn: "Gestionar",
@@ -205,19 +205,19 @@ const PLANTELES_EXTRA: Record<
   },
   en: {
     deletedToast: "Member deleted.",
-    proBadge: "PRO Profile",
+    proBadge: "Club+ Profile",
     noRole: "No position/role",
     yearsOld: "yrs",
     viewCard: "View profile",
     basicPlanNotice:
-      "On the Basic Plan, the standard squad grid is shown. Detailed individual profiles (city/country, dominant side, bio, and career history) are exclusive to the Pro Plan — any previously saved data is preserved.",
+      "On the Base Plan, the standard squad grid is shown. Detailed individual profiles (city/country, dominant side, bio, and career history) are available starting with the Club Plan — any previously saved data is preserved.",
     overLimitPre: "Your club exceeds plan limits in",
     overLimitDisc: (count, max) => `Disciplines (${count}/${max})`,
     overLimitAnd: " and ",
     overLimitCat: (name, count, max) =>
       `Categories in ${name} (${count}/${max})`,
     overLimitPost:
-      ". You can still manage and delete existing items, but cannot create new ones until below the limit or upgraded to Pro.",
+      ". You can still manage and delete existing items, but cannot create new ones until below the limit or upgraded.",
     step1Discipline: "1. Discipline",
     positionsBtn: "Positions",
     manageBtn: "Manage",

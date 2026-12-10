@@ -5,14 +5,15 @@ import type {
 } from "@/lib/club-logo";
 import type { AppLocale } from "@/lib/i18n/types";
 
-export type PlanType = "BASICO" | "PRO";
+export type PlanType = "BASICO" | "CLUB" | "PRO";
 export type ClubStatus = "TRIAL" | "ACTIVO" | "SUSPENDIDO";
 
-export const PLAN_TYPES: PlanType[] = ["BASICO", "PRO"];
+export const PLAN_TYPES: PlanType[] = ["BASICO", "CLUB", "PRO"];
 export const CLUB_STATUSES: ClubStatus[] = ["TRIAL", "ACTIVO", "SUSPENDIDO"];
 
 export const PLAN_LABELS: Record<PlanType, string> = {
-  BASICO: "Básico",
+  BASICO: "Base",
+  CLUB: "Club",
   PRO: "Pro",
 };
 

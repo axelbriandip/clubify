@@ -31,7 +31,7 @@ const TERMS_TEXT: Record<
     items: [
       {
         heading: "1. Objeto del servicio:",
-        body: "Grex Club brinda al club una plataforma web autoadministrable para publicar información institucional, planteles, noticias, socios y sponsors según el plan contratado (Básico o Pro).",
+        body: "Grex Club brinda al club una plataforma web autoadministrable para publicar información institucional, planteles, noticias, socios y sponsors según el plan contratado (Base, Club o Pro).",
       },
       {
         heading: "2. Pagos y vigencia:",
@@ -58,7 +58,7 @@ const TERMS_TEXT: Record<
     items: [
       {
         heading: "1. Objeto del servicio:",
-        body: "Grex Club ofrece al club una plataforma web autoadministrable para publicar información institucional, plantillas, noticias, socios y patrocinadores según el plan contratado (Básico o Pro).",
+        body: "Grex Club ofrece al club una plataforma web autoadministrable para publicar información institucional, plantillas, noticias, socios y patrocinadores según el plan contratado (Base, Club o Pro).",
       },
       {
         heading: "2. Pagos y vigencia:",
@@ -85,7 +85,7 @@ const TERMS_TEXT: Record<
     items: [
       {
         heading: "1. Scope of service:",
-        body: "Grex Club provides the club with a self-managed web platform to publish institutional information, squads, news, membership info, and sponsors according to the subscribed plan (Basic or Pro).",
+        body: "Grex Club provides the club with a self-managed web platform to publish institutional information, squads, news, membership info, and sponsors according to the subscribed plan (Base, Club, or Pro).",
       },
       {
         heading: "2. Payments & validity:",

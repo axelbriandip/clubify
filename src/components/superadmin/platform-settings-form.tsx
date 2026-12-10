@@ -7,10 +7,15 @@ import {
   CreditCard,
   ExternalLink,
   Globe,
+  HelpCircle,
+  ListChecks,
   Loader2,
   MessageCircle,
+  RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
+import { LandingFaqsEditor } from "@/components/superadmin/landing-faqs-editor";
+import { LandingPlansEditor } from "@/components/superadmin/landing-plans-editor";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,12 +27,21 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 import { updatePlatformSettings } from "@/app/superadmin/actions";
 import type { ClubStatus } from "@/lib/clubs";
 import {
+  getDefaultLandingFaqsConfig,
+  getDefaultPlanFeaturesConfig,
+  LANDING_COPY,
+} from "@/lib/i18n/landing";
+import {
   buildPlatformWhatsAppUrl,
+  type LandingFaqConfigItem,
+  type PlanFeatureConfigItem,
   type PlatformSettings,
 } from "@/lib/platform-settings-shared";
+import { cn } from "@/lib/utils";
 
 export type DemoClubOption = {
   id: string;
@@ -35,6 +49,15 @@ export type DemoClubOption = {
   slug: string;
   status: ClubStatus;
 };
+
+type SettingsTab = "contacto" | "precios" | "planes" | "faqs";
+
+const TABS: { id: SettingsTab; label: string; icon: typeof MessageCircle }[] = [
+  { id: "contacto", label: "Contacto y Demo", icon: MessageCircle },
+  { id: "precios", label: "Precios y Bajadas", icon: CreditCard },
+  { id: "planes", label: "Ítems de Planes", icon: ListChecks },
+  { id: "faqs", label: "Preguntas Frecuentes", icon: HelpCircle },
+];
 
 export function PlatformSettingsForm({
   settings,
@@ -45,10 +68,45 @@ export function PlatformSettingsForm({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [activeTab, setActiveTab] = useState<SettingsTab>("contacto");
 
   const [whatsapp, setWhatsapp] = useState(settings.sales_whatsapp ?? "");
   const [showPrices, setShowPrices] = useState(settings.show_prices);
   const [demoSlug, setDemoSlug] = useState(settings.demo_club_slug ?? "");
+
+  const [taglineBasico, setTaglineBasico] = useState(
+    settings.plan_taglines?.basico ?? ""
+  );
+  const [taglineClub, setTaglineClub] = useState(
+    settings.plan_taglines?.club ?? ""
+  );
+  const [taglinePro, setTaglinePro] = useState(
+    settings.plan_taglines?.pro ?? ""
+  );
+  const hasCustomTaglines = Boolean(
+    taglineBasico.trim() || taglineClub.trim() || taglinePro.trim()
+  );
+
+  const [featuresCustomized, setFeaturesCustomized] = useState(
+    Boolean(settings.plan_features && settings.plan_features.length > 0)
+  );
+  const [planFeatures, setPlanFeatures] = useState<PlanFeatureConfigItem[]>(
+    () =>
+      settings.plan_features && settings.plan_features.length > 0
+        ? settings.plan_features
+        : getDefaultPlanFeaturesConfig()
+  );
+
+  const [faqsCustomized, setFaqsCustomized] = useState(
+    Boolean(settings.landing_faqs && settings.landing_faqs.length > 0)
+  );
+  const [landingFaqs, setLandingFaqs] = useState<LandingFaqConfigItem[]>(() =>
+    settings.landing_faqs && settings.landing_faqs.length > 0
+      ? settings.landing_faqs
+      : getDefaultLandingFaqsConfig()
+  );
+
+  const defaultCopy = LANDING_COPY["es-AR"].pricing;
 
   const whatsappPreviewUrl = buildPlatformWhatsAppUrl(
     whatsapp,
@@ -75,8 +133,50 @@ export function PlatformSettingsForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
-      {/* 1. Contacto comercial */}
-      <Card>
+      <input
+        type="hidden"
+        name="plan_features_json"
+        value={featuresCustomized ? JSON.stringify(planFeatures) : ""}
+      />
+      <input
+        type="hidden"
+        name="landing_faqs_json"
+        value={faqsCustomized ? JSON.stringify(landingFaqs) : ""}
+      />
+
+      {/* Navegación por pestañas */}
+      <div
+        role="tablist"
+        aria-label="Secciones de configuración"
+        className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-muted/30 p-1.5"
+      >
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors sm:flex-none sm:text-sm",
+                isActive
+                  ? "bg-background text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Icon className="size-4 shrink-0" aria-hidden="true" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: Contacto y Club Demo */}
+      <div className={activeTab === "contacto" ? "space-y-6" : "hidden"}>
+        <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <MessageCircle className="size-4 text-muted-foreground" />
@@ -151,7 +251,55 @@ export function PlatformSettingsForm({
         </CardContent>
       </Card>
 
-      {/* 2. Planes y precios */}
+      {/* Club de ejemplo */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Globe className="size-4 text-muted-foreground" />
+            Club de ejemplo (Demo en vivo)
+          </CardTitle>
+          <CardDescription>
+            Club público que se destaca en la landing como demostración en vivo.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {savedDemoMissingOrSuspended && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                El slug guardado anteriormente (
+                <strong>{settings.demo_club_slug}</strong>) no existe o está
+                suspendido, por lo que actualmente no se muestra en la landing.
+                Elegí un club activo o guardá “No mostrar club demo”.
+              </span>
+            </div>
+          )}
+
+          <div className="max-w-md space-y-1.5">
+            <Label htmlFor="ps-demo">Club destacado en la landing</Label>
+            <NativeSelect
+              id="ps-demo"
+              name="demo_club_slug"
+              className="min-h-11 sm:min-h-9"
+              value={
+                activeClubs.some((c) => c.slug === demoSlug) ? demoSlug : ""
+              }
+              onChange={(e) => setDemoSlug(e.target.value)}
+            >
+              <option value="">No mostrar club demo</option>
+              {activeClubs.map((c) => (
+                <option key={c.id} value={c.slug}>
+                  {c.name} (/{c.slug})
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        </CardContent>
+      </Card>
+      </div>
+
+      {/* TAB 2: Planes, precios y bajadas */}
+      <div className={activeTab === "precios" ? "space-y-6" : "hidden"}>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -174,9 +322,9 @@ export function PlatformSettingsForm({
             Mostrar precios en la landing (si está desactivado, se muestra “Consultar valor”)
           </label>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="ps-basic">Precio Plan Club (ARS)</Label>
+              <Label htmlFor="ps-basic">Precio Plan Base (ARS)</Label>
               <Input
                 id="ps-basic"
                 name="basic_price_ars"
@@ -188,7 +336,24 @@ export function PlatformSettingsForm({
                     ? String(settings.basic_price_ars)
                     : ""
                 }
-                placeholder="Ej: 35000"
+                placeholder="Ej: 25000"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ps-club">Precio Plan Club (ARS)</Label>
+              <Input
+                id="ps-club"
+                name="club_price_ars"
+                type="number"
+                min={0}
+                step={1}
+                defaultValue={
+                  settings.club_price_ars !== null
+                    ? String(settings.club_price_ars)
+                    : ""
+                }
+                placeholder="Ej: 45000"
               />
             </div>
 
@@ -205,12 +370,12 @@ export function PlatformSettingsForm({
                     ? String(settings.pro_price_ars)
                     : ""
                 }
-                placeholder="Ej: 60000"
+                placeholder="Ej: 75000"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="ps-basic-usd">Precio Plan Club (USD)</Label>
+              <Label htmlFor="ps-basic-usd">Precio Plan Base (USD)</Label>
               <Input
                 id="ps-basic-usd"
                 name="basic_price_usd"
@@ -222,7 +387,24 @@ export function PlatformSettingsForm({
                     ? String(settings.basic_price_usd)
                     : ""
                 }
-                placeholder="Ej: 25"
+                placeholder="Ej: 19"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ps-club-usd">Precio Plan Club (USD)</Label>
+              <Input
+                id="ps-club-usd"
+                name="club_price_usd"
+                type="number"
+                min={0}
+                step={1}
+                defaultValue={
+                  settings.club_price_usd !== null
+                    ? String(settings.club_price_usd)
+                    : ""
+                }
+                placeholder="Ej: 35"
               />
             </div>
 
@@ -239,7 +421,7 @@ export function PlatformSettingsForm({
                     ? String(settings.pro_price_usd)
                     : ""
                 }
-                placeholder="Ej: 49"
+                placeholder="Ej: 59"
               />
             </div>
 
@@ -285,51 +467,106 @@ export function PlatformSettingsForm({
         </CardContent>
       </Card>
 
-      {/* 3. Club de ejemplo */}
+      {/* Bajadas debajo del precio */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Globe className="size-4 text-muted-foreground" />
-            Club de ejemplo (Demo en vivo)
-          </CardTitle>
-          <CardDescription>
-            Club público que se destaca en la landing como demostración en vivo.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {savedDemoMissingOrSuspended && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-              <span>
-                El slug guardado anteriormente (
-                <strong>{settings.demo_club_slug}</strong>) no existe o está
-                suspendido, por lo que actualmente no se muestra en la landing.
-                Elegí un club activo o guardá “No mostrar club demo”.
-              </span>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <CardTitle>Bajadas debajo del precio de cada plan</CardTitle>
+              <CardDescription>
+                Textos cortos debajo del precio en español. Si se dejan vacíos,
+                la landing usa los textos por defecto en cada idioma.
+              </CardDescription>
             </div>
-          )}
-
-          <div className="max-w-md space-y-1.5">
-            <Label htmlFor="ps-demo">Club destacado en la landing</Label>
-            <NativeSelect
-              id="ps-demo"
-              name="demo_club_slug"
-              className="min-h-11 sm:min-h-9"
-              value={
-                activeClubs.some((c) => c.slug === demoSlug) ? demoSlug : ""
-              }
-              onChange={(e) => setDemoSlug(e.target.value)}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-10 sm:min-h-9"
+              disabled={!hasCustomTaglines}
+              onClick={() => {
+                setTaglineBasico("");
+                setTaglineClub("");
+                setTaglinePro("");
+              }}
             >
-              <option value="">No mostrar club demo</option>
-              {activeClubs.map((c) => (
-                <option key={c.id} value={c.slug}>
-                  {c.name} (/{c.slug})
-                </option>
-              ))}
-            </NativeSelect>
+              <RotateCcw className="size-3.5" />
+              Restaurar bajadas por defecto
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="ps-tag-basico">Bajada Plan Base (opcional)</Label>
+            <Textarea
+              id="ps-tag-basico"
+              name="plan_tagline_basico"
+              rows={2}
+              maxLength={240}
+              value={taglineBasico}
+              onChange={(e) => setTaglineBasico(e.target.value)}
+              placeholder={defaultCopy.basic.forWho}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="ps-tag-club">Bajada Plan Club (opcional)</Label>
+            <Textarea
+              id="ps-tag-club"
+              name="plan_tagline_club"
+              rows={2}
+              maxLength={240}
+              value={taglineClub}
+              onChange={(e) => setTaglineClub(e.target.value)}
+              placeholder={defaultCopy.club.forWho}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="ps-tag-pro">Bajada Plan Pro (opcional)</Label>
+            <Textarea
+              id="ps-tag-pro"
+              name="plan_tagline_pro"
+              rows={2}
+              maxLength={240}
+              value={taglinePro}
+              onChange={(e) => setTaglinePro(e.target.value)}
+              placeholder={defaultCopy.pro.forWho}
+            />
           </div>
         </CardContent>
       </Card>
+      </div>
+
+      {/* TAB 3: Ítems de las cards de planes */}
+      <div className={activeTab === "planes" ? "space-y-6" : "hidden"}>
+        <LandingPlansEditor
+          isCustomized={featuresCustomized}
+          items={planFeatures}
+          onChange={(next) => {
+            setFeaturesCustomized(true);
+            setPlanFeatures(next);
+          }}
+          onResetDefault={() => {
+            setFeaturesCustomized(false);
+            setPlanFeatures(getDefaultPlanFeaturesConfig());
+          }}
+        />
+      </div>
+
+      {/* TAB 4: Preguntas Frecuentes */}
+      <div className={activeTab === "faqs" ? "space-y-6" : "hidden"}>
+        <LandingFaqsEditor
+          isCustomized={faqsCustomized}
+          items={landingFaqs}
+          onChange={(next) => {
+            setFaqsCustomized(true);
+            setLandingFaqs(next);
+          }}
+          onResetDefault={() => {
+            setFaqsCustomized(false);
+            setLandingFaqs(getDefaultLandingFaqsConfig());
+          }}
+        />
+      </div>
 
       <div className="flex justify-end">
         <Button

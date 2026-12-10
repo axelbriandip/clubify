@@ -14,8 +14,9 @@ create extension if not exists "pgcrypto";
 -- Tipos enumerados
 -- ---------------------------------------------------------------------
 do $$ begin
-  create type public.plan_type as enum ('BASICO', 'PRO');
+  create type public.plan_type as enum ('BASICO', 'CLUB', 'PRO');
 exception when duplicate_object then null; end $$;
+alter type public.plan_type add value if not exists 'CLUB';
 
 do $$ begin
   create type public.club_status as enum ('TRIAL', 'ACTIVO', 'SUSPENDIDO');
@@ -619,13 +620,18 @@ create table if not exists public.platform_settings (
   instagram_url        text,
   show_prices          boolean not null default true,
   basic_price_ars      int check (basic_price_ars is null or basic_price_ars >= 0),
+  club_price_ars       int check (club_price_ars is null or club_price_ars >= 0),
   pro_price_ars        int check (pro_price_ars is null or pro_price_ars >= 0),
   basic_price_usd      int check (basic_price_usd is null or basic_price_usd >= 0),
+  club_price_usd       int check (club_price_usd is null or club_price_usd >= 0),
   pro_price_usd        int check (pro_price_usd is null or pro_price_usd >= 0),
   billing_period_label text not null default 'por mes',
   trial_days           int check (trial_days is null or (trial_days >= 0 and trial_days <= 90)),
   pricing_note         text,
   demo_club_slug       text,
+  plan_taglines        jsonb check (plan_taglines is null or jsonb_typeof(plan_taglines) = 'object'),
+  plan_features        jsonb check (plan_features is null or jsonb_typeof(plan_features) = 'array'),
+  landing_faqs         jsonb check (landing_faqs is null or jsonb_typeof(landing_faqs) = 'array'),
   updated_at           timestamptz not null default now()
 );
 

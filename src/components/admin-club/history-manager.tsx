@@ -107,9 +107,9 @@ const HISTORY_EXTRA: Record<
     milestoneSingular: "hito",
     milestonePlural: "hitos",
     overLimitNotice: (count, limit) =>
-      `Tenés ${count} hitos cargados y tu plan actual permite hasta ${limit}. Podés ver, editar, reordenar y eliminar los existentes, pero no agregar nuevos hasta quedar debajo del límite o pasar al Plan Pro.`,
+      `Tenés ${count} hitos cargados y tu plan actual permite hasta ${limit}. Podés ver, editar, reordenar y eliminar los existentes, pero no agregar nuevos hasta quedar debajo del límite o ampliar tu plan.`,
     atLimitNotice: (limit) =>
-      `Alcanzaste el límite de ${limit} hitos históricos de tu plan actual. Eliminá uno para cargar otro o pasá al Plan Pro para hitos ilimitados.`,
+      `Alcanzaste el límite de ${limit} hitos históricos de tu plan actual. Eliminá uno para cargar otro o pasá al Plan Club o Plan Pro.`,
     emptyTitle: "Todavía no cargaste hitos históricos",
     emptyDesc:
       "Armá la línea de tiempo con la fundación, ascensos, títulos o inauguraciones del club.",
@@ -138,9 +138,9 @@ const HISTORY_EXTRA: Record<
     milestoneSingular: "hito",
     milestonePlural: "hitos",
     overLimitNotice: (count, limit) =>
-      `Tienes ${count} hitos cargados y tu plan actual permite hasta ${limit}. Puedes ver, editar, reordenar y eliminar los existentes, pero no añadir nuevos hasta quedar por debajo del límite o pasar al Plan Pro.`,
+      `Tienes ${count} hitos cargados y tu plan actual permite hasta ${limit}. Puedes ver, editar, reordenar y eliminar los existentes, pero no añadir nuevos hasta quedar por debajo del límite o ampliar tu plan.`,
     atLimitNotice: (limit) =>
-      `Has alcanzado el límite de ${limit} hitos históricos de tu plan actual. Elimina uno para añadir otro o pasa al Plan Pro para hitos ilimitados.`,
+      `Has alcanzado el límite de ${limit} hitos históricos de tu plan actual. Elimina uno para añadir otro o pasa al Plan Club o Plan Pro.`,
     emptyTitle: "Todavía no has añadido hitos históricos",
     emptyDesc:
       "Crea la línea temporal con la fundación, ascensos, títulos o inauguraciones del club.",
@@ -169,9 +169,9 @@ const HISTORY_EXTRA: Record<
     milestoneSingular: "milestone",
     milestonePlural: "milestones",
     overLimitNotice: (count, limit) =>
-      `You have ${count} milestones and your current plan allows up to ${limit}. You can view, edit, reorder, and delete existing ones, but cannot add new ones until below the limit or upgraded to Pro.`,
+      `You have ${count} milestones and your current plan allows up to ${limit}. You can view, edit, reorder, and delete existing ones, but cannot add new ones until below the limit or upgraded.`,
     atLimitNotice: (limit) =>
-      `You reached the limit of ${limit} historical milestones for your current plan. Delete one to add another or upgrade to Pro for unlimited milestones.`,
+      `You reached the limit of ${limit} historical milestones for your current plan. Delete one to add another or upgrade to Club or Pro.`,
     emptyTitle: "No historical milestones added yet",
     emptyDesc:
       "Build the timeline with your club's founding, promotions, titles, or stadium openings.",

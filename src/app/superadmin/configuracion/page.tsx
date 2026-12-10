@@ -25,7 +25,7 @@ export default async function SuperAdminConfiguracionPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Configuración comercial"
-        description="Editá los datos de contacto, precios y club demo visibles en la landing pública (/) y en /login."
+        description="Editá los datos de contacto, precios, planes, FAQs y club demo visibles en la landing pública (/) y en /login."
         actions={
           <Button
             variant="outline"

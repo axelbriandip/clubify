@@ -179,7 +179,7 @@ const SPONSORS_EXTRA: Record<
     overLimitCats: (c, m) => `Categorías: ${c}/${m}`,
     overLimitSponsors: (c, m) => `Sponsors: ${c}/${m}`,
     overLimitPost:
-      "). Podés ver, editar, reordenar y eliminar los existentes, pero no cargar nuevos hasta quedar debajo del tope o pasar al Plan Pro.",
+      "). Podés ver, editar, reordenar y eliminar los existentes, pero no cargar nuevos hasta quedar debajo del tope o ampliar tu plan.",
     atLimitBoth: (ms, mc, catWord) =>
       `Alcanzaste el tope de ${ms} sponsors y ${mc} ${catWord} de tu plan actual.`,
     atLimitSponsors: (ms) =>
@@ -187,7 +187,7 @@ const SPONSORS_EXTRA: Record<
     atLimitCats: (mc, catWord) =>
       `Alcanzaste el tope de ${mc} ${catWord} de tu plan actual.`,
     atLimitHint:
-      "Podés editar o eliminar los existentes, o pasar al Plan Pro para ampliar los límites.",
+      "Podés editar o eliminar los existentes, o ampliar tu plan para aumentar los límites.",
     levelsTitle: "Categorías / Niveles",
     levelsDesc: "Definí los niveles o agrupaciones para mostrar arriba del footer.",
     emptyCatsTitle: "Todavía no creaste categorías de sponsors",
@@ -255,7 +255,7 @@ const SPONSORS_EXTRA: Record<
     overLimitCats: (c, m) => `Categorías: ${c}/${m}`,
     overLimitSponsors: (c, m) => `Patrocinadores: ${c}/${m}`,
     overLimitPost:
-      "). Puedes ver, editar, reordenar y eliminar los existentes, pero no añadir nuevos hasta quedar por debajo del límite o pasar al Plan Pro.",
+      "). Puedes ver, editar, reordenar y eliminar los existentes, pero no añadir nuevos hasta quedar por debajo del límite o ampliar tu plan.",
     atLimitBoth: (ms, mc, catWord) =>
       `Has alcanzado el límite de ${ms} patrocinadores y ${mc} ${catWord} de tu plan actual.`,
     atLimitSponsors: (ms) =>
@@ -263,7 +263,7 @@ const SPONSORS_EXTRA: Record<
     atLimitCats: (mc, catWord) =>
       `Has alcanzado el límite de ${mc} ${catWord} de tu plan actual.`,
     atLimitHint:
-      "Puedes editar o eliminar los existentes, o pasar al Plan Pro para ampliar los límites.",
+      "Puedes editar o eliminar los existentes, o ampliar tu plan para aumentar los límites.",
     levelsTitle: "Categorías / Niveles",
     levelsDesc: "Define los niveles o grupos para mostrar encima del pie de página.",
     emptyCatsTitle: "Todavía no has creado categorías",
@@ -331,7 +331,7 @@ const SPONSORS_EXTRA: Record<
     overLimitCats: (c, m) => `Categories: ${c}/${m}`,
     overLimitSponsors: (c, m) => `Sponsors: ${c}/${m}`,
     overLimitPost:
-      "). You can view, edit, reorder, and delete existing items, but cannot add new ones until below the limit or upgraded to Pro.",
+      "). You can view, edit, reorder, and delete existing items, but cannot add new ones until below the limit or upgraded.",
     atLimitBoth: (ms, mc, catWord) =>
       `You reached the limit of ${ms} sponsors and ${mc} ${catWord} on your current plan.`,
     atLimitSponsors: (ms) =>
@@ -339,7 +339,7 @@ const SPONSORS_EXTRA: Record<
     atLimitCats: (mc, catWord) =>
       `You reached the limit of ${mc} ${catWord} on your current plan.`,
     atLimitHint:
-      "You can edit or delete existing ones, or upgrade to Pro for higher limits.",
+      "You can edit or delete existing ones, or upgrade your plan for higher limits.",
     levelsTitle: "Categories / Tiers",
     levelsDesc: "Define tiers or groups to display above the footer.",
     emptyCatsTitle: "No sponsor categories created yet",
@@ -457,7 +457,7 @@ function SponsorDialog({
   clubId: string;
   sponsor: Sponsor | null;
   categories: SponsorCategory[];
-  maxCategories: number;
+  maxCategories: number | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -491,7 +491,8 @@ function SponsorDialog({
   const [newCatName, setNewCatName] = useState("");
   const sessionUploadsRef = useRef<string[]>([]);
 
-  const canAddCategoryInline = localCategories.length < maxCategories;
+  const canAddCategoryInline =
+    maxCategories === null || localCategories.length < maxCategories;
 
   async function handleCancel() {
     if (sessionUploadsRef.current.length > 0) {
@@ -596,7 +597,7 @@ function SponsorDialog({
                 title={
                   canAddCategoryInline
                     ? t.createCatTitle
-                    : t.catLimitTitle(maxCategories)
+                    : t.catLimitTitle(maxCategories ?? 0)
                 }
               >
                 <Plus className="size-3" />
@@ -722,8 +723,8 @@ export function SponsorsManager({
   planType: PlanType;
   categories: SponsorCategory[];
   sponsors: Sponsor[];
-  maxCategories: number;
-  maxSponsors: number;
+  maxCategories: number | null;
+  maxSponsors: number | null;
 }) {
   const router = useRouter();
   const adminLocale = useAdminClubLocale();
@@ -741,10 +742,10 @@ export function SponsorsManager({
 
   const catCount = categories.length;
   const spCount = sponsors.length;
-  const catAtLimit = catCount >= maxCategories;
-  const catOverLimit = catCount > maxCategories;
-  const spAtLimit = spCount >= maxSponsors;
-  const spOverLimit = spCount > maxSponsors;
+  const catAtLimit = maxCategories !== null && catCount >= maxCategories;
+  const catOverLimit = maxCategories !== null && catCount > maxCategories;
+  const spAtLimit = maxSponsors !== null && spCount >= maxSponsors;
+  const spOverLimit = maxSponsors !== null && spCount > maxSponsors;
 
   const sponsorsByCategory = new Map<string | null, Sponsor[]>();
   for (const s of sponsors) {
@@ -932,10 +933,14 @@ export function SponsorsManager({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={spAtLimit ? "outline" : "secondary"}>
-            {spCount} / {maxSponsors} sponsors
+            {maxSponsors !== null
+              ? `${spCount} / ${maxSponsors} sponsors`
+              : `${spCount} sponsors · ${copy.common.unlimited}`}
           </Badge>
           <Badge variant={catAtLimit ? "outline" : "secondary"}>
-            {catCount} / {maxCategories} {catWord}
+            {maxCategories !== null
+              ? `${catCount} / ${maxCategories} ${catWord}`
+              : `${catCount} ${catWord} · ${copy.common.unlimited}`}
           </Badge>
         </div>
 
@@ -967,9 +972,13 @@ export function SponsorsManager({
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span>
             {t.overLimitPre}
-            {catOverLimit ? t.overLimitCats(catCount, maxCategories) : ""}
+            {catOverLimit && maxCategories !== null
+              ? t.overLimitCats(catCount, maxCategories)
+              : ""}
             {catOverLimit && spOverLimit ? " · " : ""}
-            {spOverLimit ? t.overLimitSponsors(spCount, maxSponsors) : ""}
+            {spOverLimit && maxSponsors !== null
+              ? t.overLimitSponsors(spCount, maxSponsors)
+              : ""}
             {t.overLimitPost}
           </span>
         </div>
@@ -977,11 +986,16 @@ export function SponsorsManager({
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span>
-            {spAtLimit && catAtLimit
+            {spAtLimit &&
+            catAtLimit &&
+            maxSponsors !== null &&
+            maxCategories !== null
               ? t.atLimitBoth(maxSponsors, maxCategories, catWord)
-              : spAtLimit
+              : spAtLimit && maxSponsors !== null
                 ? t.atLimitSponsors(maxSponsors)
-                : t.atLimitCats(maxCategories, catWord)}{" "}
+                : maxCategories !== null
+                  ? t.atLimitCats(maxCategories, catWord)
+                  : ""}{" "}
             {t.atLimitHint}
           </span>
         </div>

@@ -22,7 +22,7 @@ export async function loadBarlowCondensedFont(): Promise<ArrayBuffer | undefined
   if (cachedBarlowFont) return cachedBarlowFont;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2500);
+  const timer = setTimeout(() => controller.abort(), 1500);
 
   try {
     // User-Agent antiguo fuerza a Google Fonts a devolver .ttf (Satori no soporta woff2)
@@ -79,12 +79,12 @@ export async function fetchOgImageDataUri(
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3000);
+  const timer = setTimeout(() => controller.abort(), 2000);
 
   try {
     const res = await fetch(targetUrl, {
       signal: controller.signal,
-      cache: "no-store",
+      next: { revalidate: 300 },
     });
     if (!res.ok) return null;
 
@@ -98,7 +98,7 @@ export async function fetchOgImageDataUri(
     if (!mime) return null;
 
     const buf = await res.arrayBuffer();
-    if (buf.byteLength === 0 || buf.byteLength > 8 * 1024 * 1024) return null;
+    if (buf.byteLength === 0 || buf.byteLength > 4 * 1024 * 1024) return null;
     return `data:${mime};base64,${Buffer.from(buf).toString("base64")}`;
   } catch {
     return null;

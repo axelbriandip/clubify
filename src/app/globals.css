@@ -275,32 +275,64 @@
   --plat-bg: #fafafa;
   --plat-surface: #ffffff;
   --plat-surface-alt: #f4f4f5;
+  --plat-band-alt: #f2f5fc;
   --plat-fg: #0d0d0d;
   --plat-fg-muted: #52525b;
   --plat-fg-subtle: #71717a;
   --plat-border: #e4e4e7;
   --plat-accent: #192484;
-  --plat-accent-hover: #2536b0;
+  --plat-accent-hover: #131b66;
   --plat-accent-fg: #ffffff;
   --plat-accent-ink: #192484;
   --plat-accent-soft: rgba(66, 96, 230, 0.1);
   --plat-accent-border: rgba(66, 96, 230, 0.28);
+  --plat-badge-bg: rgba(66, 96, 230, 0.12);
+  --plat-badge-border: rgba(66, 96, 230, 0.25);
+  --plat-badge-fg: #192484;
+  --plat-badge-active-bg: rgba(255, 255, 255, 0.16);
+  --plat-badge-active-border: rgba(255, 255, 255, 0.3);
+  --plat-badge-active-fg: #ffffff;
+  --plat-cta-bg: #f2f5fc;
+  --plat-cta-border: rgba(25, 36, 132, 0.2);
+  --plat-cta-inner-bg: #ffffff;
+  --plat-cta-inner-border: rgba(25, 36, 132, 0.15);
+  --plat-cta-eyebrow: #4260e6;
+  --plat-cta-metric: #192484;
+  --plat-cta-sec-border: rgba(25, 36, 132, 0.25);
+  --plat-cta-sec-fg: #192484;
+  --plat-cta-sec-hover: rgba(25, 36, 132, 0.05);
 }
 
 .platform-theme-root[data-platform-theme="dark"] {
   --plat-bg: #0d0d0d;
   --plat-surface: #161619;
   --plat-surface-alt: #222226;
+  --plat-band-alt: #121524;
   --plat-fg: #fafafa;
   --plat-fg-muted: #a1a1aa;
   --plat-fg-subtle: #71717a;
   --plat-border: #27272a;
   --plat-accent: #4260e6;
-  --plat-accent-hover: #3550cf;
+  --plat-accent-hover: #3551d1;
   --plat-accent-fg: #ffffff;
   --plat-accent-ink: #6b85ff;
   --plat-accent-soft: rgba(66, 96, 230, 0.14);
   --plat-accent-border: rgba(107, 133, 255, 0.3);
+  --plat-badge-bg: rgba(66, 96, 230, 0.25);
+  --plat-badge-border: rgba(107, 133, 255, 0.45);
+  --plat-badge-fg: #b8c7ff;
+  --plat-badge-active-bg: rgba(13, 13, 13, 0.28);
+  --plat-badge-active-border: rgba(255, 255, 255, 0.28);
+  --plat-badge-active-fg: #ffffff;
+  --plat-cta-bg: #121524;
+  --plat-cta-border: rgba(66, 96, 230, 0.3);
+  --plat-cta-inner-bg: #181c30;
+  --plat-cta-inner-border: rgba(255, 255, 255, 0.1);
+  --plat-cta-eyebrow: #6b85ff;
+  --plat-cta-metric: #fafafa;
+  --plat-cta-sec-border: rgba(255, 255, 255, 0.2);
+  --plat-cta-sec-fg: #ffffff;
+  --plat-cta-sec-hover: rgba(255, 255, 255, 0.05);
 }
 
 /* ---------------------------------------------------------------------

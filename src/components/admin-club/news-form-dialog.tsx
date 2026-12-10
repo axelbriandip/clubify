@@ -216,6 +216,9 @@ export function NewsFormDialog({
   newsItem,
   categories,
   maxCategories,
+  canFeatureNews = true,
+  canScheduleNews = true,
+  canUseCategoriesAndTags = true,
   open,
   onOpenChange,
 }: {
@@ -225,6 +228,9 @@ export function NewsFormDialog({
   newsItem: NewsItem | null;
   categories: NewsCategory[];
   maxCategories: number | null;
+  canFeatureNews?: boolean;
+  canScheduleNews?: boolean;
+  canUseCategoriesAndTags?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -404,26 +410,29 @@ export function NewsFormDialog({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="nw-category">{t.categoryLabel}</Label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    disabled={!canAddCatInline}
-                    onClick={() => setCatInlineOpen((v) => !v)}
-                    title={
-                      canAddCatInline
-                        ? t.createCatTitle
-                        : t.catLimitTitle(maxCategories ?? 0)
-                    }
-                  >
-                    <Plus className="size-3" />
-                    {t.newCatBtn}
-                  </Button>
+                  {canUseCategoriesAndTags && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      disabled={!canAddCatInline}
+                      onClick={() => setCatInlineOpen((v) => !v)}
+                      title={
+                        canAddCatInline
+                          ? t.createCatTitle
+                          : t.catLimitTitle(maxCategories ?? 0)
+                      }
+                    >
+                      <Plus className="size-3" />
+                      {t.newCatBtn}
+                    </Button>
+                  )}
                 </div>
                 <NativeSelect
                   id="nw-category"
                   name="category_id"
                   value={categoryId}
+                  disabled={!canUseCategoriesAndTags}
                   onChange={(e) => setCategoryId(e.target.value)}
                 >
                   <option value="">{t.noCategoryOpt}</option>
@@ -433,8 +442,15 @@ export function NewsFormDialog({
                     </option>
                   ))}
                 </NativeSelect>
+                {!canUseCategoriesAndTags && (
+                  <p className="text-[11px] text-muted-foreground">
+                    {adminLocale === "en"
+                      ? "Available from Club Plan."
+                      : "Disponible desde el Plan Club."}
+                  </p>
+                )}
 
-                {catInlineOpen && (
+                {canUseCategoriesAndTags && catInlineOpen && (
                   <div className="space-y-2 rounded-lg border bg-background p-2.5">
                     <Input
                       value={newCatName}
@@ -569,6 +585,7 @@ export function NewsFormDialog({
                 <Input
                   id="nw-tag-input"
                   value={tagInput}
+                  disabled={!canUseCategoriesAndTags}
                   onChange={(e) => setTagInput(e.target.value)}
                   placeholder={t.tagsPlaceholder}
                   onKeyDown={(e) => {
@@ -582,12 +599,19 @@ export function NewsFormDialog({
                   type="button"
                   variant="outline"
                   onClick={addTag}
-                  disabled={!tagInput.trim()}
+                  disabled={!canUseCategoriesAndTags || !tagInput.trim()}
                 >
                   <Plus />
                   {copy.common.add}
                 </Button>
               </div>
+              {!canUseCategoriesAndTags && (
+                <p className="text-[11px] text-muted-foreground">
+                  {adminLocale === "en"
+                    ? "Tags are available from Club Plan."
+                    : "Las etiquetas están disponibles desde el Plan Club."}
+                </p>
+              )}
               {tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {tags.map((tag) => (
@@ -637,9 +661,17 @@ export function NewsFormDialog({
                     name="is_featured"
                     className="size-4 accent-primary"
                     checked={isFeatured}
+                    disabled={!canFeatureNews}
                     onChange={(e) => setIsFeatured(e.target.checked)}
                   />
-                  {t.featuredCheckbox}
+                  <span>
+                    {t.featuredCheckbox}
+                    {!canFeatureNews && (
+                      <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
+                        ({adminLocale === "en" ? "Club Plan" : "Plan Club"})
+                      </span>
+                    )}
+                  </span>
                 </label>
               </div>
 
@@ -652,10 +684,15 @@ export function NewsFormDialog({
                   id="nw-date"
                   name="published_at"
                   type="datetime-local"
+                  disabled={!canScheduleNews}
                   defaultValue={toClubDateTimeLocal(newsItem?.published_at, clubTimezone)}
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  {t.publishAtHint}
+                  {!canScheduleNews
+                    ? adminLocale === "en"
+                      ? "Scheduled publishing is available from Club Plan."
+                      : "La programación a futuro está disponible desde el Plan Club."
+                    : t.publishAtHint}
                 </p>
               </div>
             </div>

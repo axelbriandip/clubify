@@ -207,6 +207,9 @@ export function ShareNewsButtons({
     }, 2500);
   }
 
+  const outlineShareClass =
+    "gap-1.5 rounded-lg border-[var(--club-border)] bg-[var(--club-surface-alt)] text-[var(--club-fg)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--club-surface)] hover:text-[var(--club-fg)]";
+
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center gap-2">
@@ -231,7 +234,7 @@ export function ShareNewsButtons({
           size="sm"
           onClick={handleFacebook}
           aria-label={copy.fbAria}
-          className="gap-1.5 rounded-lg transition-transform duration-200 hover:-translate-y-0.5"
+          className={outlineShareClass}
         >
           <svg
             viewBox="0 0 24 24"
@@ -255,7 +258,7 @@ export function ShareNewsButtons({
           disabled={igLoading}
           onClick={handleInstagram}
           aria-label={copy.igAria}
-          className="gap-1.5 rounded-lg transition-transform duration-200 hover:-translate-y-0.5"
+          className={outlineShareClass}
         >
           {igLoading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -284,11 +287,11 @@ export function ShareNewsButtons({
           size="sm"
           onClick={handleCopy}
           aria-label={copy.copyAria}
-          className="gap-1.5 rounded-lg transition-transform duration-200 hover:-translate-y-0.5"
+          className={outlineShareClass}
         >
           {copied ? (
             <>
-              <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+              <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
               {copy.copiedLink}
             </>
           ) : (
@@ -305,8 +308,8 @@ export function ShareNewsButtons({
           role={feedback.kind === "error" ? "alert" : "status"}
           className={
             feedback.kind === "error"
-              ? "text-xs font-medium text-red-600"
-              : "text-xs font-medium text-emerald-700"
+              ? "text-xs font-medium text-red-500"
+              : "text-xs font-medium text-emerald-500"
           }
         >
           {feedback.text}

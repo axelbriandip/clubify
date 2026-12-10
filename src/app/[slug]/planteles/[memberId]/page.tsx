@@ -16,6 +16,7 @@ import {
 import { calculateAge, formatDate } from "@/lib/format";
 import { getPublicClubCopy } from "@/lib/i18n";
 import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
 import { DOMINANT_SIDE_LABELS } from "@/lib/planteles";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import {
@@ -32,7 +33,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug, memberId } = await params;
   const club = await getPublicClubBySlug(slug);
-  if (!club || club.plan_type !== "PRO" || !isValidUuid(memberId)) {
+  if (
+    !club ||
+    !PLAN_LIMITS[club.plan_type].canUseDetailedPlayerProfile ||
+    !isValidUuid(memberId)
+  ) {
     return { title: "Ficha de plantel" };
   }
 
@@ -61,8 +66,12 @@ export default async function PublicMemberDetailPage({
   const query = await searchParams;
   const club = await getPublicClubBySlug(slug);
 
-  // Guard estricto: ficha individual habilitada solo en Plan PRO
-  if (!club || club.plan_type !== "PRO" || !isValidUuid(memberId)) {
+  // Guard estricto: ficha individual habilitada en Plan Club y Plan Pro
+  if (
+    !club ||
+    !PLAN_LIMITS[club.plan_type].canUseDetailedPlayerProfile ||
+    !isValidUuid(memberId)
+  ) {
     notFound();
   }
 

@@ -30,7 +30,7 @@ import {
 } from "@/lib/format";
 import { getAdminClubCopy } from "@/lib/i18n/admin-club";
 import { resolveAdminClubLocale } from "@/lib/i18n/server-prefs";
-import { PLAN_COMPARISON } from "@/lib/plan-limits";
+import { PLAN_COMPARISON, PLAN_LIMITS } from "@/lib/plan-limits";
 import { cn } from "@/lib/utils";
 
 const PLAN_TEXT = {
@@ -51,9 +51,10 @@ const PLAN_TEXT = {
     webAddress: "Dirección web",
     viewPublicSite: "Ver sitio público",
     baseRoute: "Ruta base",
-    comparisonDesc: "Comparativa entre Plan Básico y Plan Pro.",
+    comparisonDesc: "Comparativa entre Plan Base, Plan Club y Plan Pro.",
     featureCol: "Funcionalidad",
-    basicPlan: "Plan Básico",
+    basicPlan: "Plan Base",
+    clubPlan: "Plan Club",
     proPlan: "Plan Pro",
     yourPlan: "Tu plan",
     paymentsTitle: "Historial de pagos",
@@ -81,9 +82,10 @@ const PLAN_TEXT = {
     webAddress: "Dirección web",
     viewPublicSite: "Ver sitio público",
     baseRoute: "Ruta base",
-    comparisonDesc: "Comparativa entre Plan Básico y Plan Pro.",
+    comparisonDesc: "Comparativa entre Plan Base, Plan Club y Plan Pro.",
     featureCol: "Funcionalidad",
-    basicPlan: "Plan Básico",
+    basicPlan: "Plan Base",
+    clubPlan: "Plan Club",
     proPlan: "Plan Pro",
     yourPlan: "Tu plan",
     paymentsTitle: "Historial de pagos",
@@ -111,9 +113,10 @@ const PLAN_TEXT = {
     webAddress: "Web address",
     viewPublicSite: "View public site",
     baseRoute: "Base path",
-    comparisonDesc: "Comparison between Basic Plan and Pro Plan.",
+    comparisonDesc: "Comparison between Base Plan, Club Plan, and Pro Plan.",
     featureCol: "Feature",
-    basicPlan: "Basic Plan",
+    basicPlan: "Base Plan",
+    clubPlan: "Club Plan",
     proPlan: "Pro Plan",
     yourPlan: "Your plan",
     paymentsTitle: "Payment history",
@@ -257,7 +260,8 @@ export default async function ClubPlanPage({
               <dt className="text-xs text-muted-foreground">{t.webAddress}</dt>
               <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium">
                 <span className="truncate">
-                  {club.plan_type === "PRO" && club.custom_domain
+                  {PLAN_LIMITS[club.plan_type].canUseCustomDomain &&
+                  club.custom_domain
                     ? club.custom_domain
                     : `/${club.slug}`}
                 </span>
@@ -271,11 +275,12 @@ export default async function ClubPlanPage({
                   <ExternalLink className="size-3.5" />
                 </a>
               </dd>
-              {club.plan_type === "PRO" && club.custom_domain && (
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  {t.baseRoute}: /{club.slug}
-                </p>
-              )}
+              {PLAN_LIMITS[club.plan_type].canUseCustomDomain &&
+                club.custom_domain && (
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {t.baseRoute}: /{club.slug}
+                  </p>
+                )}
             </div>
           </dl>
         </CardContent>
@@ -302,6 +307,14 @@ export default async function ClubPlanPage({
                 </TableHead>
                 <TableHead>
                   <span className="inline-flex items-center gap-2">
+                    {t.clubPlan}
+                    {club.plan_type === "CLUB" && (
+                      <Badge variant="secondary">{t.yourPlan}</Badge>
+                    )}
+                  </span>
+                </TableHead>
+                <TableHead>
+                  <span className="inline-flex items-center gap-2">
                     {t.proPlan}
                     {club.plan_type === "PRO" && (
                       <Badge variant="secondary">{t.yourPlan}</Badge>
@@ -322,6 +335,15 @@ export default async function ClubPlanPage({
                     }
                   >
                     {row.basico}
+                  </TableCell>
+                  <TableCell
+                    className={
+                      club.plan_type === "CLUB"
+                        ? "font-medium text-foreground"
+                        : "text-muted-foreground"
+                    }
+                  >
+                    {row.club}
                   </TableCell>
                   <TableCell
                     className={

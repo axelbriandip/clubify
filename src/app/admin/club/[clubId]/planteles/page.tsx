@@ -130,7 +130,7 @@ export default async function ClubPlantelesPage({
       <PlantelesManager
         clubId={club.id}
         clubSlug={club.slug}
-        isPro={limits.playerDetailPage}
+        isPro={limits.canUseDetailedPlayerProfile}
         featuredCategoryId={club.featured_category_id}
         disciplines={disciplineList}
         categories={categoryList}

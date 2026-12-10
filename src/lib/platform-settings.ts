@@ -2,6 +2,9 @@ import { homeForProfile, type Profile } from "@/lib/auth";
 import type { ClubStatus } from "@/lib/clubs";
 import {
   DEFAULT_PLATFORM_SETTINGS,
+  normalizeLandingFaqs,
+  normalizePlanFeatures,
+  normalizePlanTaglines,
   type DemoClubPreview,
   type PlatformSettings,
 } from "@/lib/platform-settings-shared";
@@ -11,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 export * from "@/lib/platform-settings-shared";
 
 const PLATFORM_SETTINGS_COLUMNS =
-  "id, sales_whatsapp, sales_email, instagram_url, show_prices, basic_price_ars, pro_price_ars, basic_price_usd, pro_price_usd, billing_period_label, trial_days, pricing_note, demo_club_slug, updated_at";
+  "id, sales_whatsapp, sales_email, instagram_url, show_prices, basic_price_ars, club_price_ars, pro_price_ars, basic_price_usd, club_price_usd, pro_price_usd, billing_period_label, trial_days, pricing_note, demo_club_slug, plan_taglines, plan_features, landing_faqs, updated_at";
 
 export async function getPlatformSettings(): Promise<PlatformSettings> {
   try {
@@ -31,6 +34,9 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
       ...data,
       instagram_url: sanitizeExternalHttpUrl(data.instagram_url),
       billing_period_label: data.billing_period_label || "por mes",
+      plan_taglines: normalizePlanTaglines(data.plan_taglines),
+      plan_features: normalizePlanFeatures(data.plan_features),
+      landing_faqs: normalizeLandingFaqs(data.landing_faqs),
     };
   } catch {
     return DEFAULT_PLATFORM_SETTINGS;

@@ -35,17 +35,26 @@ export async function createNewsCategory(
   const parsed = parseNewsCategoryForm(formData);
   if (!parsed.ok) return parsed;
 
+  const limits = PLAN_LIMITS[ctx.club.plan_type];
+  if (!limits.canUseNewsCategoriesAndTags) {
+    return {
+      ok: false,
+      error:
+        "Las categorías de noticias están disponibles a partir del Plan Club.",
+    };
+  }
+
   const { data: existing } = await ctx.supabase
     .from("news_categories")
     .select("id, name, slug")
     .eq("club_id", clubId);
 
   const list = existing ?? [];
-  const limit = PLAN_LIMITS[ctx.club.plan_type].newsCategories;
+  const limit = limits.newsCategories;
   if (limit !== null && list.length >= limit) {
     return {
       ok: false,
-      error: `Alcanzaste el límite de ${limit} categorías de noticias del Plan Básico. Pasá al Plan Pro para crear categorías ilimitadas.`,
+      error: `Alcanzaste el límite de ${limit} categorías de noticias de tu plan actual. Pasá a un plan superior para ampliarlas.`,
     };
   }
 
@@ -204,25 +213,47 @@ export async function createNews(
   const parsed = parseNewsForm(formData, ctx.club.timezone);
   if (!parsed.ok) return parsed;
 
-  // Tope sobre TODAS las filas de `public.news` del club (publicadas, programadas y borradores).
-  const { count } = await ctx.supabase
-    .from("news")
-    .select("id", { count: "exact", head: true })
-    .eq("club_id", clubId);
+  const limits = PLAN_LIMITS[ctx.club.plan_type];
+  const { slugManual, ...rawRest } = parsed.data;
 
-  const limit = PLAN_LIMITS[ctx.club.plan_type].activeNews;
-  if (limit !== null && (count ?? 0) >= limit) {
-    return {
-      ok: false,
-      error: `Alcanzaste el límite de ${limit} noticias del Plan Básico. Eliminá una noticia para crear otra o pasá al Plan Pro.`,
-    };
+  // Tope sobre TODAS las filas de `public.news` del club (publicadas, programadas y borradores).
+  const newsLimit = limits.activeNews;
+  if (newsLimit !== null) {
+    const { count } = await ctx.supabase
+      .from("news")
+      .select("id", { count: "exact", head: true })
+      .eq("club_id", clubId);
+    if ((count ?? 0) >= newsLimit) {
+      return {
+        ok: false,
+        error: `Alcanzaste el límite de ${newsLimit} noticias de tu plan actual. Eliminá una noticia para crear otra o pasá a un plan superior.`,
+      };
+    }
   }
 
-  if (parsed.data.category_id) {
+  // En Plan Base desactivamos destacar y programación a futuro.
+  const rest = {
+    ...rawRest,
+    category_id: limits.canUseNewsCategoriesAndTags
+      ? rawRest.category_id
+      : null,
+    tags: limits.canUseNewsCategoriesAndTags ? rawRest.tags : [],
+    is_featured: limits.canFeatureNews ? rawRest.is_featured : false,
+    published_at:
+      !limits.canScheduleNews &&
+      rawRest.published_at &&
+      Date.parse(rawRest.published_at) > Date.now() + 60_000
+        ? rawRest.is_published
+          ? new Date().toISOString()
+          : null
+        : rawRest.published_at,
+  };
+
+  if (rest.category_id) {
     const { data: cat } = await ctx.supabase
       .from("news_categories")
       .select("id")
-      .eq("id", parsed.data.category_id)
+      .eq("id", rest.category_id)
       .eq("club_id", clubId)
       .maybeSingle();
     if (!cat) {
@@ -233,7 +264,6 @@ export async function createNews(
     }
   }
 
-  const { slugManual, ...rest } = parsed.data;
   const finalSlug = slugManual
     ? rest.slug
     : await resolveUniqueNewsSlug(ctx, clubId, rest.slug);
@@ -267,17 +297,48 @@ export async function updateNews(
 
   const { data: existing } = await ctx.supabase
     .from("news")
-    .select("id, image_url")
+    .select("id, image_url, category_id, tags, is_featured, published_at")
     .eq("id", newsId)
     .eq("club_id", clubId)
-    .maybeSingle<{ id: string; image_url: string | null }>();
+    .maybeSingle<{
+      id: string;
+      image_url: string | null;
+      category_id: string | null;
+      tags: string[] | null;
+      is_featured: boolean;
+      published_at: string | null;
+    }>();
   if (!existing) return { ok: false, error: "La noticia no existe." };
 
-  if (parsed.data.category_id) {
+  const limits = PLAN_LIMITS[ctx.club.plan_type];
+  const { slugManual, ...rawRest } = parsed.data;
+
+  // En downgrade a Plan Base preservamos categorías, etiquetas, destacado y fecha programada previos.
+  const rest = {
+    ...rawRest,
+    category_id: limits.canUseNewsCategoriesAndTags
+      ? rawRest.category_id
+      : existing.category_id,
+    tags: limits.canUseNewsCategoriesAndTags
+      ? rawRest.tags
+      : (existing.tags ?? []),
+    is_featured: limits.canFeatureNews
+      ? rawRest.is_featured
+      : existing.is_featured,
+    published_at: limits.canScheduleNews
+      ? rawRest.published_at
+      : rawRest.published_at &&
+          Date.parse(rawRest.published_at) > Date.now() + 60_000
+        ? existing.published_at ??
+          (rawRest.is_published ? new Date().toISOString() : null)
+        : rawRest.published_at,
+  };
+
+  if (rest.category_id) {
     const { data: cat } = await ctx.supabase
       .from("news_categories")
       .select("id")
-      .eq("id", parsed.data.category_id)
+      .eq("id", rest.category_id)
       .eq("club_id", clubId)
       .maybeSingle();
     if (!cat) {
@@ -288,7 +349,6 @@ export async function updateNews(
     }
   }
 
-  const { slugManual, ...rest } = parsed.data;
   const finalSlug = slugManual
     ? rest.slug
     : await resolveUniqueNewsSlug(ctx, clubId, rest.slug, newsId);

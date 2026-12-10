@@ -127,7 +127,7 @@ export const TERMS_COPY: Record<AppLocale, LegalDocumentCopy> = {
       {
         heading: "2. Planes, período de prueba (TRIAL) y pagos",
         paragraphs: [
-          "El servicio se ofrece bajo los planes Plan Club (Básico) y Plan Pro, con límites y funcionalidades diferenciadas según el plan contratado. Los clubes nuevos pueden contar con un período de prueba (TRIAL) por los días acordados al momento del alta.",
+          "El servicio se ofrece bajo los planes Plan Base, Plan Club y Plan Pro, con límites y funcionalidades diferenciadas según el plan contratado. Los clubes nuevos pueden contar con un período de prueba (TRIAL) por los días acordados al momento del alta.",
           "El abono mensual se gestiona por los canales comerciales habilitados y se registra en el panel del club. Luego de la fecha de fin del plan, el club dispone de un período de gracia de 5 días corridos antes de pasar a estado suspendido.",
         ],
       },
@@ -181,7 +181,7 @@ export const TERMS_COPY: Record<AppLocale, LegalDocumentCopy> = {
       {
         heading: "2. Planes, período de prueba (TRIAL) y pagos",
         paragraphs: [
-          "El servicio se presta bajo los planes Plan Club (Básico) y Plan Pro, con límites y funcionalidades diferenciadas según la suscripción contratada. Los clubes nuevos pueden disfrutar de un período de prueba (TRIAL) conforme a las condiciones del alta.",
+          "El servicio se presta bajo los planes Plan Base, Plan Club y Plan Pro, con límites y funcionalidades diferenciadas según la suscripción contratada. Los clubes nuevos pueden disfrutar de un período de prueba (TRIAL) conforme a las condiciones del alta.",
           "La cuota mensual se gestiona mediante los canales comerciales habilitados y se registra en el panel del club. Tras la fecha de finalización del plan, el club dispone de un período de gracia de 5 días naturales antes de pasar a estado suspendido.",
         ],
       },
@@ -235,7 +235,7 @@ export const TERMS_COPY: Record<AppLocale, LegalDocumentCopy> = {
       {
         heading: "2. Plans, trial period (TRIAL), and billing",
         paragraphs: [
-          "The service is offered under Plan Club (Basic) and Plan Pro, with feature limits matching the active subscription. New clubs may receive an introductory TRIAL period as agreed upon onboarding.",
+          "The service is offered under Base Plan, Club Plan, and Pro Plan, with feature limits matching the active subscription. New clubs may receive an introductory TRIAL period as agreed upon onboarding.",
           "Monthly subscriptions are handled through our enabled commercial channels and recorded in the club panel. Following the plan end date, a 5-day grace period applies before suspension.",
         ],
       },

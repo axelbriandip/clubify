@@ -2,12 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { requireSuperAdmin } from "@/lib/auth-guard";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
 import { sanitizeExternalHttpUrl } from "@/lib/public-helpers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
 import {
   isValidEmail,
   parseClubForm,
+  parseLandingFaqsJson,
+  parsePlanFeaturesJson,
+  parsePlanTaglinesForm,
   parseProfileFields,
   str,
   translateError,
@@ -113,7 +117,7 @@ export async function createClubWithAdmin(
   return {
     ok: true,
     message: droppedDomain
-      ? "Club creado. Se ignoró el dominio propio porque el plan Básico no lo incluye."
+      ? "Club creado. Se ignoró el dominio propio porque el Plan Base no lo incluye."
       : "Club y usuario administrador creados.",
     data: { clubId: inserted.id },
   };
@@ -139,9 +143,10 @@ export async function updateClub(
     return { ok: false, error: "El club no existe." };
   }
 
-  // PRO -> BASICO: se limpia el dominio propio y se avisa.
+  // Downgrade a plan sin dominio propio: se limpia custom_domain y se avisa.
   const domainCleared =
-    club.plan_type === "BASICO" && current.custom_domain !== null;
+    !PLAN_LIMITS[club.plan_type].canUseCustomDomain &&
+    current.custom_domain !== null;
 
   const { error } = await db.from("clubs").update(club).eq("id", clubId);
   if (error) return { ok: false, error: translateError(error) };
@@ -151,7 +156,7 @@ export async function updateClub(
   return {
     ok: true,
     message: domainCleared
-      ? `Club actualizado. Al pasar a plan Básico se quitó el dominio propio (${current.custom_domain}).`
+      ? `Club actualizado. Al pasar a Plan Base se quitó el dominio propio (${current.custom_domain}).`
       : "Cambios guardados.",
   };
 }
@@ -401,10 +406,17 @@ export async function updatePlatformSettings(
 
   const basicParsed = parseOptionalInt(
     str(formData, "basic_price_ars"),
-    "El precio del Plan Club (Básico)",
+    "El precio del Plan Base (ARS)",
     0
   );
   if (!basicParsed.ok) return basicParsed;
+
+  const clubParsed = parseOptionalInt(
+    str(formData, "club_price_ars"),
+    "El precio del Plan Club (ARS)",
+    0
+  );
+  if (!clubParsed.ok) return clubParsed;
 
   const proParsed = parseOptionalInt(
     str(formData, "pro_price_ars"),
@@ -415,10 +427,17 @@ export async function updatePlatformSettings(
 
   const basicUsdParsed = parseOptionalInt(
     str(formData, "basic_price_usd"),
-    "El precio del Plan Club (USD)",
+    "El precio del Plan Base (USD)",
     0
   );
   if (!basicUsdParsed.ok) return basicUsdParsed;
+
+  const clubUsdParsed = parseOptionalInt(
+    str(formData, "club_price_usd"),
+    "El precio del Plan Club (USD)",
+    0
+  );
+  if (!clubUsdParsed.ok) return clubUsdParsed;
 
   const proUsdParsed = parseOptionalInt(
     str(formData, "pro_price_usd"),
@@ -437,6 +456,15 @@ export async function updatePlatformSettings(
 
   const billingPeriodLabel = str(formData, "billing_period_label") ?? "por mes";
   const pricingNote = str(formData, "pricing_note");
+
+  const taglinesParsed = parsePlanTaglinesForm(formData);
+  if (!taglinesParsed.ok) return taglinesParsed;
+
+  const featuresParsed = parsePlanFeaturesJson(str(formData, "plan_features_json"));
+  if (!featuresParsed.ok) return featuresParsed;
+
+  const faqsParsed = parseLandingFaqsJson(str(formData, "landing_faqs_json"));
+  if (!faqsParsed.ok) return faqsParsed;
 
   const rawDemoSlug = str(formData, "demo_club_slug");
   let demoClubSlug: string | null = null;
@@ -469,13 +497,18 @@ export async function updatePlatformSettings(
       instagram_url: instagramUrl,
       show_prices: showPrices,
       basic_price_ars: basicParsed.value,
+      club_price_ars: clubParsed.value,
       pro_price_ars: proParsed.value,
       basic_price_usd: basicUsdParsed.value,
+      club_price_usd: clubUsdParsed.value,
       pro_price_usd: proUsdParsed.value,
       billing_period_label: billingPeriodLabel,
       trial_days: trialParsed.value,
       pricing_note: pricingNote,
       demo_club_slug: demoClubSlug,
+      plan_taglines: taglinesParsed.value,
+      plan_features: featuresParsed.value,
+      landing_faqs: faqsParsed.value,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "id" }

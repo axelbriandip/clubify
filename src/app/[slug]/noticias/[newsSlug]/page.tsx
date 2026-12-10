@@ -15,6 +15,7 @@ import {
 } from "@/lib/clubs";
 import { getPublicClubCopy } from "@/lib/i18n";
 import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
 import {
   fetchPublishedNewsForClub,
   getPublicClubBySlug,
@@ -23,6 +24,7 @@ import {
   buildNewsExcerpt,
   formatLongDate,
   getSiteBaseUrlFromEnv,
+  sanitizeExternalHttpUrl,
 } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
 
@@ -60,6 +62,33 @@ async function findPublishedNewsBySlug(
   return data ?? null;
 }
 
+function resolveDirectOgImage(
+  rawUrl: string | null | undefined
+): { url: string; type: "image/jpeg" | "image/png" } | null {
+  const safe = sanitizeExternalHttpUrl(rawUrl);
+  if (!safe) return null;
+  try {
+    const parsed = new URL(safe);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+    const lowerPath = parsed.pathname.toLowerCase();
+    if (lowerPath.endsWith(".png")) {
+      return { url: safe, type: "image/png" };
+    }
+    if (
+      lowerPath.endsWith(".jpg") ||
+      lowerPath.endsWith(".jpeg") ||
+      parsed.hostname === "images.unsplash.com"
+    ) {
+      return { url: safe, type: "image/jpeg" };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -79,8 +108,11 @@ export async function generateMetadata({
     undefined;
 
   const publishedTime = item.published_at ?? item.created_at;
+  const directCover = resolveDirectOgImage(item.image_url);
+  const ogImageUrl =
+    directCover?.url ?? `${origin}/${club.slug}/noticias/${item.slug}/opengraph-image`;
+  const ogImageType = directCover?.type ?? "image/png";
 
-  // Omitimos `openGraph.images` y `twitter.images` para no pisar `opengraph-image.tsx` (1200x630)
   return {
     metadataBase: new URL(origin),
     title: item.title,
@@ -92,11 +124,21 @@ export async function generateMetadata({
       locale: "es_AR",
       type: "article",
       publishedTime,
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: item.title,
+          type: ogImageType,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: item.title,
       description,
+      images: [ogImageUrl],
     },
   };
 }
@@ -140,6 +182,7 @@ export default async function PublicNewsDetailPage({
   const related = [...sameCategory, ...others].slice(0, 3);
 
   const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
+  const limits = PLAN_LIMITS[club.plan_type];
   const dateLabel = formatLongDate(
     item.published_at ?? item.created_at,
     effectiveLocale,
@@ -168,7 +211,7 @@ export default async function PublicNewsDetailPage({
         {/* Encabezado de la nota */}
         <header className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            {currentCategory && (
+            {limits.canUseNewsCategoriesAndTags && currentCategory && (
               <Link
                 href={`/${club.slug}/noticias?categoria=${encodeURIComponent(currentCategory.slug)}`}
                 className="rounded-md px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase transition-opacity hover:opacity-85"
@@ -180,7 +223,7 @@ export default async function PublicNewsDetailPage({
                 {currentCategory.name}
               </Link>
             )}
-            {item.is_featured && (
+            {limits.canFeatureNews && item.is_featured && (
               <span
                 className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase"
                 style={{
@@ -239,7 +282,9 @@ export default async function PublicNewsDetailPage({
 
         {/* Etiquetas y compartir */}
         <div className="flex flex-col gap-5 border-t border-[var(--club-border)] pt-6 sm:flex-row sm:items-center sm:justify-between">
-          {item.tags && item.tags.length > 0 ? (
+          {limits.canUseNewsCategoriesAndTags &&
+          item.tags &&
+          item.tags.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
               {item.tags.map((tag) => (
                 <Link
@@ -261,7 +306,11 @@ export default async function PublicNewsDetailPage({
             clubName={club.name}
             title={item.title}
             excerpt={shareExcerpt}
-            categoryName={currentCategory?.name ?? null}
+            categoryName={
+              limits.canUseNewsCategoriesAndTags
+                ? (currentCategory?.name ?? null)
+                : null
+            }
             shareUrl={shareUrl}
             locale={effectiveLocale}
           />
@@ -290,10 +339,11 @@ export default async function PublicNewsDetailPage({
                   slug={club.slug}
                   item={rel}
                   category={
-                    rel.category_id
+                    limits.canUseNewsCategoriesAndTags && rel.category_id
                       ? (categoryMap.get(rel.category_id) ?? null)
                       : null
                   }
+                  allowFeaturedBadge={limits.canFeatureNews}
                   locale={effectiveLocale}
                   timezone={club.timezone}
                 />

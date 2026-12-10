@@ -9,6 +9,7 @@ import { PublicPageHeader } from "@/components/public/public-page-header";
 import { NEWS_CATEGORY_COLUMNS, type NewsCategory } from "@/lib/clubs";
 import { getPublicClubCopy } from "@/lib/i18n";
 import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
 import {
   fetchPublishedNewsForClub,
   getPublicClubBySlug,
@@ -50,6 +51,7 @@ export default async function PublicNoticiasPage({
   if (!club) notFound();
   const effectiveLocale = await resolvePublicClubLocale(club.slug, club.locale);
   const copy = getPublicClubCopy(effectiveLocale).news;
+  const limits = PLAN_LIMITS[club.plan_type];
 
   const supabase = await createClient();
   const [allNews, { data: categories }] = await Promise.all([
@@ -62,13 +64,19 @@ export default async function PublicNoticiasPage({
       .returns<NewsCategory[]>(),
   ]);
 
-  const categoryList = categories ?? [];
+  const categoryList = limits.canUseNewsCategoriesAndTags
+    ? (categories ?? [])
+    : [];
   const categoryById = new Map(categoryList.map((c) => [c.id, c]));
   const categoryBySlug = new Map(categoryList.map((c) => [c.slug, c]));
 
   const q = (rawSearch.q ?? "").trim();
-  const activeCategorySlug = (rawSearch.categoria ?? "").trim();
-  const activeTag = (rawSearch.tag ?? "").trim();
+  const activeCategorySlug = limits.canUseNewsCategoriesAndTags
+    ? (rawSearch.categoria ?? "").trim()
+    : "";
+  const activeTag = limits.canUseNewsCategoriesAndTags
+    ? (rawSearch.tag ?? "").trim()
+    : "";
 
   const activeCategory = activeCategorySlug
     ? categoryBySlug.get(activeCategorySlug)
@@ -113,7 +121,10 @@ export default async function PublicNoticiasPage({
 
   const hasFilters = Boolean(q || activeCategorySlug || activeTag);
   const featuredHeroItem =
-    currentPage === 1 && !hasFilters && pageItems[0]?.is_featured
+    limits.canFeatureNews &&
+    currentPage === 1 &&
+    !hasFilters &&
+    pageItems[0]?.is_featured
       ? pageItems[0]
       : null;
   const gridItems = featuredHeroItem ? pageItems.slice(1) : pageItems;
@@ -175,11 +186,13 @@ export default async function PublicNoticiasPage({
                   slug={club.slug}
                   item={featuredHeroItem}
                   category={
+                    limits.canUseNewsCategoriesAndTags &&
                     featuredHeroItem.category_id
                       ? (categoryById.get(featuredHeroItem.category_id) ?? null)
                       : null
                   }
                   featuredLayout
+                  allowFeaturedBadge={limits.canFeatureNews}
                   locale={effectiveLocale}
                   timezone={club.timezone}
                 />
@@ -193,10 +206,11 @@ export default async function PublicNoticiasPage({
                       slug={club.slug}
                       item={item}
                       category={
-                        item.category_id
+                        limits.canUseNewsCategoriesAndTags && item.category_id
                           ? (categoryById.get(item.category_id) ?? null)
                           : null
                       }
+                      allowFeaturedBadge={limits.canFeatureNews}
                       locale={effectiveLocale}
                       timezone={club.timezone}
                     />

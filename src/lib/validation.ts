@@ -1,4 +1,13 @@
 import {
+  PLAN_LIMITS,
+} from "@/lib/plan-limits";
+import {
+  type LandingFaqConfigItem,
+  type PlanFeatureConfigItem,
+  type PlanFeatureValue,
+  type PlanTaglinesConfig,
+} from "@/lib/platform-settings-shared";
+import {
   CLUB_STATUSES,
   PLAN_TYPES,
   SOCIAL_LINK_KEYS,
@@ -92,8 +101,8 @@ export type ClubInput = {
 export type Parsed<T> = { ok: true; data: T } | { ok: false; error: string };
 
 /**
- * Parsea y valida los campos de un club. Si el plan es BASICO, custom_domain
- * se fuerza a null y se informa en `droppedDomain`.
+ * Parsea y valida los campos de un club. Si el plan no habilita dominio propio,
+ * custom_domain se fuerza a null y se informa en `droppedDomain`.
  */
 export function parseClubForm(
   formData: FormData,
@@ -150,8 +159,9 @@ export function parseClubForm(
   }
 
   let custom_domain = str(formData, "custom_domain")?.toLowerCase() ?? null;
-  const droppedDomain = plan_type === "BASICO" && custom_domain !== null;
-  if (plan_type === "BASICO") custom_domain = null;
+  const allowCustomDomain = PLAN_LIMITS[plan_type].canUseCustomDomain;
+  const droppedDomain = !allowCustomDomain && custom_domain !== null;
+  if (!allowCustomDomain) custom_domain = null;
 
   const rawLocale = str(formData, "locale");
   if (rawLocale && !isAppLocale(rawLocale)) {
@@ -1427,4 +1437,191 @@ export function parseNewsForm(
       published_at,
     },
   };
+}
+
+export function parsePlanTaglinesForm(
+  formData: FormData
+): { ok: true; value: PlanTaglinesConfig | null } | { ok: false; error: string } {
+  const result: PlanTaglinesConfig = {};
+  for (const [field, key, label] of [
+    ["plan_tagline_basico", "basico", "la bajada del Plan Base"],
+    ["plan_tagline_club", "club", "la bajada del Plan Club"],
+    ["plan_tagline_pro", "pro", "la bajada del Plan Pro"],
+  ] as const) {
+    const val = str(formData, field);
+    if (val) {
+      if (val.length > 240) {
+        return {
+          ok: false,
+          error: `El texto de ${label} no puede superar 240 caracteres.`,
+        };
+      }
+      result[key] = val;
+    }
+  }
+  return {
+    ok: true,
+    value: Object.keys(result).length > 0 ? result : null,
+  };
+}
+
+function validateFeatureCell(
+  raw: unknown,
+  rowIdx: number,
+  planName: string
+): { ok: true; value: PlanFeatureValue } | { ok: false; error: string } {
+  if (typeof raw === "boolean") return { ok: true, value: raw };
+  if (typeof raw === "string") {
+    const clean = raw.trim();
+    if (!clean) {
+      return {
+        ok: false,
+        error: `El valor de ${planName} en la fila ${rowIdx + 1} no puede estar vacío.`,
+      };
+    }
+    if (clean.length > 60) {
+      return {
+        ok: false,
+        error: `El texto de ${planName} en la fila ${rowIdx + 1} no puede superar 60 caracteres.`,
+      };
+    }
+    return { ok: true, value: clean };
+  }
+  return {
+    ok: false,
+    error: `Valor inválido en ${planName} de la fila ${rowIdx + 1}.`,
+  };
+}
+
+export function parsePlanFeaturesJson(
+  raw: string | null
+):
+  | { ok: true; value: PlanFeatureConfigItem[] | null }
+  | { ok: false; error: string } {
+  if (!raw) return { ok: true, value: null };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: "Formato inválido en los ítems de planes." };
+  }
+  if (!Array.isArray(parsed)) {
+    return { ok: false, error: "Los ítems de planes deben ser una lista." };
+  }
+  if (parsed.length === 0) {
+    return {
+      ok: false,
+      error: "Debe haber al menos 1 ítem o restaurar los valores por defecto.",
+    };
+  }
+  if (parsed.length > 25) {
+    return { ok: false, error: "Máximo 25 ítems por tarjeta de plan." };
+  }
+
+  const items: PlanFeatureConfigItem[] = [];
+  for (let i = 0; i < parsed.length; i++) {
+    const entry = parsed[i];
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      return { ok: false, error: `Ítem de plan #${i + 1} inválido.` };
+    }
+    const obj = entry as Record<string, unknown>;
+    const label = typeof obj.label === "string" ? obj.label.trim() : "";
+    if (!label) {
+      return {
+        ok: false,
+        error: `El texto de la fila #${i + 1} de planes es obligatorio.`,
+      };
+    }
+    if (label.length > 140) {
+      return {
+        ok: false,
+        error: `La fila #${i + 1} de planes no puede superar 140 caracteres.`,
+      };
+    }
+    const basico = validateFeatureCell(obj.basico, i, "Plan Base");
+    if (!basico.ok) return basico;
+    const club = validateFeatureCell(obj.club, i, "Plan Club");
+    if (!club.ok) return club;
+    const pro = validateFeatureCell(obj.pro, i, "Plan Pro");
+    if (!pro.ok) return pro;
+
+    const rawId = typeof obj.id === "string" ? obj.id.trim() : "";
+    items.push({
+      id: rawId ? rawId.slice(0, 64) : `feature-${i + 1}`,
+      label,
+      basico: basico.value,
+      club: club.value,
+      pro: pro.value,
+    });
+  }
+
+  return { ok: true, value: items };
+}
+
+export function parseLandingFaqsJson(
+  raw: string | null
+):
+  | { ok: true; value: LandingFaqConfigItem[] | null }
+  | { ok: false; error: string } {
+  if (!raw) return { ok: true, value: null };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: "Formato inválido en las preguntas frecuentes." };
+  }
+  if (!Array.isArray(parsed)) {
+    return {
+      ok: false,
+      error: "Las preguntas frecuentes deben ser una lista.",
+    };
+  }
+  if (parsed.length === 0) {
+    return {
+      ok: false,
+      error: "Debe haber al menos 1 pregunta o restaurar las FAQs por defecto.",
+    };
+  }
+  if (parsed.length > 30) {
+    return { ok: false, error: "Máximo 30 preguntas frecuentes." };
+  }
+
+  const items: LandingFaqConfigItem[] = [];
+  for (let i = 0; i < parsed.length; i++) {
+    const entry = parsed[i];
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      return { ok: false, error: `Pregunta #${i + 1} inválida.` };
+    }
+    const obj = entry as Record<string, unknown>;
+    const question =
+      typeof obj.question === "string" ? obj.question.trim() : "";
+    const answer = typeof obj.answer === "string" ? obj.answer.trim() : "";
+    if (!question || !answer) {
+      return {
+        ok: false,
+        error: `La pregunta y respuesta de la FAQ #${i + 1} son obligatorias.`,
+      };
+    }
+    if (question.length > 220) {
+      return {
+        ok: false,
+        error: `La pregunta #${i + 1} no puede superar 220 caracteres.`,
+      };
+    }
+    if (answer.length > 1500) {
+      return {
+        ok: false,
+        error: `La respuesta #${i + 1} no puede superar 1500 caracteres.`,
+      };
+    }
+    const rawId = typeof obj.id === "string" ? obj.id.trim() : "";
+    items.push({
+      id: rawId ? rawId.slice(0, 64) : `faq-${i + 1}`,
+      question,
+      answer,
+      is_active: obj.is_active !== false,
+    });
+  }
+
+  return { ok: true, value: items };
 }

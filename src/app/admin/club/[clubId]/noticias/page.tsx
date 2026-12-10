@@ -70,6 +70,9 @@ export default async function ClubNoticiasPage({
         news={news ?? []}
         maxCategories={limits.newsCategories}
         maxNews={limits.activeNews}
+        canFeatureNews={limits.canFeatureNews}
+        canScheduleNews={limits.canScheduleNews}
+        canUseCategoriesAndTags={limits.canUseNewsCategoriesAndTags}
       />
     </div>
   );

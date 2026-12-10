@@ -5,6 +5,7 @@ import { FeaturedCategoryForm } from "@/components/admin-club/featured-category-
 import { HeroSlidesManager } from "@/components/admin-club/hero-slides-manager";
 import { MatchesManager } from "@/components/admin-club/matches-manager";
 import { Button } from "@/components/ui/button";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
 import { requireClubAccess } from "@/lib/auth-guard";
 import { getAdminClubCopy } from "@/lib/i18n";
 import { resolveAdminClubLocale } from "@/lib/i18n/server-prefs";
@@ -131,6 +132,9 @@ export default async function ClubInicioPage({
         currentCategoryId={club.featured_category_id}
         disciplines={disciplines ?? []}
         categories={squadCategories ?? []}
+        canFeatureSquad={
+          PLAN_LIMITS[club.plan_type].canShowFeaturedSquadOnHome
+        }
       />
     </div>
   );

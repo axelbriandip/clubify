@@ -91,7 +91,7 @@ export async function createDiscipline(
   if (limit !== null && current.length >= limit) {
     return {
       ok: false,
-      error: `Alcanzaste el límite de ${limit} disciplinas del Plan Básico. Pasá al Plan Pro para crear disciplinas ilimitadas.`,
+      error: `Alcanzaste el límite de ${limit} ${limit === 1 ? "disciplina" : "disciplinas"} de tu plan actual. Pasá a un plan superior para crear más.`,
     };
   }
 
@@ -258,7 +258,7 @@ export async function createSquadCategory(
   if (limit !== null && current.length >= limit) {
     return {
       ok: false,
-      error: `Alcanzaste el límite de ${limit} categorías por disciplina del Plan Básico. Pasá al Plan Pro para crear categorías ilimitadas.`,
+      error: `Alcanzaste el límite de ${limit} ${limit === 1 ? "categoría" : "categorías"} por disciplina de tu plan actual. Pasá a un plan superior para crear más.`,
     };
   }
 
@@ -766,7 +766,8 @@ export async function createSquadMember(
   if (!access.ok) return access;
   const { ctx } = access;
 
-  const allowProFields = PLAN_LIMITS[ctx.club.plan_type].playerDetailPage;
+  const allowProFields =
+    PLAN_LIMITS[ctx.club.plan_type].canUseDetailedPlayerProfile;
   const parsed = parseSquadMemberForm(formData, {
     allowProFields,
     isUpdate: false,
@@ -830,7 +831,8 @@ export async function updateSquadMember(
     return { ok: false, error: "Identificador de integrante inválido." };
   }
 
-  const allowProFields = PLAN_LIMITS[ctx.club.plan_type].playerDetailPage;
+  const allowProFields =
+    PLAN_LIMITS[ctx.club.plan_type].canUseDetailedPlayerProfile;
   const parsed = parseSquadMemberForm(formData, {
     allowProFields,
     isUpdate: true,

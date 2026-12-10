@@ -337,7 +337,7 @@ export async function createHistoryMilestone(
   if (limit !== null && current.length >= limit) {
     return {
       ok: false,
-      error: `Alcanzaste el límite de ${limit} hitos históricos de tu plan actual. Pasá al Plan Pro para cargar hitos ilimitados.`,
+      error: `Alcanzaste el límite de ${limit} hitos históricos de tu plan actual. Pasá al Plan Club o Plan Pro para ampliar el límite.`,
     };
   }
 
@@ -535,13 +535,10 @@ export async function createSponsorCategory(
 
   const current = await listOrdered(ctx, "sponsor_categories", clubId);
   const limit = PLAN_LIMITS[ctx.club.plan_type].sponsorCategories;
-  if (current.length >= limit) {
+  if (limit !== null && current.length >= limit) {
     return {
       ok: false,
-      error:
-        ctx.club.plan_type === "BASICO"
-          ? `Alcanzaste el límite de ${limit} categoría de sponsors del Plan Básico. Pasá al Plan Pro para crear hasta ${PLAN_LIMITS.PRO.sponsorCategories}.`
-          : `Alcanzaste el máximo de ${limit} categorías de sponsors.`,
+      error: `Alcanzaste el límite de ${limit} ${limit === 1 ? "categoría" : "categorías"} de sponsors de tu plan actual. Pasá a un plan superior para crear más.`,
     };
   }
 
@@ -672,13 +669,10 @@ export async function createSponsor(
     .eq("club_id", clubId);
 
   const limit = PLAN_LIMITS[ctx.club.plan_type].sponsorsTotal;
-  if ((totalCount ?? 0) >= limit) {
+  if (limit !== null && (totalCount ?? 0) >= limit) {
     return {
       ok: false,
-      error:
-        ctx.club.plan_type === "BASICO"
-          ? `Alcanzaste el límite de ${limit} sponsors del Plan Básico. Pasá al Plan Pro para cargar hasta ${PLAN_LIMITS.PRO.sponsorsTotal}.`
-          : `Alcanzaste el máximo de ${limit} sponsors.`,
+      error: `Alcanzaste el límite de ${limit} sponsors de tu plan actual. Pasá a un plan superior para cargar más.`,
     };
   }
 

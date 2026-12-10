@@ -48,7 +48,8 @@ export function ClubsFilters() {
         aria-label="Filtrar por plan"
       >
         <option value="">Todos los planes</option>
-        <option value="BASICO">Básico</option>
+        <option value="BASICO">Base</option>
+        <option value="CLUB">Club</option>
         <option value="PRO">Pro</option>
       </NativeSelect>
       <NativeSelect

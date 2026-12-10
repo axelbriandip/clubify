@@ -48,8 +48,8 @@ export function LegalPageShell({
             className="flex items-center gap-3 transition-opacity hover:opacity-90"
             aria-label="Grex Club"
           >
-            <PlatformLogo layout="isotype" className="h-7 w-auto sm:hidden" />
-            <PlatformLogo layout="full" className="hidden h-7 w-auto sm:block" />
+            <PlatformLogo layout="isotype" className="h-5 w-auto sm:hidden" />
+            <PlatformLogo layout="full" className="hidden h-[22px] w-auto sm:block" />
           </Link>
 
           <div className="flex items-center gap-2">

@@ -89,10 +89,15 @@ export type LandingCopy = {
       tabs: [string, string, string];
       proBadge: string;
       proFeatureNote: string;
+      viewProfile: string;
+      ageSuffix: string;
       players: {
         name: string;
+        firstName: string;
+        lastName: string;
         number: string;
         position: string;
+        age: number;
         hasProProfile?: boolean;
       }[];
     };
@@ -109,23 +114,35 @@ export type LandingCopy = {
       title: string;
       description: string;
       category: string;
-      finalBadge: string;
+      finishedBadge: string;
+      upcomingBadge: string;
+      competition: string;
       homeTeam: string;
       awayTeam: string;
-      nextFixture: string;
+      finishedDate: string;
+      upcomingHome: string;
+      upcomingAway: string;
+      upcomingTime: string;
+      upcomingDate: string;
+      season: string;
     };
     sponsors: {
       title: string;
       description: string;
       badge: string;
+      mainLabel: string;
+      officialLabel: string;
+      supportersLabel: string;
+      mainSponsors: { initials: string; name: string }[];
       items: string[];
+      supporters: string[];
     };
     foundation: {
       cards: {
         id: "history" | "members" | "fast";
         title: string;
         body: string;
-        ctaLabel?: string;
+        tags: [string, string];
       }[];
     };
   };
@@ -151,16 +168,39 @@ export type LandingCopy = {
       forWho: string;
       cta: string;
     };
+    club: {
+      badge: string;
+      name: string;
+      forWho: string;
+      cta: string;
+    };
     pro: {
       badge: string;
       name: string;
       forWho: string;
       cta: string;
     };
-    rows: { feature: string; basic: string | boolean; pro: string | boolean }[];
+    rows: {
+      feature: string;
+      basic: string | boolean;
+      club: string | boolean;
+      pro: string | boolean;
+    }[];
     detailsToggleLabel: string;
     detailsColFeature: string;
-    detailsRows: { feature: string; basic: string; pro: string }[];
+    detailsRows: {
+      feature: string;
+      basic: string | boolean;
+      club: string | boolean;
+      pro: string | boolean;
+    }[];
+    delegatedService: {
+      badge: string;
+      title: string;
+      description: string;
+      cta: string;
+      whatsappMessage: string;
+    };
     guarantees: {
       setup: string;
       trialSuffix: string;
@@ -173,13 +213,19 @@ export type LandingCopy = {
     title: string;
     items: { q: string; a: string }[];
   };
-  finalCta: {
+  closingCta: {
+    eyebrow: string;
     title: string;
     subtitle: string;
+    metrics: [
+      { value: string; label: string; accent?: boolean },
+      { value: string; label: string; accent?: boolean },
+      { value: string; label: string; accent?: boolean },
+    ];
     whatsappBtn: string;
     demoBtn: string;
-    loginPrefix: string;
-    loginLink: string;
+    trialSuffix: string;
+    directSupport: string;
   };
   footer: {
     tagline: string;
@@ -194,9 +240,10 @@ export type LandingCopy = {
     heroDemo: string;
     planBasicMonthly: string;
     planBasicAnnual: string;
+    planClubMonthly: string;
+    planClubAnnual: string;
     planProMonthly: string;
     planProAnnual: string;
-    finalCta: string;
     emailSubject: string;
     emailBody: string;
   };
@@ -371,10 +418,34 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         tabs: ["Primera", "Reserva", "Cuerpo Técnico"],
         proBadge: "Ficha completa en Pro",
         proFeatureNote: "Bio y trayectoria",
+        viewProfile: "Ver ficha",
+        ageSuffix: "años",
         players: [
-          { name: "M. Fernández", number: "01", position: "Arquero" },
-          { name: "L. Benítez", number: "05", position: "Mediocampo" },
-          { name: "T. Quiroga", number: "09", position: "Delantero", hasProProfile: true },
+          {
+            name: "M. Fernández",
+            firstName: "Mateo",
+            lastName: "Fernández",
+            number: "01",
+            position: "Arquero",
+            age: 26,
+          },
+          {
+            name: "L. Benítez",
+            firstName: "Lucas",
+            lastName: "Benítez",
+            number: "05",
+            position: "Mediocampo",
+            age: 23,
+          },
+          {
+            name: "T. Quiroga",
+            firstName: "Tomás",
+            lastName: "Quiroga",
+            number: "09",
+            position: "Delantero",
+            age: 24,
+            hasProProfile: true,
+          },
         ],
       },
       whatsapp: {
@@ -392,22 +463,44 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         description:
           "Mostrá los últimos resultados y el próximo encuentro apenas alguien entra a la web, con escudos y horarios claros.",
         category: "Primera División",
-        finalBadge: "Final",
+        finishedBadge: "Finalizado",
+        upcomingBadge: "Próximo",
+        competition: "Torneo Oficial · Fecha 8",
         homeTeam: "Central",
         awayTeam: "Norte",
-        nextFixture: "Próximo: Dom 16:00 hs · Cancha Oficial",
+        finishedDate: "Dom 15:30 hs",
+        upcomingHome: "Central",
+        upcomingAway: "Estrella",
+        upcomingTime: "16:00 H",
+        upcomingDate: "Dom 22 · Local",
+        season: "2026",
       },
       sponsors: {
         title: "Financiá la web con tus sponsors",
         description:
           "Espacios destacados en todo el sitio para los comercios que apoyan al club. Con sumar uno o dos auspiciantes, la web se paga sola.",
         badge: "Se paga sola con 1 sponsor",
+        mainLabel: "MAIN SPONSOR",
+        officialLabel: "SPONSORS OFICIALES",
+        supportersLabel: "COLABORADORES",
+        mainSponsors: [
+          { initials: "BR", name: "Banco Regional" },
+          { initials: "EA", name: "Energía Austral" },
+          { initials: "DS", name: "Deportes Sur" },
+        ],
         items: [
           "Ferretería Sur",
           "Clínica Deportiva",
           "Transporte Austral",
           "Óptica Central",
           "Parrilla El Estadio",
+        ],
+        supporters: [
+          "Ferretería San Martín",
+          "Panadería La Estación",
+          "Café del Centro",
+          "Librería Sur",
+          "Farmacia Avenida",
         ],
       },
       foundation: {
@@ -416,17 +509,19 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
             id: "history",
             title: "Historia y autoridades",
             body: "Quiénes somos, comisión directiva, línea de tiempo histórica y todas las vías de contacto en un solo lugar.",
+            tags: ["Comisión directiva", "Línea de tiempo"],
           },
           {
             id: "members",
             title: "Campaña de socios 24 hs",
-            body: "Beneficios, preguntas frecuentes y botón directo conectado al WhatsApp de tu club.",
-            ctaLabel: "Quiero asociarme",
+            body: "Beneficios, preguntas frecuentes y botón directo conectado al WhatsApp de tu club para sumar nuevos socios.",
+            tags: ["Beneficios y FAQ", "Botón a WhatsApp"],
           },
           {
             id: "fast",
             title: "Siempre rápida y segura",
             body: "Candado de seguridad, aparece en Google y no se cae los domingos de partido cuando entran todos los hinchas.",
+            tags: ["Candado SSL", "Visible en Google"],
           },
         ],
       },
@@ -435,7 +530,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       eyebrow: "Planes transparentes",
       title: "Elegí el plan ideal para tu club",
       subtitle:
-        "Sin costos de instalación ni contratos largos. Probala gratis antes de decidir.",
+        "Sin costos de instalación. Probala gratis antes de decidir.",
       currencyLabel: "Moneda:",
       billingToggle: {
         monthly: "Mensual",
@@ -459,44 +554,65 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         "Pago mensual o anual (2 meses de regalo pagando el año).",
       basic: {
         badge: "Esencial",
+        name: "Plan Base",
+        forWho:
+          "Ideal para clubes de 1 deporte que buscan tener su primera web oficial ordenada y profesional.",
+        cta: "Empezar con Plan Base",
+      },
+      club: {
+        badge: "Más elegido por clubes",
         name: "Plan Club",
         forWho:
-          "Ideal para clubes de 1 o 2 deportes que buscan tener su primera web oficial ordenada.",
-        cta: "Empezar con Plan Club",
+          "Pensado para clubes en crecimiento con varias categorías que buscan dominio propio, fichas completas y más sponsors.",
+        cta: "Quiero Plan Club",
       },
       pro: {
-        badge: "Más elegido por clubes",
+        badge: "Ilimitado",
         name: "Plan Pro",
         forWho:
-          "Pensado para clubes con varias disciplinas que buscan dirección propia, más sponsors y fichas completas.",
+          "Para instituciones multideporte que necesitan capacidad ilimitada en disciplinas, categorías, historia y sponsors.",
         cta: "Quiero Plan Pro",
       },
       rows: [
-        { feature: "Quiénes somos, autoridades y contacto", basic: true, pro: true },
-        { feature: "Agenda de partidos y resultados", basic: true, pro: true },
-        { feature: "Campaña de socios con WhatsApp", basic: true, pro: true },
-        { feature: "Noticias destacadas y programables", basic: false, pro: true },
-        { feature: "Deportes y categorías", basic: "Hasta 2 deportes", pro: "Ilimitados" },
-        { feature: "Noticias e historia del club", basic: "15 notas · 5 hitos", pro: "Ilimitadas" },
-        { feature: "Espacios para sponsors", basic: "Hasta 3 sponsors", pro: "Hasta 20 sponsors" },
-        { feature: "Ficha completa y dirección .com.ar", basic: false, pro: true },
+        { feature: "Institucional, autoridades y contacto", basic: true, club: true, pro: true },
+        { feature: "Agenda de partidos y resultados", basic: true, club: true, pro: true },
+        { feature: "Noticias destacadas y programables", basic: false, club: true, pro: true },
+        { feature: "Plantel destacado en el Inicio", basic: false, club: true, pro: true },
+        { feature: "Ficha individual con trayectoria", basic: false, club: true, pro: true },
+        { feature: "Dirección propia (.com.ar / .com)", basic: false, club: true, pro: true },
+        { feature: "Noticias", basic: "Hasta 20", club: "Hasta 200", pro: "Ilimitadas" },
+        { feature: "Categorías y etiquetas de noticias", basic: "Hasta 3 cat.", club: "Hasta 10 cat.", pro: "Ilimitadas" },
+        { feature: "Deportes y categorías", basic: "1 deporte · 1 cat.", club: "3 deportes · 5 cat.", pro: "Ilimitados" },
+        { feature: "Historia del club", basic: "Hasta 5 hitos", club: "Hasta 50 hitos", pro: "Ilimitados" },
+        { feature: "Espacios para sponsors", basic: "1 tipo (hasta 3)", club: "3 tipos (hasta 15)", pro: "Ilimitados" },
       ],
       detailsToggleLabel: "Ver detalle completo de cada plan",
       detailsColFeature: "Qué incluye",
       detailsRows: [
-        { feature: "Deportes / disciplinas", basic: "Hasta 2 deportes", pro: "Ilimitados" },
-        { feature: "Categorías por deporte", basic: "Hasta 3 por deporte", pro: "Ilimitadas" },
-        { feature: "Categorías de noticias", basic: "Hasta 3 categorías", pro: "Ilimitadas" },
-        { feature: "Hitos de historia del club", basic: "Hasta 5 hitos", pro: "Ilimitados" },
-        { feature: "Niveles de sponsors", basic: "1 categoría (hasta 3 logos)", pro: "Hasta 5 categorías (hasta 20 logos)" },
-        { feature: "Biografía y trayectoria", basic: "No incluida", pro: "Ficha completa por jugador" },
-        { feature: "Idiomas y temas", basic: "Español/Inglés + Claro/Oscuro", pro: "Español/Inglés + Claro/Oscuro" },
-        { feature: "Soporte y mejoras", basic: "Soporte diario por WhatsApp", pro: "Soporte diario por WhatsApp" },
+        { feature: "Carrusel principal de portada (Hero)", basic: true, club: true, pro: true },
+        { feature: "Campaña de socios por WhatsApp y formulario web", basic: true, club: true, pro: true },
+        { feature: "Buscador interno de noticias", basic: true, club: true, pro: true },
+        { feature: "Vista previa automática al compartir noticias en WhatsApp y redes", basic: true, club: true, pro: true },
+        { feature: "Sitio bilingüe (Español / Inglés) y Modo Claro / Oscuro", basic: true, club: true, pro: true },
+        { feature: "Panel autoadministrable 24/7 con acceso simultáneo", basic: true, club: true, pro: true },
+        { feature: "Optimización automática de fotos desde el celular", basic: true, club: true, pro: true },
+        { feature: "Seguridad SSL (HTTPS), servidores Cloud e indexación en Google", basic: true, club: true, pro: true },
+        { feature: "Nivel de soporte por WhatsApp", basic: "Estándar", club: "Prioritario", pro: "Preferencial" },
+        { feature: "Horario de atención", basic: "Lun a Vie · 10 a 16 hs", club: "Lun a Vie · 10 a 16 hs", pro: "Lun a Vie · 10 a 16 hs (+ extendida)" },
       ],
+      delegatedService: {
+        badge: "SERVICIO OPCIONAL · +100% SOBRE LA CUOTA DEL PLAN",
+        title: "¿No tienen tiempo para administrar la web? Nosotros la gestionamos por vos.",
+        description:
+          "Con el servicio de Gestión Delegada, el equipo de Grex se encarga de cargar y mantener actualizados tus partidos, noticias, planteles y sponsors. Tiene un adicional del 100% sobre el valor mensual o anual del plan elegido.",
+        cta: "Consultar Gestión Delegada",
+        whatsappMessage:
+          "Hola! Quiero consultar por el servicio opcional de Gestión Delegada de Grex Club.",
+      },
       guarantees: {
         setup: "Instalación en 24 hs sin costo",
         trialSuffix: "días de prueba gratis",
-        support: "Soporte diario por WhatsApp",
+        support: "Soporte por WhatsApp (Lun a Vie 10–16 hs)",
         billing: "Pago mensual o anual",
       },
     },
@@ -505,35 +621,61 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       title: "Despejá tus dudas antes de arrancar",
       items: [
         {
-          q: "¿Hace falta saber de diseño o computación para usarla?",
-          a: "No. Si sabés mandar un mensaje o subir una foto a redes, podés manejar toda la web desde el celular en dos minutos.",
+          q: "¿Necesitamos saber de diseño o programación para administrar la web?",
+          a: "No. El panel está pensado para cualquier integrante del club: si sabés mandar un mensaje o subir una foto a redes, podés cargar todo en dos minutos.",
         },
         {
-          q: "¿Cuánto tardamos en tener la web funcionando?",
-          a: "En 24 horas te la dejamos armada sin costo con tu escudo, tus colores y el primer contenido cargado.",
+          q: "¿Cuánto tiempo tarda en estar publicada la web de nuestro club?",
+          a: "En 24 horas te la dejamos armada y publicada sin costo con tu escudo, tus colores y el contenido inicial listo para compartir.",
         },
         {
-          q: "¿Podemos usar nuestra propia dirección .com.ar?",
-          a: "Sí. En el Plan Pro conectamos tu web a tu propia dirección oficial, por ejemplo tuclub.com.ar.",
+          q: "¿No tenemos tiempo para cargar contenido? ¿Ofrecen gestión delegada?",
+          a: "Sí. Además de contar con un panel simple para autoadministrar la web desde el celular o la compu, podés sumar el servicio opcional de Gestión Delegada de Grex (con un adicional del 100% sobre la cuota del plan elegido), donde nuestro equipo se encarga de cargar y mantener actualizados partidos, noticias, planteles y sponsors.",
         },
         {
-          q: "¿Cómo se paga el servicio?",
-          a: "Podés abonar por transferencia de forma mensual o anual —con 2 meses de regalo pagando el año— y probar la plataforma gratis antes de decidir.",
+          q: "¿Podemos usar nuestro propio dominio .com.ar o .com?",
+          a: "Sí. A partir del Plan Club conectamos tu web a tu propia dirección oficial (por ejemplo tuclub.com.ar o tuclub.com) sin costo técnico extra.",
         },
         {
-          q: "¿Y si tenemos dudas o necesitamos ayuda después?",
-          a: "Tenés soporte diario directo por WhatsApp y todas las mejoras futuras de la plataforma están incluidas sin costo extra.",
+          q: "¿Podemos gestionar varias disciplinas y categorías (Primera, Inferiores, Femenino, etc.)?",
+          a: "Sí. El Plan Base incluye 1 deporte y 1 categoría, el Plan Club hasta 3 deportes y 5 categorías por deporte, y el Plan Pro ofrece disciplinas y categorías ilimitadas.",
+        },
+        {
+          q: "¿Cómo funciona la sección de Sponsors y cómo ayuda a financiar la web?",
+          a: "Mostramos los logos y enlaces de tus auspiciantes en lugares visibles de toda la web. Con sumar uno o dos comercios locales, el abono se paga solo.",
+        },
+        {
+          q: "¿Cuántas personas de la comisión o prensa pueden administrar el sitio?",
+          a: "El club cuenta con su acceso de administración y pueden ingresar en simultáneo desde distintos celulares o computadoras sin pisarse ni bloquearse.",
+        },
+        {
+          q: "¿Cuáles son los horarios de atención y cómo funciona el soporte?",
+          a: "Atendemos consultas por WhatsApp de lunes a viernes de 10 a 16 hs. El soporte es Estándar en Plan Base, Prioritario en Plan Club y Preferencial en Plan Pro, que además incluye atención extendida fuera de horario dentro de las posibilidades del equipo.",
+        },
+        {
+          q: "¿Cómo funcionan los 15 días de prueba gratis sin compromiso?",
+          a: "Activamos la web de tu club para que la prueben completa durante 15 días con dirigentes e hinchas antes de abonar el primer mes.",
+        },
+        {
+          q: "¿Incluye soporte técnico si tenemos alguna duda al cargar contenido?",
+          a: "Sí. Te acompañamos en la puesta en marcha inicial y tenés ayuda ante cualquier duda operativa durante el uso del panel, además de todas las mejoras continuas de la plataforma incluidas.",
         },
       ],
     },
-    finalCta: {
-      title: "Llevá la imagen de tu club a Primera División",
+    closingCta: {
+      eyebrow: "¿ARRANCAMOS?",
+      title: "Poné en marcha la web oficial de tu club.",
       subtitle:
-        "Escribinos por WhatsApp, te mostramos cómo quedaría tu club y en 24 hs la tenés lista para probar.",
+        "Escribinos hoy y en 24 hs la tenés lista para probar, sin cargo y sin compromiso.",
+      metrics: [
+        { value: "24 hs", label: "Activación", accent: true },
+        { value: "100%", label: "Autoadministrable", accent: true },
+        { value: "0", label: "Conocimientos técnicos" },
+      ],
       whatsappBtn: "Solicitar demo por WhatsApp",
       demoBtn: "Ver club de ejemplo en vivo",
-      loginPrefix: "¿Ya administrás un club?",
-      loginLink: "Ingresar al panel",
+      trialSuffix: "días de prueba gratis",
+      directSupport: "Soporte directo",
     },
     footer: {
       tagline: "Tu escudo en la web",
@@ -547,11 +689,12 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
     },
     whatsappMessages: {
       heroDemo: "Hola! Quiero ver una demo de Grex Club para mi club.",
-      planBasicMonthly: "Hola! Quiero consultar por el Plan Club (pago mensual) de Grex Club.",
-      planBasicAnnual: "Hola! Quiero consultar por el Plan Club (pago anual con 2 meses gratis) de Grex Club.",
+      planBasicMonthly: "Hola! Quiero consultar por el Plan Base (pago mensual) de Grex Club.",
+      planBasicAnnual: "Hola! Quiero consultar por el Plan Base (pago anual con 2 meses gratis) de Grex Club.",
+      planClubMonthly: "Hola! Quiero consultar por el Plan Club (pago mensual) de Grex Club.",
+      planClubAnnual: "Hola! Quiero consultar por el Plan Club (pago anual con 2 meses gratis) de Grex Club.",
       planProMonthly: "Hola! Quiero consultar por el Plan Pro (pago mensual) de Grex Club.",
       planProAnnual: "Hola! Quiero consultar por el Plan Pro (pago anual con 2 meses gratis) de Grex Club.",
-      finalCta: "Hola! Quiero llevar la comunicación de mi club a Grex Club.",
       emailSubject: "Consulta por Grex Club",
       emailBody: "Hola, quiero información para activar la web oficial de mi club.",
     },
@@ -724,10 +867,34 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         tabs: ["Primer Equipo", "Filial", "Cuerpo Técnico"],
         proBadge: "Ficha completa en Pro",
         proFeatureNote: "Bio y trayectoria",
+        viewProfile: "Ver ficha",
+        ageSuffix: "años",
         players: [
-          { name: "M. Fernández", number: "01", position: "Portero" },
-          { name: "L. Benítez", number: "05", position: "Centrocampista" },
-          { name: "T. Quiroga", number: "09", position: "Delantero", hasProProfile: true },
+          {
+            name: "M. Fernández",
+            firstName: "Mateo",
+            lastName: "Fernández",
+            number: "01",
+            position: "Portero",
+            age: 26,
+          },
+          {
+            name: "L. Benítez",
+            firstName: "Lucas",
+            lastName: "Benítez",
+            number: "05",
+            position: "Centrocampista",
+            age: 23,
+          },
+          {
+            name: "T. Quiroga",
+            firstName: "Tomás",
+            lastName: "Quiroga",
+            number: "09",
+            position: "Delantero",
+            age: 24,
+            hasProProfile: true,
+          },
         ],
       },
       whatsapp: {
@@ -745,22 +912,44 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         description:
           "Muestra los últimos resultados y el próximo encuentro nada más entrar en la web, con escudos y horarios claros.",
         category: "Primer Equipo",
-        finalBadge: "Final",
+        finishedBadge: "Finalizado",
+        upcomingBadge: "Próximo",
+        competition: "Liga Oficial · Jornada 8",
         homeTeam: "Central",
         awayTeam: "Norte",
-        nextFixture: "Próximo: Dom 16:00 h · Campo Oficial",
+        finishedDate: "Dom 15:30 h",
+        upcomingHome: "Central",
+        upcomingAway: "Estrella",
+        upcomingTime: "16:00 H",
+        upcomingDate: "Dom 22 · Local",
+        season: "2026",
       },
       sponsors: {
         title: "Financia la web con tus patrocinadores",
         description:
           "Espacios destacados en toda la web para los comercios que apoyan al club. Sumando uno o dos patrocinadores, la web se paga sola.",
         badge: "Se paga sola con 1 patrocinador",
+        mainLabel: "PATROCINADOR PRINCIPAL",
+        officialLabel: "PATROCINADORES OFICIALES",
+        supportersLabel: "COLABORADORES",
+        mainSponsors: [
+          { initials: "BR", name: "Banco Regional" },
+          { initials: "EA", name: "Energía Austral" },
+          { initials: "DS", name: "Deportes Sur" },
+        ],
         items: [
           "Ferretería Sur",
           "Clínica Deportiva",
           "Transporte Austral",
           "Óptica Central",
           "Asador El Estadio",
+        ],
+        supporters: [
+          "Ferretería San Martín",
+          "Panadería La Estación",
+          "Café del Centro",
+          "Librería Sur",
+          "Farmacia Avenida",
         ],
       },
       foundation: {
@@ -769,17 +958,19 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
             id: "history",
             title: "Historia y directiva",
             body: "Quiénes somos, junta directiva, línea de tiempo histórica y todas las vías de contacto en un solo lugar.",
+            tags: ["Junta directiva", "Línea de tiempo"],
           },
           {
             id: "members",
             title: "Campaña de socios 24 h",
-            body: "Ventajas, preguntas frecuentes y botón directo conectado al WhatsApp de tu club.",
-            ctaLabel: "Quiero hacerme socio",
+            body: "Ventajas, preguntas frecuentes y botón directo conectado al WhatsApp de tu club para sumar nuevos socios.",
+            tags: ["Ventajas y FAQ", "Botón a WhatsApp"],
           },
           {
             id: "fast",
             title: "Siempre rápida y segura",
             body: "Candado de seguridad, aparece en Google y no se cae los domingos de partido cuando entra toda la afición.",
+            tags: ["Candado SSL", "Visible en Google"],
           },
         ],
       },
@@ -788,7 +979,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       eyebrow: "Planes transparentes",
       title: "Elige el plan ideal para tu club",
       subtitle:
-        "Sin costes de alta ni compromisos. Pruébala gratis antes de decidir.",
+        "Sin costes de instalación. Pruébala gratis antes de decidir.",
       currencyLabel: "Moneda:",
       billingToggle: {
         monthly: "Mensual",
@@ -812,44 +1003,65 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         "Pago mensual o anual (2 meses de regalo pagando el año).",
       basic: {
         badge: "Esencial",
+        name: "Plan Base",
+        forWho:
+          "Ideal para clubes de 1 deporte que buscan tener su primera web oficial ordenada y profesional.",
+        cta: "Empezar con Plan Base",
+      },
+      club: {
+        badge: "Más elegido por clubes",
         name: "Plan Club",
         forWho:
-          "Ideal para clubes de 1 o 2 deportes que buscan tener su primera web oficial ordenada.",
-        cta: "Empezar con Plan Club",
+          "Pensado para clubes en crecimiento con varias categorías que buscan dominio propio, fichas completas y más patrocinadores.",
+        cta: "Quiero Plan Club",
       },
       pro: {
-        badge: "Más elegido por clubes",
+        badge: "Ilimitado",
         name: "Plan Pro",
         forWho:
-          "Pensado para clubes con varias disciplinas que buscan dirección propia, más patrocinadores y fichas completas.",
+          "Para entidades multideporte que necesitan capacidad ilimitada en disciplinas, categorías, historia y patrocinadores.",
         cta: "Quiero Plan Pro",
       },
       rows: [
-        { feature: "Quiénes somos, directiva y contacto", basic: true, pro: true },
-        { feature: "Agenda de partidos y resultados", basic: true, pro: true },
-        { feature: "Campaña de socios con WhatsApp", basic: true, pro: true },
-        { feature: "Noticias destacadas y programables", basic: false, pro: true },
-        { feature: "Deportes y categorías", basic: "Hasta 2 deportes", pro: "Ilimitados" },
-        { feature: "Noticias e historia del club", basic: "15 notas · 5 hitos", pro: "Ilimitadas" },
-        { feature: "Espacios para patrocinadores", basic: "Hasta 3", pro: "Hasta 20" },
-        { feature: "Ficha completa y dirección .es / .com", basic: false, pro: true },
+        { feature: "Institucional, directiva y contacto", basic: true, club: true, pro: true },
+        { feature: "Agenda de partidos y resultados", basic: true, club: true, pro: true },
+        { feature: "Noticias destacadas y programables", basic: false, club: true, pro: true },
+        { feature: "Plantilla destacada en el Inicio", basic: false, club: true, pro: true },
+        { feature: "Ficha individual con trayectoria", basic: false, club: true, pro: true },
+        { feature: "Dirección propia (.es / .com)", basic: false, club: true, pro: true },
+        { feature: "Noticias", basic: "Hasta 20", club: "Hasta 200", pro: "Ilimitadas" },
+        { feature: "Categorías y etiquetas de noticias", basic: "Hasta 3 cat.", club: "Hasta 10 cat.", pro: "Ilimitadas" },
+        { feature: "Deportes y categorías", basic: "1 deporte · 1 cat.", club: "3 deportes · 5 cat.", pro: "Ilimitados" },
+        { feature: "Historia del club", basic: "Hasta 5 hitos", club: "Hasta 50 hitos", pro: "Ilimitados" },
+        { feature: "Espacios para patrocinadores", basic: "1 tipo (hasta 3)", club: "3 tipos (hasta 15)", pro: "Ilimitados" },
       ],
       detailsToggleLabel: "Ver detalle completo de cada plan",
       detailsColFeature: "Qué incluye",
       detailsRows: [
-        { feature: "Deportes / disciplinas", basic: "Hasta 2 deportes", pro: "Ilimitados" },
-        { feature: "Categorías por deporte", basic: "Hasta 3 por deporte", pro: "Ilimitadas" },
-        { feature: "Categorías de noticias", basic: "Hasta 3 categorías", pro: "Ilimitadas" },
-        { feature: "Hitos de historia del club", basic: "Hasta 5 hitos", pro: "Ilimitados" },
-        { feature: "Niveles de patrocinadores", basic: "1 categoría (hasta 3 logos)", pro: "Hasta 5 categorías (hasta 20 logos)" },
-        { feature: "Biografía y trayectoria", basic: "No incluida", pro: "Ficha completa por jugador" },
-        { feature: "Idiomas y temas", basic: "Español/Inglés + Claro/Oscuro", pro: "Español/Inglés + Claro/Oscuro" },
-        { feature: "Soporte y mejoras", basic: "Soporte diario por WhatsApp", pro: "Soporte diario por WhatsApp" },
+        { feature: "Carrusel principal de portada (Hero)", basic: true, club: true, pro: true },
+        { feature: "Campaña de socios por WhatsApp y formulario web", basic: true, club: true, pro: true },
+        { feature: "Buscador interno de noticias", basic: true, club: true, pro: true },
+        { feature: "Vista previa automática al compartir noticias en WhatsApp y redes", basic: true, club: true, pro: true },
+        { feature: "Sitio bilingüe (Español / Inglés) y Modo Claro / Oscuro", basic: true, club: true, pro: true },
+        { feature: "Panel autogestionable 24/7 con acceso simultáneo", basic: true, club: true, pro: true },
+        { feature: "Optimización automática de fotos desde el móvil", basic: true, club: true, pro: true },
+        { feature: "Seguridad SSL (HTTPS), servidores Cloud e indexación en Google", basic: true, club: true, pro: true },
+        { feature: "Nivel de soporte por WhatsApp", basic: "Estándar", club: "Prioritario", pro: "Preferencial" },
+        { feature: "Horario de atención", basic: "Lun a Vie · 10 a 16 h", club: "Lun a Vie · 10 a 16 h", pro: "Lun a Vie · 10 a 16 h (+ extendida)" },
       ],
+      delegatedService: {
+        badge: "SERVICIO OPCIONAL · +100% SOBRE LA CUOTA DEL PLAN",
+        title: "¿No tenéis tiempo para administrar la web? Nosotros la gestionamos por vosotros.",
+        description:
+          "Con el servicio de Gestión Delegada, el equipo de Grex se encarga de cargar y mantener actualizados tus partidos, noticias, plantillas y patrocinadores. Tiene un adicional del 100% sobre la cuota mensual o anual del plan elegido.",
+        cta: "Consultar Gestión Delegada",
+        whatsappMessage:
+          "¡Hola! Quiero consultar por el servicio opcional de Gestión Delegada de Grex Club.",
+      },
       guarantees: {
         setup: "Instalación en 24 h sin coste",
         trialSuffix: "días de prueba gratis",
-        support: "Soporte diario por WhatsApp",
+        support: "Soporte por WhatsApp (Lun a Vie 10–16 h)",
         billing: "Pago mensual o anual",
       },
     },
@@ -858,35 +1070,61 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       title: "Resuelve tus dudas antes de empezar",
       items: [
         {
-          q: "¿Hace falta saber de diseño o informática para usarla?",
-          a: "No. Si sabes enviar un mensaje o subir una foto a redes, puedes manejar toda la web desde el móvil en dos minutos.",
+          q: "¿Necesitamos saber de diseño o programación para administrar la web?",
+          a: "No. El panel está pensado para cualquier integrante del club: si sabes enviar un mensaje o subir una foto a redes, puedes cargar todo en dos minutos.",
         },
         {
-          q: "¿Cuánto tardamos en tener la web funcionando?",
-          a: "En 24 horas te la dejamos montada sin coste con tu escudo, tus colores y el primer contenido cargado.",
+          q: "¿Cuánto tiempo tarda en estar publicada la web de nuestro club?",
+          a: "En 24 horas te la dejamos montada y publicada sin coste con tu escudo, tus colores y el contenido inicial listo para compartir.",
         },
         {
-          q: "¿Podemos usar nuestra propia dirección .es o .com?",
-          a: "Sí. En el Plan Pro conectamos tu web a tu propia dirección oficial, por ejemplo tuclub.es.",
+          q: "¿No tenemos tiempo para subir contenido? ¿Ofrecéis gestión delegada?",
+          a: "Sí. Además de contar con un panel sencillo para autogestionar la web desde el móvil o el ordenador, podéis añadir el servicio opcional de Gestión Delegada de Grex (con un suplemento del 100% sobre la cuota del plan elegido), donde nuestro equipo se encarga de cargar y mantener actualizados partidos, noticias, plantillas y patrocinadores.",
         },
         {
-          q: "¿Cómo se paga el servicio?",
-          a: "Puedes abonar por transferencia de forma mensual o anual —con 2 meses de regalo pagando el año— y probar la plataforma gratis antes de decidir.",
+          q: "¿Podemos usar nuestro propio dominio .es o .com?",
+          a: "Sí. A partir del Plan Club conectamos tu web a tu propia dirección oficial (por ejemplo tuclub.es o tuclub.com) sin coste técnico extra.",
         },
         {
-          q: "¿Y si tenemos dudas o necesitamos ayuda después?",
-          a: "Tienes soporte diario directo por WhatsApp y todas las mejoras futuras de la plataforma están incluidas sin coste extra.",
+          q: "¿Podemos gestionar varias disciplinas y categorías (Primer Equipo, Cantera, Femenino, etc.)?",
+          a: "Sí. El Plan Base incluye 1 deporte y 1 categoría, el Plan Club hasta 3 deportes y 5 categorías por deporte, y el Plan Pro ofrece disciplinas y categorías ilimitadas.",
+        },
+        {
+          q: "¿Cómo funciona la sección de Patrocinadores y cómo ayuda a financiar la web?",
+          a: "Mostramos los logos y enlaces de tus patrocinadores en lugares visibles de toda la web. Con sumar uno o dos comercios locales, la cuota se paga sola.",
+        },
+        {
+          q: "¿Cuántas personas de la directiva o prensa pueden administrar el sitio?",
+          a: "El club dispone de su acceso de administración y pueden entrar en simultáneo desde distintos móviles u ordenadores sin pisarse ni bloquearse.",
+        },
+        {
+          q: "¿Cuáles son los horarios de atención y cómo funciona el soporte?",
+          a: "Atendemos consultas por WhatsApp de lunes a viernes de 10 a 16 h. El soporte es Estándar en Plan Base, Prioritario en Plan Club y Preferencial en Plan Pro, que además incluye atención extendida fuera de horario dentro de las posibilidades del equipo.",
+        },
+        {
+          q: "¿Cómo funcionan los 15 días de prueba gratis sin compromiso?",
+          a: "Activamos la web de tu club para que la probéis completa durante 15 días con directivos y afición antes de abonar el primer mes.",
+        },
+        {
+          q: "¿Incluye soporte técnico si tenemos alguna duda al cargar contenido?",
+          a: "Sí. Os acompañamos en la puesta en marcha inicial y tenéis ayuda ante cualquier duda operativa durante el uso del panel, además de todas las mejoras continuas de la plataforma incluidas.",
         },
       ],
     },
-    finalCta: {
-      title: "Lleva la imagen de tu club a Primera División",
+    closingCta: {
+      eyebrow: "¿ARRANCAMOS?",
+      title: "Pon en marcha la web oficial de tu club.",
       subtitle:
-        "Escríbenos por WhatsApp, te enseñamos cómo quedaría tu club y en 24 h la tienes lista para probar.",
+        "Escríbenos hoy y en 24 h la tienes lista para probar, sin coste y sin compromiso.",
+      metrics: [
+        { value: "24 h", label: "Activación", accent: true },
+        { value: "100%", label: "Autogestionable", accent: true },
+        { value: "0", label: "Conocimientos técnicos" },
+      ],
       whatsappBtn: "Solicitar demo por WhatsApp",
       demoBtn: "Ver club de ejemplo en directo",
-      loginPrefix: "¿Ya gestionas un club?",
-      loginLink: "Acceder al panel",
+      trialSuffix: "días de prueba gratis",
+      directSupport: "Soporte directo",
     },
     footer: {
       tagline: "Tu escudo en la web",
@@ -900,11 +1138,12 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
     },
     whatsappMessages: {
       heroDemo: "¡Hola! Quiero ver una demo de Grex Club para mi club.",
-      planBasicMonthly: "¡Hola! Quiero consultar por el Plan Club (pago mensual) de Grex Club.",
-      planBasicAnnual: "¡Hola! Quiero consultar por el Plan Club (pago anual con 2 meses gratis) de Grex Club.",
+      planBasicMonthly: "¡Hola! Quiero consultar por el Plan Base (pago mensual) de Grex Club.",
+      planBasicAnnual: "¡Hola! Quiero consultar por el Plan Base (pago anual con 2 meses gratis) de Grex Club.",
+      planClubMonthly: "¡Hola! Quiero consultar por el Plan Club (pago mensual) de Grex Club.",
+      planClubAnnual: "¡Hola! Quiero consultar por el Plan Club (pago anual con 2 meses gratis) de Grex Club.",
       planProMonthly: "¡Hola! Quiero consultar por el Plan Pro (pago mensual) de Grex Club.",
       planProAnnual: "¡Hola! Quiero consultar por el Plan Pro (pago anual con 2 meses gratis) de Grex Club.",
-      finalCta: "¡Hola! Quiero llevar la comunicación de mi club a Grex Club.",
       emailSubject: "Consulta sobre Grex Club",
       emailBody: "Hola, quiero información para activar la web oficial de mi club.",
     },
@@ -1077,10 +1316,34 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         tabs: ["First Team", "Reserves", "Coaching Staff"],
         proBadge: "Full profile in Pro",
         proFeatureNote: "Bio & career",
+        viewProfile: "View profile",
+        ageSuffix: "yrs",
         players: [
-          { name: "M. Fernandez", number: "01", position: "Goalkeeper" },
-          { name: "L. Benitez", number: "05", position: "Midfielder" },
-          { name: "T. Quiroga", number: "09", position: "Forward", hasProProfile: true },
+          {
+            name: "M. Fernandez",
+            firstName: "Mateo",
+            lastName: "Fernandez",
+            number: "01",
+            position: "Goalkeeper",
+            age: 26,
+          },
+          {
+            name: "L. Benitez",
+            firstName: "Lucas",
+            lastName: "Benitez",
+            number: "05",
+            position: "Midfielder",
+            age: 23,
+          },
+          {
+            name: "T. Quiroga",
+            firstName: "Tomas",
+            lastName: "Quiroga",
+            number: "09",
+            position: "Forward",
+            age: 24,
+            hasProProfile: true,
+          },
         ],
       },
       whatsapp: {
@@ -1098,22 +1361,44 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         description:
           "Display recent results and the next fixture the moment someone opens your site, with clear crests and kick-off times.",
         category: "First Team",
-        finalBadge: "Full Time",
+        finishedBadge: "Full time",
+        upcomingBadge: "Upcoming",
+        competition: "Official League · Matchday 8",
         homeTeam: "Central",
         awayTeam: "North",
-        nextFixture: "Next: Sun 4:00 PM · Home Ground",
+        finishedDate: "Sun 3:30 PM",
+        upcomingHome: "Central",
+        upcomingAway: "Star FC",
+        upcomingTime: "4:00 PM",
+        upcomingDate: "Sun 22 · Home",
+        season: "2026",
       },
       sponsors: {
         title: "Fund your website with sponsors",
         description:
           "Prominent placements across the site for local businesses backing your club. Adding just one or two sponsors pays for the site.",
         badge: "Pays for itself with 1 sponsor",
+        mainLabel: "MAIN SPONSOR",
+        officialLabel: "OFFICIAL SPONSORS",
+        supportersLabel: "SUPPORTERS",
+        mainSponsors: [
+          { initials: "RB", name: "Regional Bank" },
+          { initials: "AE", name: "Austral Energy" },
+          { initials: "SS", name: "South Sports" },
+        ],
         items: [
           "South Hardware",
           "Sports Clinic",
           "Austral Transit",
           "Central Optics",
           "Stadium Grill",
+        ],
+        supporters: [
+          "San Martin Hardware",
+          "Station Bakery",
+          "Central Coffee",
+          "South Bookshop",
+          "Avenue Pharmacy",
         ],
       },
       foundation: {
@@ -1122,17 +1407,19 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
             id: "history",
             title: "History & board",
             body: "About us, board members, club history timeline, and all contact channels in one place.",
+            tags: ["Board members", "Club timeline"],
           },
           {
             id: "members",
             title: "24/7 membership drive",
-            body: "Member perks, FAQs, and a direct button connected to your club's WhatsApp.",
-            ctaLabel: "Become a member",
+            body: "Member perks, FAQs, and a direct button connected to your club's WhatsApp to sign up new members.",
+            tags: ["Perks & FAQ", "WhatsApp button"],
           },
           {
             id: "fast",
             title: "Always fast and secure",
             body: "Verified security lock, listed on Google, and stays online every matchday Sunday when supporters visit.",
+            tags: ["SSL Security", "Listed on Google"],
           },
         ],
       },
@@ -1141,7 +1428,7 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       eyebrow: "Transparent pricing",
       title: "Choose the right plan for your club",
       subtitle:
-        "No setup fees and no long contracts. Try it free before deciding.",
+        "Zero setup fees. Try it free before deciding.",
       currencyLabel: "Currency:",
       billingToggle: {
         monthly: "Monthly",
@@ -1165,44 +1452,65 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
         "Monthly or annual billing (2 months free when paying yearly).",
       basic: {
         badge: "Essential",
+        name: "Base Plan",
+        forWho:
+          "Ideal for single-sport clubs looking to launch their first clean, official website.",
+        cta: "Start with Base Plan",
+      },
+      club: {
+        badge: "Most popular with clubs",
         name: "Club Plan",
         forWho:
-          "Ideal for 1- or 2-sport clubs looking to launch their first organized official website.",
-        cta: "Start with Club Plan",
+          "Built for growing clubs with multiple divisions wanting a custom domain, full player profiles, and more sponsors.",
+        cta: "Get Club Plan",
       },
       pro: {
-        badge: "Most popular with clubs",
+        badge: "Unlimited",
         name: "Pro Plan",
         forWho:
-          "Built for multi-sport clubs wanting a custom web address, more sponsors, and full player profiles.",
+          "For multi-sport institutions needing unlimited sports, divisions, club history, and sponsors.",
         cta: "Get Pro Plan",
       },
       rows: [
-        { feature: "About us, board & contact", basic: true, pro: true },
-        { feature: "Fixtures & match results", basic: true, pro: true },
-        { feature: "24/7 WhatsApp membership drive", basic: true, pro: true },
-        { feature: "Featured & scheduled news", basic: false, pro: true },
-        { feature: "Sports & divisions", basic: "Up to 2 sports", pro: "Unlimited" },
-        { feature: "News & club history", basic: "15 posts · 5 milestones", pro: "Unlimited" },
-        { feature: "Sponsor placements", basic: "Up to 3 sponsors", pro: "Up to 20 sponsors" },
-        { feature: "Full player profiles & .com domain", basic: false, pro: true },
+        { feature: "About us, board & contact", basic: true, club: true, pro: true },
+        { feature: "Fixtures & match results", basic: true, club: true, pro: true },
+        { feature: "Featured & scheduled news", basic: false, club: true, pro: true },
+        { feature: "Featured squad on Homepage", basic: false, club: true, pro: true },
+        { feature: "Full player bio & career profiles", basic: false, club: true, pro: true },
+        { feature: "Custom domain (.com)", basic: false, club: true, pro: true },
+        { feature: "News", basic: "Up to 20", club: "Up to 200", pro: "Unlimited" },
+        { feature: "News categories & tags", basic: "Up to 3 cat.", club: "Up to 10 cat.", pro: "Unlimited" },
+        { feature: "Sports & divisions", basic: "1 sport · 1 div.", club: "3 sports · 5 div.", pro: "Unlimited" },
+        { feature: "Club history", basic: "Up to 5 milestones", club: "Up to 50 milestones", pro: "Unlimited" },
+        { feature: "Sponsor placements", basic: "1 tier (up to 3)", club: "3 tiers (up to 15)", pro: "Unlimited" },
       ],
       detailsToggleLabel: "View full breakdown of each plan",
       detailsColFeature: "Included",
       detailsRows: [
-        { feature: "Sports / disciplines", basic: "Up to 2 sports", pro: "Unlimited" },
-        { feature: "Divisions per sport", basic: "Up to 3 per sport", pro: "Unlimited" },
-        { feature: "News categories", basic: "Up to 3 categories", pro: "Unlimited" },
-        { feature: "Club history milestones", basic: "Up to 5 milestones", pro: "Unlimited" },
-        { feature: "Sponsor tiers", basic: "1 tier (up to 3 logos)", pro: "Up to 5 tiers (up to 20 logos)" },
-        { feature: "Bio & career profile", basic: "Not included", pro: "Full profile per player" },
-        { feature: "Languages & themes", basic: "Spanish/English + Light/Dark", pro: "Spanish/English + Light/Dark" },
-        { feature: "Support & updates", basic: "Daily WhatsApp support", pro: "Daily WhatsApp support" },
+        { feature: "Homepage hero slider", basic: true, club: true, pro: true },
+        { feature: "WhatsApp membership drive & contact form", basic: true, club: true, pro: true },
+        { feature: "Built-in news search", basic: true, club: true, pro: true },
+        { feature: "Automatic social previews when sharing news on WhatsApp & socials", basic: true, club: true, pro: true },
+        { feature: "Bilingual site (Spanish / English) & Light / Dark mode", basic: true, club: true, pro: true },
+        { feature: "24/7 self-managed dashboard with simultaneous access", basic: true, club: true, pro: true },
+        { feature: "Automatic mobile photo optimization", basic: true, club: true, pro: true },
+        { feature: "SSL security (HTTPS), cloud hosting & Google indexing", basic: true, club: true, pro: true },
+        { feature: "WhatsApp support level", basic: "Standard", club: "Priority", pro: "Preferential" },
+        { feature: "Support hours", basic: "Mon–Fri · 10 AM–4 PM", club: "Mon–Fri · 10 AM–4 PM", pro: "Mon–Fri · 10 AM–4 PM (+ extended)" },
       ],
+      delegatedService: {
+        badge: "OPTIONAL ADD-ON · +100% OF YOUR PLAN FEE",
+        title: "Short on time to manage the website? We run it for you.",
+        description:
+          "With Grex Managed Service, our team handles uploading and keeping your matches, news, squads, and sponsors up to date. Available as a 100% add-on over the monthly or annual price of your chosen plan.",
+        cta: "Ask about Managed Service",
+        whatsappMessage:
+          "Hi! I'd like to ask about the optional Grex Club Managed Service.",
+      },
       guarantees: {
         setup: "24h setup at zero cost",
         trialSuffix: "days free trial",
-        support: "Daily WhatsApp support",
+        support: "WhatsApp support (Mon–Fri 10 AM–4 PM)",
         billing: "Monthly or annual billing",
       },
     },
@@ -1211,35 +1519,61 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
       title: "Clear answers before you start",
       items: [
         {
-          q: "Do we need design or computer skills to run it?",
-          a: "No. If you can send a message or post a photo on social media, you can manage the whole website from your phone in two minutes.",
+          q: "Do we need design or coding skills to manage the website?",
+          a: "No. The dashboard is built for anyone at the club—if you can send a message or post a photo online, you can update everything in two minutes.",
         },
         {
-          q: "How long does it take to get our website live?",
-          a: "Within 24 hours we set it up at zero cost with your crest, colors, and initial content loaded.",
+          q: "How long does it take to get our club's website live?",
+          a: "Within 24 hours we set it up and publish it at zero cost with your crest, club colors, and initial content ready to share.",
+        },
+        {
+          q: "Short on time to upload content? Do you offer managed service?",
+          a: "Yes. Beyond our easy self-managed dashboard for phone or desktop, you can add Grex Managed Service (+100% over your chosen plan fee), where our team takes care of updating matches, news, squads, and sponsors for your club.",
         },
         {
           q: "Can we use our own custom domain name?",
-          a: "Yes. On the Pro Plan we connect your website to your own official address, such as yourclub.com.",
+          a: "Yes. Starting with the Club Plan we connect your website to your own official address (such as yourclub.com) at no extra technical fee.",
         },
         {
-          q: "How does billing work?",
-          a: "You can pay via bank transfer monthly or annually—getting 2 months free when paying yearly—and try the platform free before deciding.",
+          q: "Can we manage multiple sports and divisions (First Team, Youth, Women's, etc.)?",
+          a: "Yes. The Base Plan includes 1 sport and 1 division, the Club Plan up to 3 sports and 5 divisions per sport, and the Pro Plan offers unlimited sports and divisions.",
         },
         {
-          q: "What if we have questions or need help later?",
-          a: "You get direct daily support via WhatsApp, and all future platform improvements are included at no extra charge.",
+          q: "How does the Sponsors section work and help pay for the site?",
+          a: "Your sponsors' logos and links appear in prominent spots across the site. Signing up just one or two local businesses covers the monthly plan.",
+        },
+        {
+          q: "How many board or press members can manage the site?",
+          a: "Your club gets its admin login and multiple people can sign in simultaneously from different phones or computers without overwriting each other.",
+        },
+        {
+          q: "What are your support hours and how does support work?",
+          a: "We handle WhatsApp inquiries Monday to Friday from 10 AM to 4 PM. Support is Standard on Base Plan, Priority on Club Plan, and Preferential on Pro Plan, which also includes extended after-hours assistance when team availability permits.",
+        },
+        {
+          q: "How does the 15-day free trial work?",
+          a: "We launch your club's full site so directors and supporters can test everything for 15 days before paying the first month.",
+        },
+        {
+          q: "Is technical support included if we have questions while uploading content?",
+          a: "Yes. We assist you during initial onboarding and help with any operational questions as you use the dashboard, with all ongoing platform improvements included.",
         },
       ],
     },
-    finalCta: {
-      title: "Take your club's image to the First Division",
+    closingCta: {
+      eyebrow: "READY TO START?",
+      title: "Launch your club's official website.",
       subtitle:
-        "Message us on WhatsApp, we will show you how your club would look, and within 24h it is ready to test.",
+        "Message us today and have it ready to test in 24 hours, free of charge and with no obligation.",
+      metrics: [
+        { value: "24h", label: "Setup", accent: true },
+        { value: "100%", label: "Self-managed", accent: true },
+        { value: "0", label: "Tech skills needed" },
+      ],
       whatsappBtn: "Request a WhatsApp demo",
       demoBtn: "View live demo club",
-      loginPrefix: "Already managing a club?",
-      loginLink: "Sign in to dashboard",
+      trialSuffix: "days free trial",
+      directSupport: "Direct support",
     },
     footer: {
       tagline: "Your crest on the web",
@@ -1253,11 +1587,12 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
     },
     whatsappMessages: {
       heroDemo: "Hi! I'd like to see a Grex Club demo for my club.",
-      planBasicMonthly: "Hi! I'd like to ask about the Grex Club Club Plan (monthly billing).",
-      planBasicAnnual: "Hi! I'd like to ask about the Grex Club Club Plan (annual billing with 2 months free).",
+      planBasicMonthly: "Hi! I'd like to ask about the Grex Club Base Plan (monthly billing).",
+      planBasicAnnual: "Hi! I'd like to ask about the Grex Club Base Plan (annual billing with 2 months free).",
+      planClubMonthly: "Hi! I'd like to ask about the Grex Club Club Plan (monthly billing).",
+      planClubAnnual: "Hi! I'd like to ask about the Grex Club Club Plan (annual billing with 2 months free).",
       planProMonthly: "Hi! I'd like to ask about the Grex Club Pro Plan (monthly billing).",
       planProAnnual: "Hi! I'd like to ask about the Grex Club Pro Plan (annual billing with 2 months free).",
-      finalCta: "Hi! I'd like to bring my club's communication onto Grex Club.",
       emailSubject: "Grex Club inquiry",
       emailBody: "Hi, I'd like more information to activate my club's official website.",
     },
@@ -1266,4 +1601,34 @@ export const LANDING_COPY: Record<AppLocale, LandingCopy> = {
 
 export function getLandingCopy(locale: AppLocale): LandingCopy {
   return LANDING_COPY[locale] ?? LANDING_COPY["es-AR"];
+}
+
+export function getDefaultPlanFeaturesConfig(): {
+  id: string;
+  label: string;
+  basico: boolean | string;
+  club: boolean | string;
+  pro: boolean | string;
+}[] {
+  return LANDING_COPY["es-AR"].pricing.rows.map((row, idx) => ({
+    id: `default-feature-${idx + 1}`,
+    label: row.feature,
+    basico: row.basic,
+    club: row.club,
+    pro: row.pro,
+  }));
+}
+
+export function getDefaultLandingFaqsConfig(): {
+  id: string;
+  question: string;
+  answer: string;
+  is_active: boolean;
+}[] {
+  return LANDING_COPY["es-AR"].faq.items.map((item, idx) => ({
+    id: `default-faq-${idx + 1}`,
+    question: item.q,
+    answer: item.a,
+    is_active: true,
+  }));
 }

@@ -22,6 +22,7 @@ import {
   formatDate,
   todayISO,
 } from "@/lib/format";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
 import {
   APP_LOCALES,
   DEFAULT_LOCALE,
@@ -305,7 +306,7 @@ export function ClubFields({
           <p>Cargá el fin del plan para ver el límite de gracia.</p>
         )}
       </div>
-      {plan === "PRO" && (
+      {PLAN_LIMITS[plan].canUseCustomDomain && (
         <Field
           label="Dominio propio"
           htmlFor="custom_domain"

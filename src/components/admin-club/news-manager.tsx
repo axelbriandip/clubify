@@ -115,9 +115,9 @@ const NEWS_MANAGER_EXTRA: Record<
     catSingular: "categoría",
     catPlural: "categorías",
     overLimitNotice: (count, max) =>
-      `Tenés ${count} noticias cargadas y tu plan actual permite hasta ${max}. Podés ver, editar, despublicar y eliminar existentes, pero no crear nuevas hasta quedar debajo del límite o pasar al Plan Pro.`,
+      `Tenés ${count} noticias cargadas y tu plan actual permite hasta ${max}. Podés ver, editar, despublicar y eliminar existentes, pero no crear nuevas hasta quedar debajo del límite o ampliar tu plan.`,
     atLimitNotice: (max) =>
-      `Alcanzaste el tope de ${max} noticias del Plan Básico. Eliminá una noticia para crear otra o pasá al Plan Pro.`,
+      `Alcanzaste el tope de ${max} noticias de tu plan actual. Eliminá una noticia para crear otra o ampliá tu plan.`,
     searchAria: "Buscar noticias",
     filterCatAria: "Filtrar por categoría",
     filterStatusAria: "Filtrar por estado",
@@ -157,9 +157,9 @@ const NEWS_MANAGER_EXTRA: Record<
     catSingular: "categoría",
     catPlural: "categorías",
     overLimitNotice: (count, max) =>
-      `Tienes ${count} noticias cargadas y tu plan actual permite hasta ${max}. Puedes ver, editar, despublicar y eliminar existentes, pero no crear nuevas hasta quedar por debajo del límite o pasar al Plan Pro.`,
+      `Tienes ${count} noticias cargadas y tu plan actual permite hasta ${max}. Puedes ver, editar, despublicar y eliminar existentes, pero no crear nuevas hasta quedar por debajo del límite o ampliar tu plan.`,
     atLimitNotice: (max) =>
-      `Has alcanzado el tope de ${max} noticias del Plan Básico. Elimina una noticia para crear otra o pasa al Plan Pro.`,
+      `Has alcanzado el tope de ${max} noticias de tu plan actual. Elimina una noticia para crear otra o amplía tu plan.`,
     searchAria: "Buscar noticias",
     filterCatAria: "Filtrar por categoría",
     filterStatusAria: "Filtrar por estado",
@@ -199,9 +199,9 @@ const NEWS_MANAGER_EXTRA: Record<
     catSingular: "category",
     catPlural: "categories",
     overLimitNotice: (count, max) =>
-      `You have ${count} news articles and your current plan allows up to ${max}. You can view, edit, unpublish, and delete existing ones, but cannot create new ones until below the limit or upgraded to Pro.`,
+      `You have ${count} news articles and your current plan allows up to ${max}. You can view, edit, unpublish, and delete existing ones, but cannot create new ones until below the limit or upgraded.`,
     atLimitNotice: (max) =>
-      `You reached the limit of ${max} news articles on the Basic Plan. Delete one to create another or upgrade to Pro.`,
+      `You reached the limit of ${max} news articles on your current plan. Delete one to create another or upgrade your plan.`,
     searchAria: "Search news",
     filterCatAria: "Filter by category",
     filterStatusAria: "Filter by status",
@@ -252,6 +252,9 @@ export function NewsManager({
   news,
   maxCategories,
   maxNews,
+  canFeatureNews = true,
+  canScheduleNews = true,
+  canUseCategoriesAndTags = true,
 }: {
   clubId: string;
   clubName: string;
@@ -262,6 +265,9 @@ export function NewsManager({
   news: NewsItem[];
   maxCategories: number | null;
   maxNews: number | null;
+  canFeatureNews?: boolean;
+  canScheduleNews?: boolean;
+  canUseCategoriesAndTags?: boolean;
 }) {
   const router = useRouter();
   const adminLocale = useAdminClubLocale();
@@ -384,23 +390,27 @@ export function NewsManager({
               ? `${totalCount} / ${maxNews} ${t.newsPlural}`
               : `${totalCount} ${totalCount === 1 ? t.newsSingular : t.newsPlural} · ${copy.common.unlimited}`}
           </Badge>
-          <Badge variant="outline">
-            {maxCategories !== null
-              ? `${categories.length} / ${maxCategories} ${t.catPlural}`
-              : `${categories.length} ${categories.length === 1 ? t.catSingular : t.catPlural}`}
-          </Badge>
+          {canUseCategoriesAndTags && (
+            <Badge variant="outline">
+              {maxCategories !== null
+                ? `${categories.length} / ${maxCategories} ${t.catPlural}`
+                : `${categories.length} ${categories.length === 1 ? t.catSingular : t.catPlural}`}
+            </Badge>
+          )}
         </div>
 
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 flex-1 sm:min-h-9 sm:flex-none"
-            onClick={() => setCategoriesOpen(true)}
-          >
-            <Tag />
-            {copy.noticiasModule.categoriesBtn}
-          </Button>
+          {canUseCategoriesAndTags && (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 flex-1 sm:min-h-9 sm:flex-none"
+              onClick={() => setCategoriesOpen(true)}
+            >
+              <Tag />
+              {copy.noticiasModule.categoriesBtn}
+            </Button>
+          )}
           <Button
             type="button"
             className="min-h-11 flex-1 sm:min-h-9 sm:flex-none"
@@ -759,6 +769,9 @@ export function NewsManager({
           newsItem={editing === "new" ? null : editing}
           categories={categories}
           maxCategories={maxCategories}
+          canFeatureNews={canFeatureNews}
+          canScheduleNews={canScheduleNews}
+          canUseCategoriesAndTags={canUseCategoriesAndTags}
           open
           onOpenChange={(o) => !o && setEditing(null)}
         />

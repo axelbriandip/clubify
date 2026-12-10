@@ -52,8 +52,8 @@ export function LandingNavbar({
           className="flex items-center transition-opacity hover:opacity-90"
           aria-label="Grex Club"
         >
-          <PlatformLogo layout="isotype" className="h-8 w-auto sm:hidden" />
-          <PlatformLogo layout="full" className="hidden h-8 w-auto sm:block" />
+          <PlatformLogo layout="isotype" className="h-5 w-auto sm:hidden" />
+          <PlatformLogo layout="full" className="hidden h-[22px] w-auto sm:block" />
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex">
@@ -131,7 +131,7 @@ export function LandingNavbar({
             >
               <SheetHeader>
                 <SheetTitle className="flex items-center text-left">
-                  <PlatformLogo layout="full" className="h-7 w-auto" />
+                  <PlatformLogo layout="full" className="h-5 w-auto" />
                 </SheetTitle>
                 <SheetDescription className="text-left text-[var(--plat-fg-muted)]">
                   {copy.hero.eyebrow}

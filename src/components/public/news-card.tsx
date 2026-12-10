@@ -10,6 +10,7 @@ type NewsCardProps = {
   item: NewsItem;
   category?: NewsCategory | null;
   featuredLayout?: boolean;
+  allowFeaturedBadge?: boolean;
   locale?: AppLocale;
   timezone?: string;
 };
@@ -19,6 +20,7 @@ export function NewsCard({
   item,
   category,
   featuredLayout = false,
+  allowFeaturedBadge = true,
   locale = DEFAULT_LOCALE,
   timezone = DEFAULT_TIME_ZONE,
 }: NewsCardProps) {
@@ -63,7 +65,7 @@ export function NewsCard({
                   {category.name}
                 </span>
               )}
-              {item.is_featured && (
+              {allowFeaturedBadge && item.is_featured && (
                 <span
                   className="inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-bold tracking-wide uppercase"
                   style={{

@@ -14,6 +14,7 @@ import {
   type HeroSlide,
   type MatchCategory,
 } from "@/lib/clubs";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
 import { removeManagedAssets } from "@/lib/storage";
 import {
   MIN_PASSWORD_LENGTH,
@@ -876,6 +877,14 @@ export async function updateFeaturedCategory(
   const access = await getWritableContext(clubId);
   if (!access.ok) return access;
   const { ctx } = access;
+
+  if (!PLAN_LIMITS[ctx.club.plan_type].canShowFeaturedSquadOnHome) {
+    return {
+      ok: false,
+      error:
+        "El Plantel Destacado en el inicio está disponible a partir del Plan Club.",
+    };
+  }
 
   const rawCategoryId = str(formData, "featured_category_id");
   let featuredCategoryId: string | null = null;
