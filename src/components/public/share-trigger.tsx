@@ -76,7 +76,7 @@ export async function copyShareText(text: string): Promise<boolean> {
 export type ShareTriggerProps = {
   pathWithHash: string;
   shareTitle: string;
-  buildWhatsAppText: (absoluteUrl: string) => string;
+  whatsappTextTemplate: string;
   locale?: AppLocale;
   clubId?: string;
   analyticsSection?: AnalyticsSection;
@@ -88,7 +88,7 @@ export type ShareTriggerProps = {
 export function ShareTrigger({
   pathWithHash,
   shareTitle,
-  buildWhatsAppText,
+  whatsappTextTemplate,
   locale = DEFAULT_LOCALE,
   clubId,
   analyticsSection,
@@ -157,7 +157,7 @@ export function ShareTrigger({
   function handleWhatsApp(e: React.MouseEvent) {
     stopEvent(e);
     const url = getAbsoluteUrl();
-    const message = buildWhatsAppText(url);
+    const message = whatsappTextTemplate.replaceAll("__URL__", url);
     recordShare();
     window.open(
       `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`,

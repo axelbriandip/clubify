@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -18,8 +18,21 @@ export function LoginForm({
   initialError?: string;
   locale: AppLocale;
 }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+
   const [state, action, pending] = useActionState<LoginState, FormData>(
-    login,
+    async (prev, formData) => {
+      const result = await login(prev, formData);
+      if (result?.error) {
+        setPassword("");
+        window.setTimeout(() => {
+          passwordInputRef.current?.focus();
+        }, 0);
+      }
+      return result;
+    },
     undefined
   );
   const [showPassword, setShowPassword] = useState(false);
@@ -48,6 +61,8 @@ export function LoginForm({
           name="email"
           type="email"
           autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           placeholder={copy.emailPlaceholder}
           className="min-h-11 border-[var(--plat-border)] bg-[var(--plat-surface)] text-[var(--plat-fg)] placeholder:text-[var(--plat-fg-subtle)] focus-visible:border-[var(--plat-accent)] focus-visible:ring-[var(--plat-accent-border)]"
           required
@@ -60,10 +75,13 @@ export function LoginForm({
         </Label>
         <div className="flex gap-2">
           <Input
+            ref={passwordInputRef}
             id="password"
             name="password"
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             className="min-h-11 border-[var(--plat-border)] bg-[var(--plat-surface)] text-[var(--plat-fg)] placeholder:text-[var(--plat-fg-subtle)] focus-visible:border-[var(--plat-accent)] focus-visible:ring-[var(--plat-accent-border)]"
             required
           />

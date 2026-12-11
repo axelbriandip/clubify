@@ -93,13 +93,13 @@ export default async function LoginPage({
       className={`${barlowCondensed.variable} ${plusJakartaSans.variable} font-landing-sans login-root grid min-h-screen bg-[var(--plat-bg)] text-[var(--plat-fg)] lg:grid-cols-2`}
     >
       {/* Panel izquierdo institucional (desktop) */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-[#0D0D0D] p-10 text-zinc-50 lg:flex xl:p-14">
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#192484] via-[#151F75] to-[#111960] p-10 text-white lg:flex xl:p-14">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-75"
+          className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 20% 20%, rgba(66, 96, 230, 0.26), transparent 50%), radial-gradient(circle at 80% 85%, rgba(25, 36, 132, 0.22), transparent 48%)",
+              "radial-gradient(circle at 18% 18%, rgba(66, 96, 230, 0.36), transparent 52%), radial-gradient(circle at 85% 85%, rgba(143, 168, 255, 0.16), transparent 48%)",
           }}
         />
 
@@ -110,24 +110,24 @@ export default async function LoginPage({
         </div>
 
         <div className="relative z-10 max-w-md space-y-6">
-          <h1 className="font-landing-display text-4xl leading-none font-extrabold uppercase xl:text-5xl">
+          <h1 className="font-landing-display text-4xl leading-none font-extrabold text-white uppercase xl:text-5xl">
             {copy.heroTitleStart}
-            <span className="text-[#6B85FF]">{copy.heroTitleAccent}</span>
+            <span className="text-[#93B4FF]">{copy.heroTitleAccent}</span>
           </h1>
-          <p className="text-sm leading-relaxed text-zinc-300">
+          <p className="text-sm leading-relaxed text-blue-100/90">
             {copy.heroSubtitle}
           </p>
-          <ul className="space-y-3 text-sm text-zinc-300">
+          <ul className="space-y-3 text-sm text-white/90">
             {copy.bullets.map((bullet) => (
               <li key={bullet} className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#6B85FF]" />
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#93B4FF]" />
                 <span>{bullet}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <p className="relative z-10 text-xs text-zinc-400">
+        <p className="relative z-10 text-xs text-blue-100/75">
           {copy.trustFooter}
         </p>
       </div>

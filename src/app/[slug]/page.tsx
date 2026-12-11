@@ -102,7 +102,8 @@ export default async function PublicClubHomePage({
       .from("squad_member_categories")
       .select("member_id, category_id")
       .eq("club_id", club.id)
-      .returns<{ member_id: string; category_id: string }[]>(),
+      .returns<{ member_id: string; category_id: string }[]>()
+      .then((res) => (res.error ? { data: [] } : res)),
     supabase
       .from("membership_info")
       .select(MEMBERSHIP_INFO_COLUMNS)

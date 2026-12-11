@@ -130,15 +130,13 @@ export function SquadMemberCard({
             analyticsSection="planteles"
             timeZone={timezone}
             buttonClassName="h-8 w-8 border-white/25 bg-slate-950/65 text-white backdrop-blur-xs hover:bg-slate-950/85 hover:text-white"
-            buildWhatsAppText={(url) =>
-              buildMemberWhatsAppMessage({
-                clubName: clubName || slug,
-                fullName,
-                role: formattedRole,
-                jerseyNumber: showJersey ? member.jersey_number : null,
-                url,
-              })
-            }
+            whatsappTextTemplate={buildMemberWhatsAppMessage({
+              clubName: clubName || slug,
+              fullName,
+              role: formattedRole,
+              jerseyNumber: showJersey ? member.jersey_number : null,
+              url: "__URL__",
+            })}
           />
         </div>
       </div>

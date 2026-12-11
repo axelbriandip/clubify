@@ -31,6 +31,8 @@ import {
   SECTION_BANNER_KEYS,
   type AnalyticsSection,
   type Club,
+  type ClubStatus,
+  type PlanType,
 } from "@/lib/clubs";
 import { daysUntil, formatDate } from "@/lib/format";
 import { getAdminClubCopy } from "@/lib/i18n/admin-club";
@@ -98,8 +100,15 @@ type DashboardCopy = {
   quotaCategoriesPerDisc: string;
   quotaHistory: string;
   quotaSponsors: string;
-  quotaPhotosPerNews: string;
-  upToLabel: (n: number) => string;
+  subscriptionPlanLabel: string;
+  planNames: Record<PlanType, string>;
+  statusNames: Record<ClubStatus, string>;
+  validityLabel: string;
+  daysLeftTitle: string;
+  nextPaymentLabel: string;
+  noEndDate: string;
+  renewalReminder: string;
+  daysRemainingText: (d: number) => string;
   remainingLabel: (n: number) => string;
   newsBreakdownTitle: string;
   newsBreakdownDesc: string;
@@ -172,8 +181,21 @@ const DASHBOARD_COPY: Record<AppLocale, DashboardCopy> = {
     quotaCategoriesPerDisc: "Categorías (máx. por disciplina)",
     quotaHistory: "Hitos históricos",
     quotaSponsors: "Sponsors",
-    quotaPhotosPerNews: "Fotos por noticia",
-    upToLabel: (n) => `Hasta ${n}`,
+    subscriptionPlanLabel: "Plan y estado",
+    planNames: { BASICO: "Plan Base", CLUB: "Plan Club", PRO: "Plan Pro" },
+    statusNames: {
+      ACTIVO: "Activo",
+      TRIAL: "Período de prueba",
+      SUSPENDIDO: "Suspendido",
+    },
+    validityLabel: "Vigencia",
+    daysLeftTitle: "Vencimiento",
+    nextPaymentLabel: "Próximo pago",
+    noEndDate: "Sin fecha límite",
+    renewalReminder:
+      "Recordá abonar o renovar antes de la fecha límite para evitar suspensión.",
+    daysRemainingText: (d) =>
+      d === 1 ? "Falta 1 día" : `Faltan ${d} días`,
     remainingLabel: (n) => `${n} disponibles`,
     newsBreakdownTitle: "Noticias",
     newsBreakdownDesc: "Estado editorial de tus publicaciones.",
@@ -248,8 +270,21 @@ const DASHBOARD_COPY: Record<AppLocale, DashboardCopy> = {
     quotaCategoriesPerDisc: "Categorías (máx. por disciplina)",
     quotaHistory: "Hitos históricos",
     quotaSponsors: "Patrocinadores",
-    quotaPhotosPerNews: "Fotos por noticia",
-    upToLabel: (n) => `Hasta ${n}`,
+    subscriptionPlanLabel: "Plan y estado",
+    planNames: { BASICO: "Plan Base", CLUB: "Plan Club", PRO: "Plan Pro" },
+    statusNames: {
+      ACTIVO: "Activo",
+      TRIAL: "Período de prueba",
+      SUSPENDIDO: "Suspendido",
+    },
+    validityLabel: "Vigencia",
+    daysLeftTitle: "Vencimiento",
+    nextPaymentLabel: "Próximo pago",
+    noEndDate: "Sin fecha límite",
+    renewalReminder:
+      "Recuerda abonar o renovar antes de la fecha límite para evitar la suspensión.",
+    daysRemainingText: (d) =>
+      d === 1 ? "Falta 1 día" : `Faltan ${d} días`,
     remainingLabel: (n) => `${n} disponibles`,
     newsBreakdownTitle: "Noticias",
     newsBreakdownDesc: "Estado editorial de tus publicaciones.",
@@ -324,8 +359,21 @@ const DASHBOARD_COPY: Record<AppLocale, DashboardCopy> = {
     quotaCategoriesPerDisc: "Categories (max per sport)",
     quotaHistory: "History milestones",
     quotaSponsors: "Sponsors",
-    quotaPhotosPerNews: "Photos per article",
-    upToLabel: (n) => `Up to ${n}`,
+    subscriptionPlanLabel: "Plan & status",
+    planNames: { BASICO: "Base Plan", CLUB: "Club Plan", PRO: "Pro Plan" },
+    statusNames: {
+      ACTIVO: "Active",
+      TRIAL: "Trial period",
+      SUSPENDIDO: "Suspended",
+    },
+    validityLabel: "Validity",
+    daysLeftTitle: "Expiration",
+    nextPaymentLabel: "Next payment",
+    noEndDate: "No expiration date",
+    renewalReminder:
+      "Remember to pay or renew before the deadline to avoid service interruption.",
+    daysRemainingText: (d) =>
+      d === 1 ? "1 day left" : `${d} days left`,
     remainingLabel: (n) => `${n} left`,
     newsBreakdownTitle: "News",
     newsBreakdownDesc: "Editorial status of your articles.",
@@ -393,7 +441,13 @@ export function DashboardOverview({
   const t = DASHBOARD_COPY[locale];
   const base = `/admin/club/${club.id}`;
   const displayName = club.short_name || club.name;
-  const endDays = club.plan_end_date ? daysUntil(club.plan_end_date) : null;
+  const endDays = club.plan_end_date
+    ? daysUntil(club.plan_end_date, club.timezone)
+    : null;
+  const showRenewalNotice =
+    club.status === "TRIAL" ||
+    club.status === "SUSPENDIDO" ||
+    (endDays !== null && endDays <= 7);
   const limits = PLAN_LIMITS[club.plan_type];
 
   const { analytics } = stats;
@@ -710,36 +764,79 @@ export function DashboardOverview({
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-muted/20 p-3 text-xs">
-              <div>
-                <p className="text-muted-foreground">{copy.dashboard.endDateLabel}</p>
-                <p className="mt-0.5 font-medium text-foreground">
-                  {club.plan_end_date ? formatDate(club.plan_end_date, locale) : "—"}
-                </p>
-                {endDays !== null && (
-                  <p
-                    className={
-                      endDays < 0
-                        ? "text-[11px] font-medium text-red-600 dark:text-red-400"
-                        : endDays <= 7
-                          ? "text-[11px] font-medium text-amber-600 dark:text-amber-400"
-                          : "text-[11px] text-muted-foreground"
-                    }
-                  >
-                    {endDays < 0
-                      ? t.overdueShort(Math.abs(endDays))
-                      : endDays === 0
-                        ? t.dueToday
-                        : t.dueInDays(endDays)}
+            <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3.5 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <p className="text-muted-foreground">
+                    {t.subscriptionPlanLabel}
                   </p>
+                  <p className="mt-0.5 font-semibold text-foreground">
+                    {t.planNames[club.plan_type]} · {t.statusNames[club.status]}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">{t.validityLabel}</p>
+                  <p className="mt-0.5 font-medium text-foreground">
+                    {club.plan_start_date && club.plan_end_date
+                      ? `${formatDate(club.plan_start_date, locale)} — ${formatDate(club.plan_end_date, locale)}`
+                      : club.plan_end_date
+                        ? formatDate(club.plan_end_date, locale)
+                        : t.noEndDate}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">{t.daysLeftTitle}</p>
+                  {endDays !== null ? (
+                    <div className="mt-0.5 flex items-center gap-1.5">
+                      <span
+                        className={cn(
+                          "size-2 shrink-0 rounded-full",
+                          endDays < 0
+                            ? "bg-red-500"
+                            : endDays <= 5
+                              ? "bg-amber-500"
+                              : "bg-emerald-500"
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className={cn(
+                          "font-semibold",
+                          endDays < 0
+                            ? "text-red-600 dark:text-red-400"
+                            : endDays <= 5
+                              ? "text-amber-600 dark:text-amber-400"
+                              : "text-foreground"
+                        )}
+                      >
+                        {endDays < 0
+                          ? t.overdueShort(Math.abs(endDays))
+                          : endDays === 0
+                            ? t.dueToday
+                            : t.daysRemainingText(endDays)}
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="mt-0.5 font-medium text-foreground">
+                      {t.noEndDate}
+                    </p>
+                  )}
+                </div>
+                {club.next_payment_date && (
+                  <div>
+                    <p className="text-muted-foreground">{t.nextPaymentLabel}</p>
+                    <p className="mt-0.5 font-medium text-foreground">
+                      {formatDate(club.next_payment_date, locale)}
+                    </p>
+                  </div>
                 )}
               </div>
-              <div>
-                <p className="text-muted-foreground">{t.quotaPhotosPerNews}</p>
-                <p className="mt-0.5 font-medium text-foreground">
-                  {t.upToLabel(limits.newsPhotosPerNews)}
+
+              {showRenewalNotice && (
+                <p className="border-t border-border/70 pt-2 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                  {t.renewalReminder}
                 </p>
-              </div>
+              )}
             </div>
 
             <div className="space-y-3">

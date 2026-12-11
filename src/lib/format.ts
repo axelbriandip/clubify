@@ -179,9 +179,14 @@ export function addDays(value: string, days: number): string {
     .slice(0, 10);
 }
 
-/** Días desde hoy (Argentina) hasta la fecha (negativo = vencida). */
-export function daysUntil(value: string): number {
-  return Math.round((parseISO(value) - parseISO(todayISO())) / 86_400_000);
+/** Días desde hoy (en la zona horaria indicada) hasta la fecha (negativo = vencida). */
+export function daysUntil(
+  value: string,
+  timeZone: string = APP_TIME_ZONE
+): number {
+  return Math.round(
+    (parseISO(value) - parseISO(todayISOInZone(timeZone))) / 86_400_000
+  );
 }
 
 /** Días del semáforo de vencimientos: ámbar si vence hoy o en ≤ 5 días. */

@@ -112,22 +112,20 @@ export function MatchCard({
               analyticsSection="inicio"
               timeZone={timezone}
               buttonClassName="h-7 w-7"
-              buildWhatsAppText={(url) =>
-                buildMatchWhatsAppMessage({
-                  clubName: clubName || slug,
-                  isResult,
-                  categoryName: match.category_name,
-                  homeName: match.home_name?.trim() || copy.tbd,
-                  awayName: match.away_name?.trim() || copy.tbd,
-                  homeGoals: match.home_goals,
-                  awayGoals: match.away_goals,
-                  dateLabel: match.match_date
-                    ? formatClubDateTime(match.match_date, timezone, locale)
-                    : copy.dateTbd,
-                  url,
-                  locale,
-                })
-              }
+              whatsappTextTemplate={buildMatchWhatsAppMessage({
+                clubName: clubName || slug,
+                isResult,
+                categoryName: match.category_name,
+                homeName: match.home_name?.trim() || copy.tbd,
+                awayName: match.away_name?.trim() || copy.tbd,
+                homeGoals: match.home_goals,
+                awayGoals: match.away_goals,
+                dateLabel: match.match_date
+                  ? formatClubDateTime(match.match_date, timezone, locale)
+                  : copy.dateTbd,
+                url: "__URL__",
+                locale,
+              })}
             />
           )}
         </div>

@@ -150,17 +150,15 @@ export default async function PublicClubHistoriaPage({
                           clubId={club.id}
                           analyticsSection="club"
                           timeZone={club.timezone}
-                          buildWhatsAppText={(url) =>
-                            buildMilestoneWhatsAppMessage({
-                              clubName: club.short_name || club.name,
-                              dateLabel: item.date_label,
-                              title: item.title,
-                              excerpt: item.content
-                                ? truncateAtWordBoundary(item.content, 130)
-                                : item.subtitle,
-                              url,
-                            })
-                          }
+                          whatsappTextTemplate={buildMilestoneWhatsAppMessage({
+                            clubName: club.short_name || club.name,
+                            dateLabel: item.date_label,
+                            title: item.title,
+                            excerpt: item.content
+                              ? truncateAtWordBoundary(item.content, 130)
+                              : item.subtitle,
+                            url: "__URL__",
+                          })}
                         />
                       </div>
 

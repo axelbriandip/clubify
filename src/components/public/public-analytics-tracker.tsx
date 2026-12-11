@@ -32,46 +32,54 @@ export function PublicAnalyticsTracker({
   const section = resolveSectionFromPath(pathname, slug);
 
   useEffect(() => {
-    const dayKey = new Date().toISOString().slice(0, 10);
-    trackPublicClubEvent({
-      clubId,
-      section,
-      metric: "visits",
-      timeZone,
-      dedupeKey: `visit:${dayKey}:${section}`,
-    });
+    try {
+      const dayKey = new Date().toISOString().slice(0, 10);
+      trackPublicClubEvent({
+        clubId,
+        section,
+        metric: "visits",
+        timeZone,
+        dedupeKey: `visit:${dayKey}:${section}`,
+      });
+    } catch {
+      // No bloquear render ni navegación
+    }
   }, [clubId, section, timeZone]);
 
   useEffect(() => {
     function handleDocumentClick(e: MouseEvent) {
-      const target = e.target as HTMLElement | null;
-      const anchor = target?.closest("a");
-      if (!anchor) return;
+      try {
+        const target = e.target as HTMLElement | null;
+        const anchor = target?.closest("a");
+        if (!anchor) return;
 
-      const href = anchor.getAttribute("href") ?? "";
-      if (
-        href.includes("wa.me/") ||
-        href.includes("api.whatsapp.com/")
-      ) {
-        trackPublicClubEvent({
-          clubId,
-          section,
-          metric: "whatsapp_clicks",
-          timeZone,
-        });
-        return;
-      }
+        const href = anchor.getAttribute("href") ?? "";
+        if (
+          href.includes("wa.me/") ||
+          href.includes("api.whatsapp.com/")
+        ) {
+          trackPublicClubEvent({
+            clubId,
+            section,
+            metric: "whatsapp_clicks",
+            timeZone,
+          });
+          return;
+        }
 
-      if (
-        anchor.dataset.grexTrack === "membership" ||
-        href === `/${slug}/socios`
-      ) {
-        trackPublicClubEvent({
-          clubId,
-          section,
-          metric: "membership_clicks",
-          timeZone,
-        });
+        if (
+          anchor.dataset.grexTrack === "membership" ||
+          href === `/${slug}/socios`
+        ) {
+          trackPublicClubEvent({
+            clubId,
+            section,
+            metric: "membership_clicks",
+            timeZone,
+          });
+        }
+      } catch {
+        // No bloquear interacción pública
       }
     }
 

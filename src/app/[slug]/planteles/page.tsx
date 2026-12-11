@@ -104,16 +104,20 @@ export default async function PublicPlantelesPage({
 
   let membersList: SquadMember[] = [];
   if (activeCategoryId) {
-    const { data: catLinks } = await supabase
-      .from("squad_member_categories")
-      .select("member_id")
-      .eq("club_id", club.id)
-      .eq("category_id", activeCategoryId)
-      .returns<{ member_id: string }[]>();
-
-    const linkedIds = Array.from(
-      new Set((catLinks ?? []).map((l) => l.member_id))
-    );
+    let linkedIds: string[] = [];
+    try {
+      const { data: catLinks, error: linksError } = await supabase
+        .from("squad_member_categories")
+        .select("member_id")
+        .eq("club_id", club.id)
+        .eq("category_id", activeCategoryId)
+        .returns<{ member_id: string }[]>();
+      if (!linksError && catLinks) {
+        linkedIds = Array.from(new Set(catLinks.map((l) => l.member_id)));
+      }
+    } catch {
+      linkedIds = [];
+    }
 
     const { data: members } =
       linkedIds.length > 0
