@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Loader2, MessageCircle } from "lucide-react";
+import { useNewsActivePhoto } from "@/components/public/news-detail-interactive";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
 import {
@@ -57,6 +58,7 @@ export function ShareNewsButtons({
   locale = DEFAULT_LOCALE,
 }: ShareNewsButtonsProps) {
   const copy = getPublicClubCopy(locale).news.share;
+  const { activePhoto } = useNewsActivePhoto();
   const [copied, setCopied] = useState(false);
   const [igLoading, setIgLoading] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -89,11 +91,17 @@ export function ShareNewsButtons({
   }
 
   function getCleanUrl(): string {
-    if (shareUrl) return shareUrl;
-    if (typeof window !== "undefined") {
-      return `${window.location.origin}${window.location.pathname}`;
+    let base = "";
+    if (shareUrl) base = shareUrl;
+    else if (typeof window !== "undefined") {
+      base = `${window.location.origin}${window.location.pathname}`;
     }
-    return "";
+    if (!base) return "";
+    if (activePhoto > 1) {
+      const sep = base.includes("?") ? "&" : "?";
+      return `${base}${sep}foto=${activePhoto}`;
+    }
+    return base;
   }
 
   function handleWhatsApp() {
@@ -131,8 +139,9 @@ export function ShareNewsButtons({
     setIgLoading(true);
     setFeedback(null);
     try {
+      const fotoQuery = activePhoto > 1 ? `?foto=${activePhoto}` : "";
       const res = await fetch(
-        `/${encodeURIComponent(slug)}/noticias/${encodeURIComponent(newsSlug)}/share-image`,
+        `/${encodeURIComponent(slug)}/noticias/${encodeURIComponent(newsSlug)}/share-image${fotoQuery}`,
         { cache: "no-store" }
       );
       if (!res.ok) {

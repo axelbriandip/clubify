@@ -8,16 +8,20 @@ import {
 } from "@/lib/auth-guard";
 import { NEWS_CATEGORY_COLUMNS, type NewsCategory } from "@/lib/clubs";
 import { PLAN_LIMITS } from "@/lib/plan-limits";
+import { resolveNewsPhotos } from "@/lib/public-helpers";
 import { removeManagedAssets } from "@/lib/storage";
 import {
+  parseDefaultNewsCoverForm,
   parseNewsCategoryForm,
   parseNewsForm,
+  slugify,
   translateError,
   type ActionResult,
 } from "@/lib/validation";
 
-function refreshNoticias(clubId: string) {
+function refreshNoticias(clubId: string, clubSlug?: string) {
   revalidatePath(`/admin/club/${clubId}`, "layout");
+  if (clubSlug) revalidatePath(`/${clubSlug}`, "layout");
 }
 
 // ---------------------------------------------------------------------
@@ -214,7 +218,16 @@ export async function createNews(
   if (!parsed.ok) return parsed;
 
   const limits = PLAN_LIMITS[ctx.club.plan_type];
-  const { slugManual, ...rawRest } = parsed.data;
+  const { slugManual: _ignoredSlugManual, ...rawRest } = parsed.data;
+  void _ignoredSlugManual;
+
+  const photoCount = rawRest.gallery_images?.length ?? 0;
+  if (photoCount > limits.newsPhotosPerNews) {
+    return {
+      ok: false,
+      error: `Tu plan actual permite hasta ${limits.newsPhotosPerNews} ${limits.newsPhotosPerNews === 1 ? "foto" : "fotos"} por noticia.`,
+    };
+  }
 
   // Tope sobre TODAS las filas de `public.news` del club (publicadas, programadas y borradores).
   const newsLimit = limits.activeNews;
@@ -264,9 +277,8 @@ export async function createNews(
     }
   }
 
-  const finalSlug = slugManual
-    ? rest.slug
-    : await resolveUniqueNewsSlug(ctx, clubId, rest.slug);
+  const baseSlug = slugify(rest.title) || "noticia";
+  const finalSlug = await resolveUniqueNewsSlug(ctx, clubId, baseSlug);
 
   const { error } = await ctx.supabase.from("news").insert({
     club_id: clubId,
@@ -275,7 +287,7 @@ export async function createNews(
   });
   if (error) return { ok: false, error: translateError(error) };
 
-  refreshNoticias(clubId);
+  refreshNoticias(clubId, ctx.club.slug);
   return { ok: true, message: "Noticia creada." };
 }
 
@@ -297,12 +309,16 @@ export async function updateNews(
 
   const { data: existing } = await ctx.supabase
     .from("news")
-    .select("id, image_url, category_id, tags, is_featured, published_at")
+    .select(
+      "id, slug, image_url, gallery_images, category_id, tags, is_featured, published_at"
+    )
     .eq("id", newsId)
     .eq("club_id", clubId)
     .maybeSingle<{
       id: string;
+      slug: string;
       image_url: string | null;
+      gallery_images: string[] | null;
       category_id: string | null;
       tags: string[] | null;
       is_featured: boolean;
@@ -311,7 +327,18 @@ export async function updateNews(
   if (!existing) return { ok: false, error: "La noticia no existe." };
 
   const limits = PLAN_LIMITS[ctx.club.plan_type];
-  const { slugManual, ...rawRest } = parsed.data;
+  const { slugManual: _ignoredSlugManual, ...rawRest } = parsed.data;
+  void _ignoredSlugManual;
+
+  const existingPhotos = resolveNewsPhotos(existing);
+  const newPhotos = rawRest.gallery_images ?? [];
+  const allowedMax = Math.max(limits.newsPhotosPerNews, existingPhotos.length);
+  if (newPhotos.length > allowedMax) {
+    return {
+      ok: false,
+      error: `Tu plan actual permite hasta ${limits.newsPhotosPerNews} ${limits.newsPhotosPerNews === 1 ? "foto" : "fotos"} por noticia.`,
+    };
+  }
 
   // En downgrade a Plan Base preservamos categorías, etiquetas, destacado y fecha programada previos.
   const rest = {
@@ -349,27 +376,21 @@ export async function updateNews(
     }
   }
 
-  const finalSlug = slugManual
-    ? rest.slug
-    : await resolveUniqueNewsSlug(ctx, clubId, rest.slug, newsId);
-
+  // Al editar, preservamos el slug publicado para no romper enlaces compartidos.
   const { error } = await ctx.supabase
     .from("news")
-    .update({ ...rest, slug: finalSlug })
+    .update({ ...rest, slug: existing.slug })
     .eq("id", newsId)
     .eq("club_id", clubId);
   if (error) return { ok: false, error: translateError(error) };
 
-  if (existing.image_url && existing.image_url !== rest.image_url) {
-    await removeManagedAssets(
-      ctx.supabase,
-      [existing.image_url],
-      clubId,
-      "news"
-    );
+  const newPhotoSet = new Set(newPhotos);
+  const removedUrls = existingPhotos.filter((u) => !newPhotoSet.has(u));
+  if (removedUrls.length > 0) {
+    await removeManagedAssets(ctx.supabase, removedUrls, clubId, "news");
   }
 
-  refreshNoticias(clubId);
+  refreshNoticias(clubId, ctx.club.slug);
   return { ok: true, message: "Noticia actualizada." };
 }
 
@@ -429,10 +450,14 @@ export async function deleteNews(
 
   const { data: existing } = await ctx.supabase
     .from("news")
-    .select("id, image_url")
+    .select("id, image_url, gallery_images")
     .eq("id", newsId)
     .eq("club_id", clubId)
-    .maybeSingle<{ id: string; image_url: string | null }>();
+    .maybeSingle<{
+      id: string;
+      image_url: string | null;
+      gallery_images: string[] | null;
+    }>();
   if (!existing) return { ok: false, error: "La noticia no existe." };
 
   const { error } = await ctx.supabase
@@ -442,8 +467,47 @@ export async function deleteNews(
     .eq("club_id", clubId);
   if (error) return { ok: false, error: translateError(error) };
 
-  await removeManagedAssets(ctx.supabase, [existing.image_url], clubId, "news");
+  const allImages = resolveNewsPhotos(existing);
+  if (allImages.length > 0) {
+    await removeManagedAssets(ctx.supabase, allImages, clubId, "news");
+  }
 
-  refreshNoticias(clubId);
+  refreshNoticias(clubId, ctx.club.slug);
   return { ok: true, message: "Noticia eliminada." };
+}
+
+export async function updateDefaultNewsCover(
+  clubId: string,
+  formData: FormData
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  const parsed = parseDefaultNewsCoverForm(formData);
+  if (!parsed.ok) return parsed;
+
+  const { error } = await ctx.supabase
+    .from("clubs")
+    .update({
+      default_news_image_mode: parsed.data.mode,
+      default_news_image_url: parsed.data.url,
+    })
+    .eq("id", clubId);
+  if (error) return { ok: false, error: translateError(error) };
+
+  if (
+    ctx.club.default_news_image_url &&
+    ctx.club.default_news_image_url !== parsed.data.url
+  ) {
+    await removeManagedAssets(
+      ctx.supabase,
+      [ctx.club.default_news_image_url],
+      clubId,
+      "news"
+    );
+  }
+
+  refreshNoticias(clubId, ctx.club.slug);
+  return { ok: true, message: "Portada por defecto actualizada." };
 }

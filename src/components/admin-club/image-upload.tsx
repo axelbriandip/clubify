@@ -30,6 +30,7 @@ const UPLOAD_EXTRA: Record<
     uploadingLabel: string;
     previewAlt: string;
     emptyLabel: string;
+    dropHint: string;
   }
 > = {
   "es-AR": {
@@ -40,6 +41,7 @@ const UPLOAD_EXTRA: Record<
     uploadingLabel: "Subiendo imagen…",
     previewAlt: "Vista previa",
     emptyLabel: "Sin imagen cargada",
+    dropHint: "Arrastrá y soltá una imagen acá o usá el botón",
   },
   "es-ES": {
     uploadError: "No se pudo subir la imagen. Inténtalo de nuevo.",
@@ -49,6 +51,7 @@ const UPLOAD_EXTRA: Record<
     uploadingLabel: "Subiendo imagen…",
     previewAlt: "Vista previa",
     emptyLabel: "Sin imagen cargada",
+    dropHint: "Arrastra y suelta una imagen aquí o usa el botón",
   },
   en: {
     uploadError: "Could not upload image. Please try again.",
@@ -58,6 +61,7 @@ const UPLOAD_EXTRA: Record<
     uploadingLabel: "Uploading image…",
     previewAlt: "Preview",
     emptyLabel: "No image uploaded",
+    dropHint: "Drag and drop an image here or use the button",
   },
 };
 
@@ -110,6 +114,7 @@ export function ImageUpload({
   const [uploadStage, setUploadStage] = useState<
     "idle" | "optimizing" | "uploading"
   >("idle");
+  const [dragging, setDragging] = useState(false);
   const uploading = uploadStage !== "idle";
 
   // URL guardada inicialmente (para nunca borrarla hasta que la Server Action guarde en DB)
@@ -234,10 +239,25 @@ export function ImageUpload({
       />
 
       <div
+        onDragOver={(e) => {
+          if (disabled || uploading) return;
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          if (disabled || uploading) return;
+          const dropped = e.dataTransfer.files?.[0];
+          if (dropped) void handleFile(dropped);
+        }}
         className={cn(
-          "relative flex items-center justify-center overflow-hidden rounded-lg border border-dashed p-3 transition-colors",
+          "relative flex items-center justify-center overflow-hidden rounded-lg border border-dashed transition-colors",
           TONE_CLASSES[previewTone],
-          aspect === "wide" ? "h-40 w-full" : "h-32 w-full"
+          aspect === "wide" ? "aspect-video w-full" : "h-32 w-full p-3",
+          aspect === "wide" && !currentUrl && "p-3",
+          dragging && "border-primary bg-primary/10 ring-2 ring-primary/30"
         )}
       >
         {uploading ? (
@@ -255,8 +275,10 @@ export function ImageUpload({
             src={currentUrl}
             alt={label ?? t.previewAlt}
             className={cn(
-              "max-h-full max-w-full rounded",
-              aspect === "wide" ? "h-full w-full object-cover" : "object-contain"
+              "max-h-full max-w-full",
+              aspect === "wide"
+                ? "h-full w-full object-cover"
+                : "rounded object-contain"
             )}
           />
         ) : (
@@ -271,7 +293,8 @@ export function ImageUpload({
             )}
           >
             <ImagePlus className="size-5" />
-            <span>{t.emptyLabel}</span>
+            <span className="font-medium">{t.emptyLabel}</span>
+            <span className="text-[11px] opacity-80">{t.dropHint}</span>
           </div>
         )}
       </div>

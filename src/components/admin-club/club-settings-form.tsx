@@ -215,9 +215,15 @@ export function ClubSettingsForm({
     <form onSubmit={onSubmit} className="space-y-6">
       {/* Identidad */}
       <Card>
-        <CardHeader>
-          <CardTitle>{copy.settings.identityTitle}</CardTitle>
-          <CardDescription>{copy.settings.identityDescription}</CardDescription>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle>{copy.settings.identityTitle}</CardTitle>
+            <CardDescription>{copy.settings.identityDescription}</CardDescription>
+          </div>
+          <Button type="submit" variant="outline" size="sm" disabled={pending}>
+            {pending && <Loader2 className="animate-spin" />}
+            {copy.common.save}
+          </Button>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -521,15 +527,27 @@ export function ClubSettingsForm({
         initialBanners={club.section_banners}
         fallbackBannerUrl={club.section_banner_url}
         primaryColor={validPrimary}
+        headerAction={
+          <Button type="submit" variant="outline" size="sm" disabled={pending}>
+            {pending && <Loader2 className="animate-spin" />}
+            {copy.common.save}
+          </Button>
+        }
       />
 
       {/* Colores corporativos + preview */}
       <Card>
-        <CardHeader>
-          <CardTitle>{copy.themeAndLogos.colorsTitle}</CardTitle>
-          <CardDescription>
-            {copy.themeAndLogos.colorsDescription}
-          </CardDescription>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle>{copy.themeAndLogos.colorsTitle}</CardTitle>
+            <CardDescription>
+              {copy.themeAndLogos.colorsDescription}
+            </CardDescription>
+          </div>
+          <Button type="submit" variant="outline" size="sm" disabled={pending}>
+            {pending && <Loader2 className="animate-spin" />}
+            {copy.common.save}
+          </Button>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
@@ -676,11 +694,17 @@ export function ClubSettingsForm({
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>{copy.settings.visibleSectionsTitle}</CardTitle>
-          <CardDescription>
-            {copy.settings.visibleSectionsDescription}
-          </CardDescription>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle>{copy.settings.visibleSectionsTitle}</CardTitle>
+            <CardDescription>
+              {copy.settings.visibleSectionsDescription}
+            </CardDescription>
+          </div>
+          <Button type="submit" variant="outline" size="sm" disabled={pending}>
+            {pending && <Loader2 className="animate-spin" />}
+            {copy.common.save}
+          </Button>
         </CardHeader>
         <CardContent className="space-y-3">
           <input

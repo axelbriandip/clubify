@@ -10,7 +10,7 @@ type FaqsAccordionProps = {
 };
 
 export function FaqsAccordion({ faqs }: FaqsAccordionProps) {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   if (faqs.length === 0) return null;
 

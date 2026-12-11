@@ -182,6 +182,7 @@ type SectionBannersEditorProps = {
   initialBanners: SectionBanners | null | undefined;
   fallbackBannerUrl: string | null;
   primaryColor: string;
+  headerAction?: React.ReactNode;
 };
 
 export function SectionBannersEditor({
@@ -189,6 +190,7 @@ export function SectionBannersEditor({
   initialBanners,
   fallbackBannerUrl,
   primaryColor,
+  headerAction,
 }: SectionBannersEditorProps) {
   const adminLocale = useAdminClubLocale();
   const copy = getAdminClubCopy(adminLocale);
@@ -387,12 +389,15 @@ export function SectionBannersEditor({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t.cardTitle}</CardTitle>
-        <CardDescription>
-          {t.cardDescPrefix}
-          {safeFallback ? ` ${t.cardDescFallback}` : ""}.
-        </CardDescription>
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+        <div>
+          <CardTitle>{t.cardTitle}</CardTitle>
+          <CardDescription>
+            {t.cardDescPrefix}
+            {safeFallback ? ` ${t.cardDescFallback}` : ""}.
+          </CardDescription>
+        </div>
+        {headerAction}
       </CardHeader>
       <CardContent className="space-y-5">
         <input

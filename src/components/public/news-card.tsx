@@ -1,12 +1,31 @@
 import Link from "next/link";
 import { ArrowRight, Calendar, Newspaper, Star } from "lucide-react";
+import { NewsFallbackCover } from "@/components/public/news-fallback-cover";
 import type { NewsCategory, NewsItem } from "@/lib/clubs";
 import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
-import { formatLongDate } from "@/lib/public-helpers";
+import {
+  formatLongDate,
+  resolveNewsCover,
+  type PublicClub,
+} from "@/lib/public-helpers";
 import { DEFAULT_TIME_ZONE } from "@/lib/timezones";
 
 type NewsCardProps = {
   slug: string;
+  club?: Pick<
+    PublicClub,
+    | "name"
+    | "short_name"
+    | "primary_color"
+    | "secondary_color"
+    | "logo_original_url"
+    | "logo_white_url"
+    | "logo_black_url"
+    | "logo_on_light"
+    | "logo_on_dark"
+    | "default_news_image_mode"
+    | "default_news_image_url"
+  >;
   item: NewsItem;
   category?: NewsCategory | null;
   featuredLayout?: boolean;
@@ -17,6 +36,7 @@ type NewsCardProps = {
 
 export function NewsCard({
   slug,
+  club,
   item,
   category,
   featuredLayout = false,
@@ -31,6 +51,11 @@ export function NewsCard({
     locale,
     timezone
   );
+  const cover = club
+    ? resolveNewsCover(club, item)
+    : item.image_url
+      ? ({ kind: "photo", url: item.image_url } as const)
+      : ({ kind: "auto_default", url: null } as const);
 
   if (featuredLayout) {
     return (
@@ -39,11 +64,17 @@ export function NewsCard({
         className="group club-card-hover grid overflow-hidden rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md md:grid-cols-2"
       >
         <div className="relative aspect-video w-full overflow-hidden bg-[var(--club-surface-alt)] md:aspect-auto md:h-full md:min-h-[280px]">
-          {item.image_url ? (
+          {cover.url ? (
             <img
-              src={item.image_url}
+              src={cover.url}
               alt={item.title}
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : club ? (
+            <NewsFallbackCover
+              club={club}
+              categoryName={category?.name}
+              locale={locale}
             />
           ) : (
             <div className="flex h-full min-h-56 w-full items-center justify-center bg-[var(--club-surface-alt)] text-[var(--club-fg-subtle)]">
@@ -111,11 +142,18 @@ export function NewsCard({
       className="group club-card-hover flex flex-col overflow-hidden rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
     >
       <div className="relative aspect-video w-full overflow-hidden bg-[var(--club-surface-alt)]">
-        {item.image_url ? (
+        {cover.url ? (
           <img
-            src={item.image_url}
+            src={cover.url}
             alt={item.title}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : club ? (
+          <NewsFallbackCover
+            club={club}
+            categoryName={category?.name}
+            locale={locale}
+            compact
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-[var(--club-fg-subtle)]">

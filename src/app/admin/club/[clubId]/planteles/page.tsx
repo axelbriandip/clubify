@@ -8,10 +8,12 @@ import { requireClubAccess } from "@/lib/auth-guard";
 import {
   DISCIPLINE_COLUMNS,
   DISCIPLINE_ROLE_COLUMNS,
+  DISCIPLINE_ROLE_GROUP_COLUMNS,
   SQUAD_CATEGORY_COLUMNS,
   SQUAD_MEMBER_COLUMNS,
   type Discipline,
   type DisciplineRole,
+  type DisciplineRoleGroup,
   type SquadCategory,
   type SquadMember,
 } from "@/lib/clubs";
@@ -42,7 +44,7 @@ export default async function ClubPlantelesPage({
   const adminLocale = await resolveAdminClubLocale(club.locale);
   const copy = getAdminClubCopy(adminLocale);
 
-  const [{ data: disciplines }, { data: categories }, { data: roles }] =
+  const [{ data: disciplines }, { data: categories }, { data: roles }, { data: roleGroups }] =
     await Promise.all([
       supabase
         .from("disciplines")
@@ -65,6 +67,13 @@ export default async function ClubPlantelesPage({
         .order("display_order", { ascending: true })
         .order("id", { ascending: true })
         .returns<DisciplineRole[]>(),
+      supabase
+        .from("discipline_role_groups")
+        .select(DISCIPLINE_ROLE_GROUP_COLUMNS)
+        .eq("club_id", clubId)
+        .order("display_order", { ascending: true })
+        .order("id", { ascending: true })
+        .returns<DisciplineRoleGroup[]>(),
     ]);
 
   const disciplineList = disciplines ?? [];
@@ -135,6 +144,7 @@ export default async function ClubPlantelesPage({
         disciplines={disciplineList}
         categories={categoryList}
         roles={roles ?? []}
+        roleGroups={roleGroups ?? []}
         members={members}
         activeDisciplineId={activeDisciplineId}
         activeCategoryId={activeCategoryId}

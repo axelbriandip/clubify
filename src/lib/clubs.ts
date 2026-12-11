@@ -60,6 +60,9 @@ export type VisibleSections = Partial<Record<VisibleSectionKey, boolean>>;
 export const AUTHORITY_GENDERS = ["M", "F", "N"] as const;
 export type AuthorityGender = (typeof AUTHORITY_GENDERS)[number];
 
+export const DEFAULT_NEWS_IMAGE_MODES = ["AUTO", "CUSTOM"] as const;
+export type DefaultNewsImageMode = (typeof DEFAULT_NEWS_IMAGE_MODES)[number];
+
 export const CLUB_ABOUT_MAX_BLOCKS = 6;
 
 export type Club = {
@@ -89,6 +92,8 @@ export type Club = {
   logo_on_dark: LogoOnDarkMode;
   footer_tagline: string | null;
   visible_sections: VisibleSections | null;
+  default_news_image_mode: DefaultNewsImageMode;
+  default_news_image_url: string | null;
   created_at: string;
 };
 
@@ -169,7 +174,7 @@ export type Payment = {
 };
 
 export const CLUB_COLUMNS =
-  "id, name, short_name, slug, plan_type, status, plan_start_date, plan_end_date, next_payment_date, notes, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, custom_domain, featured_category_id, section_banner_url, section_banners, locale, timezone, default_theme, logo_on_light, logo_on_dark, footer_tagline, visible_sections, created_at";
+  "id, name, short_name, slug, plan_type, status, plan_start_date, plan_end_date, next_payment_date, notes, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, custom_domain, featured_category_id, section_banner_url, section_banners, locale, timezone, default_theme, logo_on_light, logo_on_dark, footer_tagline, visible_sections, default_news_image_mode, default_news_image_url, created_at";
 
 export const HERO_SLIDE_COLUMNS =
   "id, club_id, image_url, image_x, image_y, image_zoom, title, text, button_text, button_url, display_order";
@@ -288,6 +293,9 @@ export const SPONSOR_COLUMNS =
 
 export type MemberType = "PLAYER" | "STAFF";
 export type DominantSide = "DERECHO" | "IZQUIERDO" | "AMBIDIESTRO";
+export type SquadMemberGender = AuthorityGender;
+
+export const SQUAD_MEMBER_GENDERS = AUTHORITY_GENDERS;
 
 export type CareerHistoryItem = {
   club_name: string;
@@ -310,10 +318,20 @@ export type SquadCategory = {
   display_order: number;
 };
 
+export type DisciplineRoleGroup = {
+  id: string;
+  club_id: string;
+  discipline_id: string;
+  name: string;
+  display_order: number;
+  created_at: string;
+};
+
 export type DisciplineRole = {
   id: string;
   club_id: string;
   discipline_id: string;
+  group_id: string | null;
   member_type: MemberType;
   name: string;
   display_order: number;
@@ -327,6 +345,7 @@ export type SquadMember = {
   member_type: MemberType;
   first_name: string;
   last_name: string;
+  gender: SquadMemberGender;
   birth_date: string | null;
   role_id: string | null;
   position_or_role: string | null;
@@ -357,6 +376,7 @@ export type NewsItem = {
   summary: string | null;
   content: string | null;
   image_url: string | null;
+  gallery_images: string[] | null;
   tags: string[];
   is_featured: boolean;
   is_published: boolean;
@@ -369,16 +389,19 @@ export const DISCIPLINE_COLUMNS = "id, club_id, name, display_order";
 export const SQUAD_CATEGORY_COLUMNS =
   "id, club_id, discipline_id, name, display_order";
 
+export const DISCIPLINE_ROLE_GROUP_COLUMNS =
+  "id, club_id, discipline_id, name, display_order, created_at";
+
 export const DISCIPLINE_ROLE_COLUMNS =
-  "id, club_id, discipline_id, member_type, name, display_order, created_at";
+  "id, club_id, discipline_id, group_id, member_type, name, display_order, created_at";
 
 export const SQUAD_MEMBER_COLUMNS =
-  "id, club_id, category_id, member_type, first_name, last_name, birth_date, role_id, position_or_role, jersey_number, photo_url, birth_city, birth_country, dominant_side, biography, career_history, created_at";
+  "id, club_id, category_id, member_type, first_name, last_name, gender, birth_date, role_id, position_or_role, jersey_number, photo_url, birth_city, birth_country, dominant_side, biography, career_history, created_at";
 
 export const NEWS_CATEGORY_COLUMNS = "id, club_id, name, slug";
 
 export const NEWS_COLUMNS =
-  "id, club_id, category_id, title, slug, subtitle, summary, content, image_url, tags, is_featured, is_published, published_at, created_at";
+  "id, club_id, category_id, title, slug, subtitle, summary, content, image_url, gallery_images, tags, is_featured, is_published, published_at, created_at";
 
 export const PROFILE_COLUMNS =
   "id, club_id, role, first_name, last_name, job_title, phone, email, is_active, created_at";

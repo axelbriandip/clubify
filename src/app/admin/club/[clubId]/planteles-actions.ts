@@ -8,9 +8,12 @@ import {
 } from "@/lib/auth-guard";
 import {
   DISCIPLINE_ROLE_COLUMNS,
+  DISCIPLINE_ROLE_GROUP_COLUMNS,
   type CareerHistoryItem,
   type DisciplineRole,
+  type DisciplineRoleGroup,
   type MemberType,
+  type SquadMemberGender,
 } from "@/lib/clubs";
 import { PLAN_LIMITS } from "@/lib/plan-limits";
 import type { SquadImportRowPayload } from "@/lib/squad-excel";
@@ -18,6 +21,7 @@ import { removeManagedAssets } from "@/lib/storage";
 import {
   parseDisciplineForm,
   parseDisciplineRoleForm,
+  parseDisciplineRoleGroupForm,
   parseSquadCategoryForm,
   parseSquadMemberForm,
   translateError,
@@ -31,7 +35,11 @@ function refreshPlanteles(clubId: string) {
 
 async function normalizeOrder(
   ctx: ClubAccessContext,
-  table: "disciplines" | "categories" | "discipline_roles",
+  table:
+    | "disciplines"
+    | "categories"
+    | "discipline_roles"
+    | "discipline_role_groups",
   rows: { id: string; display_order: number }[]
 ) {
   for (let i = 0; i < rows.length; i++) {
@@ -433,6 +441,214 @@ export async function moveSquadCategory(
 }
 
 // ---------------------------------------------------------------------
+// Grupos de Posiciones por Disciplina (discipline_role_groups)
+// ---------------------------------------------------------------------
+
+async function listGroupsForDiscipline(
+  ctx: ClubAccessContext,
+  clubId: string,
+  disciplineId: string
+) {
+  const { data } = await ctx.supabase
+    .from("discipline_role_groups")
+    .select("id, name, display_order")
+    .eq("club_id", clubId)
+    .eq("discipline_id", disciplineId)
+    .order("display_order", { ascending: true })
+    .order("id", { ascending: true })
+    .returns<{ id: string; name: string; display_order: number }[]>();
+  return data ?? [];
+}
+
+export async function createDisciplineRoleGroup(
+  clubId: string,
+  formData: FormData
+): Promise<ActionResult<DisciplineRoleGroup>> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  const parsed = parseDisciplineRoleGroupForm(formData);
+  if (!parsed.ok) return parsed;
+
+  const { data: discipline } = await ctx.supabase
+    .from("disciplines")
+    .select("id")
+    .eq("id", parsed.data.discipline_id)
+    .eq("club_id", clubId)
+    .maybeSingle();
+  if (!discipline) {
+    return {
+      ok: false,
+      error: "La disciplina seleccionada no pertenece a este club.",
+    };
+  }
+
+  const current = await listGroupsForDiscipline(
+    ctx,
+    clubId,
+    parsed.data.discipline_id
+  );
+  const needle = parsed.data.name.trim().toLowerCase();
+  if (current.some((g) => g.name.trim().toLowerCase() === needle)) {
+    return {
+      ok: false,
+      error: "Ya existe un grupo con ese nombre en esta disciplina.",
+    };
+  }
+
+  const { data, error } = await ctx.supabase
+    .from("discipline_role_groups")
+    .insert({
+      club_id: clubId,
+      discipline_id: parsed.data.discipline_id,
+      name: parsed.data.name,
+      display_order: current.length + 1,
+    })
+    .select(DISCIPLINE_ROLE_GROUP_COLUMNS)
+    .single<DisciplineRoleGroup>();
+  if (error || !data) return { ok: false, error: translateError(error) };
+
+  await normalizeOrder(ctx, "discipline_role_groups", current);
+  refreshPlanteles(clubId);
+  return { ok: true, message: "Grupo agregado.", data };
+}
+
+export async function updateDisciplineRoleGroup(
+  clubId: string,
+  groupId: string,
+  formData: FormData
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(groupId)) {
+    return { ok: false, error: "Identificador inválido." };
+  }
+
+  const { data: existing } = await ctx.supabase
+    .from("discipline_role_groups")
+    .select("id, discipline_id")
+    .eq("id", groupId)
+    .eq("club_id", clubId)
+    .maybeSingle<{ id: string; discipline_id: string }>();
+  if (!existing) return { ok: false, error: "El grupo no existe." };
+
+  const clone = new FormData();
+  clone.set("discipline_id", existing.discipline_id);
+  clone.set("name", String(formData.get("name") ?? ""));
+  const parsed = parseDisciplineRoleGroupForm(clone);
+  if (!parsed.ok) return parsed;
+
+  const current = await listGroupsForDiscipline(
+    ctx,
+    clubId,
+    existing.discipline_id
+  );
+  const needle = parsed.data.name.trim().toLowerCase();
+  if (
+    current.some(
+      (g) => g.id !== groupId && g.name.trim().toLowerCase() === needle
+    )
+  ) {
+    return {
+      ok: false,
+      error: "Ya existe un grupo con ese nombre en esta disciplina.",
+    };
+  }
+
+  const { error } = await ctx.supabase
+    .from("discipline_role_groups")
+    .update({ name: parsed.data.name })
+    .eq("id", groupId)
+    .eq("club_id", clubId);
+  if (error) return { ok: false, error: translateError(error) };
+
+  refreshPlanteles(clubId);
+  return { ok: true, message: "Grupo actualizado." };
+}
+
+export async function deleteDisciplineRoleGroup(
+  clubId: string,
+  groupId: string
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(groupId)) {
+    return { ok: false, error: "Identificador inválido." };
+  }
+
+  const { data: existing } = await ctx.supabase
+    .from("discipline_role_groups")
+    .select("id, discipline_id")
+    .eq("id", groupId)
+    .eq("club_id", clubId)
+    .maybeSingle<{ id: string; discipline_id: string }>();
+  if (!existing) return { ok: false, error: "El grupo no existe." };
+
+  const { error } = await ctx.supabase
+    .from("discipline_role_groups")
+    .delete()
+    .eq("id", groupId)
+    .eq("club_id", clubId);
+  if (error) return { ok: false, error: translateError(error) };
+
+  const remaining = await listGroupsForDiscipline(
+    ctx,
+    clubId,
+    existing.discipline_id
+  );
+  await normalizeOrder(ctx, "discipline_role_groups", remaining);
+
+  refreshPlanteles(clubId);
+  return { ok: true, message: "Grupo eliminado." };
+}
+
+export async function moveDisciplineRoleGroup(
+  clubId: string,
+  groupId: string,
+  direction: "up" | "down"
+): Promise<ActionResult> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(groupId)) {
+    return { ok: false, error: "Identificador inválido." };
+  }
+
+  const { data: existing } = await ctx.supabase
+    .from("discipline_role_groups")
+    .select("id, discipline_id")
+    .eq("id", groupId)
+    .eq("club_id", clubId)
+    .maybeSingle<{ id: string; discipline_id: string }>();
+  if (!existing) return { ok: false, error: "El grupo no existe." };
+
+  const current = await listGroupsForDiscipline(
+    ctx,
+    clubId,
+    existing.discipline_id
+  );
+  const idx = current.findIndex((g) => g.id === groupId);
+  if (idx === -1) return { ok: false, error: "El grupo no existe." };
+
+  const target = direction === "up" ? idx - 1 : idx + 1;
+  if (target < 0 || target >= current.length) return { ok: true };
+
+  const reordered = [...current];
+  const [moved] = reordered.splice(idx, 1);
+  reordered.splice(target, 0, moved);
+
+  await normalizeOrder(ctx, "discipline_role_groups", reordered);
+  refreshPlanteles(clubId);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------
 // Posiciones y Cargos por Disciplina (discipline_roles)
 // ---------------------------------------------------------------------
 
@@ -496,11 +712,27 @@ export async function createDisciplineRole(
     };
   }
 
+  if (parsed.data.group_id) {
+    const { data: grp } = await ctx.supabase
+      .from("discipline_role_groups")
+      .select("id, discipline_id")
+      .eq("id", parsed.data.group_id)
+      .eq("club_id", clubId)
+      .maybeSingle<{ id: string; discipline_id: string }>();
+    if (!grp || grp.discipline_id !== parsed.data.discipline_id) {
+      return {
+        ok: false,
+        error: "El grupo seleccionado no pertenece a esta disciplina.",
+      };
+    }
+  }
+
   const { data, error } = await ctx.supabase
     .from("discipline_roles")
     .insert({
       club_id: clubId,
       discipline_id: parsed.data.discipline_id,
+      group_id: parsed.data.group_id,
       member_type: parsed.data.member_type,
       name: parsed.data.name,
       display_order: current.length + 1,
@@ -546,9 +778,27 @@ export async function updateDisciplineRole(
   formClone.set("discipline_id", existing.discipline_id);
   formClone.set("member_type", existing.member_type);
   formClone.set("name", String(formData.get("name") ?? ""));
+  if (formData.has("group_id")) {
+    formClone.set("group_id", String(formData.get("group_id") ?? ""));
+  }
 
   const parsed = parseDisciplineRoleForm(formClone);
   if (!parsed.ok) return parsed;
+
+  if (parsed.data.group_id) {
+    const { data: grp } = await ctx.supabase
+      .from("discipline_role_groups")
+      .select("id, discipline_id")
+      .eq("id", parsed.data.group_id)
+      .eq("club_id", clubId)
+      .maybeSingle<{ id: string; discipline_id: string }>();
+    if (!grp || grp.discipline_id !== existing.discipline_id) {
+      return {
+        ok: false,
+        error: "El grupo seleccionado no pertenece a esta disciplina.",
+      };
+    }
+  }
 
   const current = await listRolesForDisciplineType(
     ctx,
@@ -571,9 +821,16 @@ export async function updateDisciplineRole(
     };
   }
 
+  const updatePayload: { name: string; group_id?: string | null } = {
+    name: parsed.data.name,
+  };
+  if (formData.has("group_id") && existing.member_type === "PLAYER") {
+    updatePayload.group_id = parsed.data.group_id;
+  }
+
   const { error } = await ctx.supabase
     .from("discipline_roles")
-    .update({ name: parsed.data.name })
+    .update(updatePayload)
     .eq("id", roleId)
     .eq("club_id", clubId);
   if (error) return { ok: false, error: translateError(error) };
@@ -1127,12 +1384,16 @@ export async function bulkImportSquadMembers(
         ? raw.dominant_side
         : null;
 
+    const gender: SquadMemberGender =
+      raw.gender === "F" || raw.gender === "N" ? raw.gender : "M";
+
     inserts.push({
       club_id: clubId,
       category_id: categoryId,
       member_type,
       first_name: first_name.slice(0, 80),
       last_name: last_name.slice(0, 80),
+      gender,
       birth_date,
       role_id,
       position_or_role,
@@ -1167,5 +1428,81 @@ export async function bulkImportSquadMembers(
     ok: true,
     data: { inserted: inserts.length, createdRoles },
     message: `Se importaron ${inserts.length} integrantes.`,
+  };
+}
+
+export async function deleteSquadMembersBatch(
+  clubId: string,
+  memberIds: string[]
+): Promise<ActionResult<{ deleted: number }>> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!Array.isArray(memberIds) || memberIds.length === 0) {
+    return { ok: false, error: "Seleccioná al menos un integrante." };
+  }
+
+  const cleanIds = Array.from(
+    new Set(memberIds.filter((id) => typeof id === "string" && isValidUuid(id)))
+  );
+  if (cleanIds.length === 0) {
+    return { ok: false, error: "Identificadores de integrantes inválidos." };
+  }
+  if (cleanIds.length > 500) {
+    return {
+      ok: false,
+      error: "Podés eliminar hasta 500 integrantes por lote.",
+    };
+  }
+
+  const { data: existingRows } = await ctx.supabase
+    .from("squad_members")
+    .select("id, photo_url, career_history")
+    .eq("club_id", clubId)
+    .in("id", cleanIds)
+    .returns<
+      {
+        id: string;
+        photo_url: string | null;
+        career_history: CareerHistoryItem[];
+      }[]
+    >();
+
+  const rows = existingRows ?? [];
+  if (rows.length === 0) {
+    return { ok: false, error: "No se encontraron integrantes para eliminar." };
+  }
+
+  const targetIds = rows.map((r) => r.id);
+  const { error } = await ctx.supabase
+    .from("squad_members")
+    .delete()
+    .eq("club_id", clubId)
+    .in("id", targetIds);
+  if (error) return { ok: false, error: translateError(error) };
+
+  const squadPhotos = rows
+    .map((r) => r.photo_url)
+    .filter((u): u is string => Boolean(u));
+  const careerLogos = rows
+    .flatMap((r) => r.career_history ?? [])
+    .map((c) => c.logo_url)
+    .filter((u): u is string => Boolean(u));
+
+  await Promise.all([
+    squadPhotos.length > 0
+      ? removeManagedAssets(ctx.supabase, squadPhotos, clubId, "squad")
+      : Promise.resolve(),
+    careerLogos.length > 0
+      ? removeManagedAssets(ctx.supabase, careerLogos, clubId, "squad-career")
+      : Promise.resolve(),
+  ]);
+
+  refreshPlanteles(clubId);
+  return {
+    ok: true,
+    data: { deleted: targetIds.length },
+    message: `Se eliminaron ${targetIds.length} integrantes.`,
   };
 }

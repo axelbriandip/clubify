@@ -66,10 +66,16 @@ export default async function ClubNoticiasPage({
         clubSlug={club.slug}
         clubLocale={adminLocale}
         clubTimezone={club.timezone}
+        clubPrimaryColor={club.primary_color}
+        clubSecondaryColor={club.secondary_color}
+        clubLogoUrl={club.logo_white_url || club.logo_original_url}
+        defaultNewsImageMode={club.default_news_image_mode ?? "AUTO"}
+        defaultNewsImageUrl={club.default_news_image_url ?? null}
         categories={categories ?? []}
         news={news ?? []}
         maxCategories={limits.newsCategories}
         maxNews={limits.activeNews}
+        maxPhotosPerNews={limits.newsPhotosPerNews}
         canFeatureNews={limits.canFeatureNews}
         canScheduleNews={limits.canScheduleNews}
         canUseCategoriesAndTags={limits.canUseNewsCategoriesAndTags}

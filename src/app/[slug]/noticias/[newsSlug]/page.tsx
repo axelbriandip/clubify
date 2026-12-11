@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, Star } from "lucide-react";
 import { NewsCard } from "@/components/public/news-card";
+import { NewsPhotoProvider } from "@/components/public/news-detail-interactive";
+import { NewsGalleryCarousel } from "@/components/public/news-gallery-carousel";
 import { PublicSectionHeader } from "@/components/public/public-section-header";
 import { SafeParagraphs } from "@/components/public/safe-paragraphs";
 import { ShareNewsButtons } from "@/components/public/share-news-buttons";
@@ -25,6 +27,8 @@ import {
   formatLongDate,
   getSiteBaseUrlFromEnv,
   isSectionVisible,
+  resolveNewsCover,
+  resolveNewsPhotos,
   sanitizeExternalHttpUrl,
 } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
@@ -90,12 +94,21 @@ function resolveDirectOgImage(
   }
 }
 
+function parsePhotoIndex(raw: string | undefined, max: number): number {
+  if (!raw || !/^\d+$/.test(raw)) return 1;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > max) return 1;
+  return n;
+}
+
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string; newsSlug: string }>;
+  searchParams: Promise<{ foto?: string }>;
 }): Promise<Metadata> {
-  const { slug, newsSlug } = await params;
+  const [{ slug, newsSlug }, query] = await Promise.all([params, searchParams]);
   const club = await getPublicClubBySlug(slug);
   if (!club) return { title: "Noticia" };
 
@@ -103,13 +116,23 @@ export async function generateMetadata({
   if (!item) return { title: "Noticia no encontrada" };
 
   const origin = await resolveRequestOrigin();
-  const canonicalUrl = `${origin}/${club.slug}/noticias/${item.slug}`;
+  const photos = resolveNewsPhotos(item);
+  const photoIdx = parsePhotoIndex(query.foto, photos.length);
+  const canonicalUrl =
+    photoIdx > 1
+      ? `${origin}/${club.slug}/noticias/${item.slug}?foto=${photoIdx}`
+      : `${origin}/${club.slug}/noticias/${item.slug}`;
   const description =
     buildNewsExcerpt(item.summary, item.subtitle, item.content, 160) ??
     undefined;
 
   const publishedTime = item.published_at ?? item.created_at;
-  const directCover = resolveDirectOgImage(item.image_url);
+  const activePhotoUrl = photos[photoIdx - 1] ?? null;
+  const fallbackCover = resolveNewsCover(club, item);
+  const candidateImage =
+    activePhotoUrl ??
+    (fallbackCover.kind === "custom_default" ? fallbackCover.url : null);
+  const directCover = resolveDirectOgImage(candidateImage);
   const ogImageUrl =
     directCover?.url ?? `${origin}/${club.slug}/noticias/${item.slug}/opengraph-image`;
   const ogImageType = directCover?.type ?? "image/png";
@@ -146,10 +169,12 @@ export async function generateMetadata({
 
 export default async function PublicNewsDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string; newsSlug: string }>;
+  searchParams: Promise<{ foto?: string }>;
 }) {
-  const { slug, newsSlug } = await params;
+  const [{ slug, newsSlug }, query] = await Promise.all([params, searchParams]);
   const club = await getPublicClubBySlug(slug);
   if (!club || !isSectionVisible(club, "noticias")) notFound();
 
@@ -197,9 +222,13 @@ export default async function PublicNewsDetailPage({
     item.content,
     140
   );
+  const photos = resolveNewsPhotos(item);
+  const initialPhotoIndex = parsePhotoIndex(query.foto, photos.length);
+  const fallbackCover = resolveNewsCover(club, item);
 
   return (
     <div className="py-10 sm:py-12">
+      <NewsPhotoProvider initialPhoto={initialPhotoIndex}>
       <article className="mx-auto max-w-3xl space-y-8 px-4 sm:px-6">
         <Link
           href={`/${club.slug}/noticias`}
@@ -253,16 +282,19 @@ export default async function PublicNewsDetailPage({
           )}
         </header>
 
-        {/* Portada 16:9 */}
-        {item.image_url && (
-          <div className="overflow-hidden rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface-alt)] shadow-sm">
-            <img
-              src={item.image_url}
-              alt={item.title}
-              className="aspect-video w-full object-cover"
-            />
-          </div>
-        )}
+        {/* Galería / Portada 16:9 */}
+        <NewsGalleryCarousel
+          club={club}
+          title={item.title}
+          photos={photos}
+          fallbackCover={fallbackCover}
+          categoryName={
+            limits.canUseNewsCategoriesAndTags
+              ? (currentCategory?.name ?? null)
+              : null
+          }
+          locale={effectiveLocale}
+        />
 
         {/* Copete / Resumen */}
         {item.summary && (
@@ -317,6 +349,7 @@ export default async function PublicNewsDetailPage({
           />
         </div>
       </article>
+      </NewsPhotoProvider>
 
       {/* Noticias relacionadas */}
       {related.length > 0 && (
@@ -338,6 +371,7 @@ export default async function PublicNewsDetailPage({
                 <NewsCard
                   key={rel.id}
                   slug={club.slug}
+                  club={club}
                   item={rel}
                   category={
                     limits.canUseNewsCategoriesAndTags && rel.category_id

@@ -246,6 +246,7 @@ export default async function PublicClubHomePage({
               <div className="space-y-6">
                 <NewsCard
                   slug={club.slug}
+                  club={club}
                   item={featuredNews[0]}
                   category={
                     featuredNews[0].category_id
@@ -261,6 +262,7 @@ export default async function PublicClubHomePage({
                     <NewsCard
                       key={item.id}
                       slug={club.slug}
+                      club={club}
                       item={item}
                       category={
                         item.category_id
@@ -284,6 +286,7 @@ export default async function PublicClubHomePage({
                   <NewsCard
                     key={item.id}
                     slug={club.slug}
+                    club={club}
                     item={item}
                     category={
                       item.category_id
@@ -325,6 +328,7 @@ export default async function PublicClubHomePage({
                 <NewsCard
                   key={item.id}
                   slug={club.slug}
+                  club={club}
                   item={item}
                   category={
                     limits.canUseNewsCategoriesAndTags && item.category_id

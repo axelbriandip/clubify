@@ -184,6 +184,7 @@ export default async function PublicNoticiasPage({
               {featuredHeroItem && (
                 <NewsCard
                   slug={club.slug}
+                  club={club}
                   item={featuredHeroItem}
                   category={
                     limits.canUseNewsCategoriesAndTags &&
@@ -204,6 +205,7 @@ export default async function PublicNoticiasPage({
                     <NewsCard
                       key={item.id}
                       slug={club.slug}
+                      club={club}
                       item={item}
                       category={
                         limits.canUseNewsCategoriesAndTags && item.category_id

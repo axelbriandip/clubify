@@ -10,7 +10,9 @@ export async function GET(
   { params }: { params: Promise<{ slug: string; newsSlug: string }> }
 ) {
   const { slug, newsSlug } = await params;
-  const ctx = await resolvePublicNewsShareContext(slug, newsSlug, 1080);
+  const rawFoto = new URL(req.url).searchParams.get("foto");
+  const parsedFoto = rawFoto && /^\d+$/.test(rawFoto) ? Number(rawFoto) : null;
+  const ctx = await resolvePublicNewsShareContext(slug, newsSlug, 1080, parsedFoto);
 
   if (ctx.status !== "ok") {
     return new Response("Not found", { status: 404 });

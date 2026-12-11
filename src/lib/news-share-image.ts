@@ -10,6 +10,7 @@ import {
   getClubTheme,
   isDarkHexColor,
   pickClubCrest,
+  resolveNewsPhotos,
   sanitizeExternalHttpUrl,
   type ClubTheme,
   type PublicClub,
@@ -125,7 +126,8 @@ export type PublicNewsShareContext =
 export async function resolvePublicNewsShareContext(
   slug: string,
   newsSlug: string,
-  coverWidth: number
+  coverWidth: number,
+  photoIndex?: number | null
 ): Promise<PublicNewsShareContext> {
   const club = await getPublicClubBySlug(slug);
   if (!club) return { status: "not_found" };
@@ -157,11 +159,24 @@ export async function resolvePublicNewsShareContext(
     : Promise.resolve({ data: null });
 
   const crestRaw = pickClubCrest(club, "dark");
+  const photos = resolveNewsPhotos(item);
+  const idx =
+    typeof photoIndex === "number" &&
+    Number.isInteger(photoIndex) &&
+    photoIndex >= 1 &&
+    photoIndex <= photos.length
+      ? photoIndex - 1
+      : 0;
+  const activePhotoUrl =
+    photos[idx] ??
+    (club.default_news_image_mode === "CUSTOM"
+      ? sanitizeExternalHttpUrl(club.default_news_image_url)
+      : null);
 
   const [{ data: category }, coverDataUri, crestDataUri, barlowFont] =
     await Promise.all([
       categoryPromise,
-      fetchOgImageDataUri(item.image_url, coverWidth),
+      fetchOgImageDataUri(activePhotoUrl, coverWidth),
       fetchOgImageDataUri(crestRaw, 256),
       loadBarlowCondensedFont(),
     ]);

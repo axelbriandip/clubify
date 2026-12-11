@@ -46,6 +46,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { AdminEmptyState } from "@/components/admin/admin-empty-state";
+import { DefaultNewsCoverCard } from "@/components/admin-club/default-news-cover-card";
 import { NewsCategoriesDialog } from "@/components/admin-club/news-categories-dialog";
 import { NewsFormDialog } from "@/components/admin-club/news-form-dialog";
 import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
@@ -53,7 +54,11 @@ import {
   deleteNews,
   toggleNewsPublished,
 } from "@/app/admin/club/[clubId]/noticias-actions";
-import type { NewsCategory, NewsItem } from "@/lib/clubs";
+import type {
+  DefaultNewsImageMode,
+  NewsCategory,
+  NewsItem,
+} from "@/lib/clubs";
 import { formatClubDateTime } from "@/lib/format";
 import { DEFAULT_LOCALE, getAdminClubCopy, type AppLocale } from "@/lib/i18n";
 import { DEFAULT_TIME_ZONE } from "@/lib/timezones";
@@ -61,7 +66,11 @@ import {
   getNewsStatus,
   type NewsFilterStatus,
 } from "@/lib/news";
-import { buildNewsExcerpt, buildNewsWhatsAppMessage } from "@/lib/public-helpers";
+import {
+  buildNewsExcerpt,
+  buildNewsWhatsAppMessage,
+  resolveNewsPhotos,
+} from "@/lib/public-helpers";
 import { cn } from "@/lib/utils";
 
 const NEWS_MANAGER_EXTRA: Record<
@@ -248,10 +257,16 @@ export function NewsManager({
   clubSlug,
   clubLocale = DEFAULT_LOCALE,
   clubTimezone = DEFAULT_TIME_ZONE,
+  clubPrimaryColor,
+  clubSecondaryColor = null,
+  clubLogoUrl = null,
+  defaultNewsImageMode = "AUTO",
+  defaultNewsImageUrl = null,
   categories,
   news,
   maxCategories,
   maxNews,
+  maxPhotosPerNews = 1,
   canFeatureNews = true,
   canScheduleNews = true,
   canUseCategoriesAndTags = true,
@@ -261,10 +276,16 @@ export function NewsManager({
   clubSlug: string;
   clubLocale?: AppLocale;
   clubTimezone?: string;
+  clubPrimaryColor: string;
+  clubSecondaryColor?: string | null;
+  clubLogoUrl?: string | null;
+  defaultNewsImageMode?: DefaultNewsImageMode;
+  defaultNewsImageUrl?: string | null;
   categories: NewsCategory[];
   news: NewsItem[];
   maxCategories: number | null;
   maxNews: number | null;
+  maxPhotosPerNews?: number;
   canFeatureNews?: boolean;
   canScheduleNews?: boolean;
   canUseCategoriesAndTags?: boolean;
@@ -435,6 +456,16 @@ export function NewsManager({
         </div>
       ) : null}
 
+      <DefaultNewsCoverCard
+        clubId={clubId}
+        clubName={clubName}
+        primaryColor={clubPrimaryColor}
+        secondaryColor={clubSecondaryColor}
+        crestUrl={clubLogoUrl}
+        initialMode={defaultNewsImageMode}
+        initialUrl={defaultNewsImageUrl}
+      />
+
       <Card>
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-3 lg:flex-row">
@@ -556,12 +587,14 @@ export function NewsManager({
                       ? copy.news.scheduledBadge
                       : copy.news.draftBadge;
 
+                const photosCount = resolveNewsPhotos(item).length;
+
                 return (
                   <div
                     key={item.id}
                     className="flex flex-col gap-4 rounded-xl border border-border bg-card p-3.5 shadow-2xs sm:flex-row sm:items-center"
                   >
-                    <div className="aspect-video w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted sm:w-44">
+                    <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted sm:w-44">
                       {item.image_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -573,6 +606,11 @@ export function NewsManager({
                         <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
                           {t.noCover}
                         </div>
+                      )}
+                      {photosCount > 1 && (
+                        <span className="absolute right-1.5 bottom-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                          {photosCount} fotos
+                        </span>
                       )}
                     </div>
 
@@ -769,6 +807,7 @@ export function NewsManager({
           newsItem={editing === "new" ? null : editing}
           categories={categories}
           maxCategories={maxCategories}
+          maxPhotosPerNews={maxPhotosPerNews}
           canFeatureNews={canFeatureNews}
           canScheduleNews={canScheduleNews}
           canUseCategoriesAndTags={canUseCategoriesAndTags}

@@ -6,6 +6,7 @@ export type PlanLimits = {
   categoriesPerDiscipline: number | null;
   activeNews: number | null;
   newsCategories: number | null;
+  newsPhotosPerNews: number;
   historyMilestones: number | null;
   sponsorCategories: number | null;
   sponsorsTotal: number | null;
@@ -25,6 +26,7 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     categoriesPerDiscipline: 1,
     activeNews: 20,
     newsCategories: 3,
+    newsPhotosPerNews: 1,
     historyMilestones: 5,
     sponsorCategories: 1,
     sponsorsTotal: 3,
@@ -42,6 +44,7 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     categoriesPerDiscipline: 5,
     activeNews: 200,
     newsCategories: 10,
+    newsPhotosPerNews: 10,
     historyMilestones: 50,
     sponsorCategories: 3,
     sponsorsTotal: 15,
@@ -59,6 +62,7 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     categoriesPerDiscipline: null,
     activeNews: null,
     newsCategories: null,
+    newsPhotosPerNews: 40,
     historyMilestones: null,
     sponsorCategories: null,
     sponsorsTotal: null,
@@ -148,6 +152,20 @@ export const PLAN_COMPARISON: PlanFeatureRow[] = [
       "categorías"
     ),
     pro: "Ilimitadas",
+  },
+  {
+    label: "Fotos por noticia",
+    basico: "1 foto por noticia",
+    club: fmtLimit(
+      PLAN_LIMITS.CLUB.newsPhotosPerNews,
+      "foto por noticia",
+      "fotos por noticia"
+    ),
+    pro: fmtLimit(
+      PLAN_LIMITS.PRO.newsPhotosPerNews,
+      "foto por noticia",
+      "fotos por noticia"
+    ),
   },
   {
     label: "Noticias destacadas y programables",

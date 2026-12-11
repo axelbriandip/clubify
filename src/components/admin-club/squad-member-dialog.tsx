@@ -66,6 +66,10 @@ const MEMBER_EXTRA: Record<
     categoryLabel: string;
     firstNameLabel: string;
     lastNameLabel: string;
+    genderLabel: string;
+    genderM: string;
+    genderF: string;
+    genderN: string;
     birthDateLabel: string;
     jerseyLabel: string;
     jerseyPlaceholder: string;
@@ -118,6 +122,10 @@ const MEMBER_EXTRA: Record<
     categoryLabel: "Categoría *",
     firstNameLabel: "Nombre *",
     lastNameLabel: "Apellido *",
+    genderLabel: "Género",
+    genderM: "Masculino",
+    genderF: "Femenino",
+    genderN: "Neutro",
     birthDateLabel: "Fecha de nacimiento",
     jerseyLabel: "Dorsal (opcional)",
     jerseyPlaceholder: "Ej: 10",
@@ -172,6 +180,10 @@ const MEMBER_EXTRA: Record<
     categoryLabel: "Categoría *",
     firstNameLabel: "Nombre *",
     lastNameLabel: "Apellidos *",
+    genderLabel: "Género",
+    genderM: "Masculino",
+    genderF: "Femenino",
+    genderN: "Neutro",
     birthDateLabel: "Fecha de nacimiento",
     jerseyLabel: "Dorsal (opcional)",
     jerseyPlaceholder: "Ej: 10",
@@ -225,6 +237,10 @@ const MEMBER_EXTRA: Record<
     categoryLabel: "Category *",
     firstNameLabel: "First name *",
     lastNameLabel: "Last name *",
+    genderLabel: "Gender",
+    genderM: "Male",
+    genderF: "Female",
+    genderN: "Neutral",
     birthDateLabel: "Date of birth",
     jerseyLabel: "Jersey number (optional)",
     jerseyPlaceholder: "e.g. 10",
@@ -569,6 +585,18 @@ export function SquadMemberDialog({
                 required
                 defaultValue={member?.last_name ?? ""}
               />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="sm-gender">{t.genderLabel}</Label>
+              <NativeSelect
+                id="sm-gender"
+                name="gender"
+                defaultValue={member?.gender ?? "M"}
+              >
+                <option value="M">{t.genderM}</option>
+                <option value="F">{t.genderF}</option>
+                <option value="N">{t.genderN}</option>
+              </NativeSelect>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="sm-birth">{t.birthDateLabel}</Label>

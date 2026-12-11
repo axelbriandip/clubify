@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import type { SquadMember } from "@/lib/clubs";
 import { calculateAge } from "@/lib/format";
 import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
+import { formatSquadRoleForMember } from "@/lib/public-helpers";
 import { DEFAULT_TIME_ZONE } from "@/lib/timezones";
 import { cn } from "@/lib/utils";
 
@@ -113,7 +114,7 @@ export function SquadMemberCard({
                 color: "var(--club-accent)",
               }}
             >
-              {member.position_or_role}
+              {formatSquadRoleForMember(member.position_or_role, member.gender)}
             </span>
           )}
         </div>

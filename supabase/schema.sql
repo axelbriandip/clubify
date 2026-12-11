@@ -76,6 +76,9 @@ create table if not exists public.clubs (
                        check (footer_tagline is null or char_length(footer_tagline) <= 100),
   visible_sections   jsonb
                        check (visible_sections is null or jsonb_typeof(visible_sections) = 'object'),
+  default_news_image_mode text not null default 'AUTO'
+                       check (default_news_image_mode in ('AUTO', 'CUSTOM')),
+  default_news_image_url text,
   created_at         timestamptz not null default now()
 );
 
@@ -224,10 +227,20 @@ alter table public.clubs
   add column if not exists featured_category_id uuid
   references public.categories(id) on delete set null;
 
+create table if not exists public.discipline_role_groups (
+  id             uuid primary key default gen_random_uuid(),
+  club_id        uuid not null references public.clubs(id) on delete cascade,
+  discipline_id  uuid not null references public.disciplines(id) on delete cascade,
+  name           text not null,
+  display_order  int not null default 0,
+  created_at     timestamptz not null default now()
+);
+
 create table if not exists public.discipline_roles (
   id             uuid primary key default gen_random_uuid(),
   club_id        uuid not null references public.clubs(id) on delete cascade,
   discipline_id  uuid not null references public.disciplines(id) on delete cascade,
+  group_id       uuid references public.discipline_role_groups(id) on delete set null,
   member_type    public.member_type not null,
   name           text not null,
   display_order  int not null default 0,
@@ -241,6 +254,7 @@ create table if not exists public.squad_members (
   member_type       public.member_type not null,
   first_name        text not null,
   last_name         text not null,
+  gender            text not null default 'M' check (gender in ('M', 'F', 'N')),
   birth_date        date,
   role_id           uuid references public.discipline_roles(id) on delete set null,
   position_or_role  text,
@@ -274,8 +288,9 @@ create table if not exists public.news (
   subtitle      text,
   summary       text,
   content       text,
-  image_url     text,
-  tags          text[] not null default '{}',
+  image_url       text,
+  gallery_images  jsonb check (gallery_images is null or jsonb_typeof(gallery_images) = 'array'),
+  tags            text[] not null default '{}',
   is_featured   boolean not null default false,
   is_published  boolean not null default false,
   published_at  timestamptz,

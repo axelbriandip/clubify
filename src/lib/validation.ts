@@ -10,11 +10,14 @@ import {
 import {
   AUTHORITY_GENDERS,
   CLUB_STATUSES,
+  DEFAULT_NEWS_IMAGE_MODES,
   PLAN_TYPES,
   SOCIAL_LINK_KEYS,
+  SQUAD_MEMBER_GENDERS,
   type AuthorityGender,
   type CareerHistoryItem,
   type ClubStatus,
+  type DefaultNewsImageMode,
   type DominantSide,
   type MatchType,
   type MemberType,
@@ -22,6 +25,7 @@ import {
   type PlanType,
   type SectionBanners,
   type SocialLinks,
+  type SquadMemberGender,
   type VisibleSections,
 } from "@/lib/clubs";
 import {
@@ -1207,9 +1211,34 @@ function parseCareerHistory(
   }
 }
 
+export function parseDisciplineRoleGroupForm(
+  formData: FormData
+): Parsed<{ discipline_id: string; name: string }> {
+  const discipline_id = str(formData, "discipline_id");
+  if (!discipline_id || !UUID_REGEX.test(discipline_id)) {
+    return { ok: false, error: "Seleccioná una disciplina válida." };
+  }
+  const name = str(formData, "name");
+  if (!name) {
+    return { ok: false, error: "El nombre del grupo es obligatorio." };
+  }
+  if (name.length > 60) {
+    return {
+      ok: false,
+      error: "El nombre del grupo no puede superar los 60 caracteres.",
+    };
+  }
+  return { ok: true, data: { discipline_id, name } };
+}
+
 export function parseDisciplineRoleForm(
   formData: FormData
-): Parsed<{ discipline_id: string; member_type: MemberType; name: string }> {
+): Parsed<{
+  discipline_id: string;
+  member_type: MemberType;
+  name: string;
+  group_id: string | null;
+}> {
   const discipline_id = str(formData, "discipline_id");
   if (!discipline_id || !UUID_REGEX.test(discipline_id)) {
     return { ok: false, error: "Seleccioná una disciplina válida." };
@@ -1228,7 +1257,17 @@ export function parseDisciplineRoleForm(
           : "El nombre del cargo es obligatorio.",
     };
   }
-  return { ok: true, data: { discipline_id, member_type, name } };
+  let group_id: string | null = null;
+  if (member_type === "PLAYER") {
+    const rawGroup = str(formData, "group_id");
+    if (rawGroup) {
+      if (!UUID_REGEX.test(rawGroup)) {
+        return { ok: false, error: "El grupo seleccionado no es válido." };
+      }
+      group_id = rawGroup;
+    }
+  }
+  return { ok: true, data: { discipline_id, member_type, name, group_id } };
 }
 
 export type RoleSelection =
@@ -1258,6 +1297,7 @@ export type SquadMemberInput = {
   member_type: MemberType;
   first_name: string;
   last_name: string;
+  gender: SquadMemberGender;
   birth_date: string | null;
   role: RoleSelection;
   jersey_number: number | null;
@@ -1288,6 +1328,12 @@ export function parseSquadMemberForm(
       error: "El nombre y el apellido son obligatorios.",
     };
   }
+
+  const rawGender = str(formData, "gender");
+  const gender: SquadMemberGender =
+    rawGender && (SQUAD_MEMBER_GENDERS as readonly string[]).includes(rawGender)
+      ? (rawGender as SquadMemberGender)
+      : "M";
 
   const birthParsed = parseBirthDate(str(formData, "birth_date"));
   if (!birthParsed.ok) return birthParsed;
@@ -1362,6 +1408,7 @@ export function parseSquadMemberForm(
       member_type,
       first_name,
       last_name,
+      gender,
       birth_date: birthParsed.data,
       role: roleParsed.data,
       jersey_number,
@@ -1401,6 +1448,7 @@ export type NewsFormInput = {
   summary: string | null;
   content: string | null;
   image_url: string | null;
+  gallery_images: string[] | null;
   tags: string[];
   is_featured: boolean;
   is_published: boolean;
@@ -1474,6 +1522,31 @@ export function parseNewsForm(
     published_at = new Date().toISOString();
   }
 
+  let gallery: string[] = [];
+  const rawGallery = str(formData, "gallery_images_json");
+  if (rawGallery) {
+    try {
+      const parsed = JSON.parse(rawGallery);
+      if (!Array.isArray(parsed)) {
+        return { ok: false, error: "Formato inválido en galería de imágenes." };
+      }
+      const seen = new Set<string>();
+      for (const item of parsed) {
+        const clean = parseOptionalPublicUrl(
+          typeof item === "string" ? item.trim() : null
+        );
+        if (!clean || seen.has(clean)) continue;
+        seen.add(clean);
+        gallery.push(clean);
+      }
+    } catch {
+      return { ok: false, error: "Formato inválido en galería de imágenes." };
+    }
+  } else {
+    const single = parseOptionalPublicUrl(str(formData, "image_url"));
+    if (single) gallery = [single];
+  }
+
   return {
     ok: true,
     data: {
@@ -1484,13 +1557,35 @@ export function parseNewsForm(
       subtitle: str(formData, "subtitle"),
       summary: str(formData, "summary"),
       content: str(formData, "content"),
-      image_url: parseOptionalPublicUrl(str(formData, "image_url")),
+      image_url: gallery[0] ?? null,
+      gallery_images: gallery.length > 0 ? gallery : null,
       tags,
       is_featured,
       is_published,
       published_at,
     },
   };
+}
+
+export function parseDefaultNewsCoverForm(
+  formData: FormData
+): Parsed<{ mode: DefaultNewsImageMode; url: string | null }> {
+  const rawMode = str(formData, "default_news_image_mode");
+  const mode: DefaultNewsImageMode =
+    rawMode &&
+    (DEFAULT_NEWS_IMAGE_MODES as readonly string[]).includes(rawMode)
+      ? (rawMode as DefaultNewsImageMode)
+      : "AUTO";
+
+  const url = parseOptionalPublicUrl(str(formData, "default_news_image_url"));
+  if (mode === "CUSTOM" && !url) {
+    return {
+      ok: false,
+      error: "Subí una imagen por defecto o elegí el modo automático.",
+    };
+  }
+
+  return { ok: true, data: { mode, url } };
 }
 
 export function parsePlanTaglinesForm(

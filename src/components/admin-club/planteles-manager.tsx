@@ -46,10 +46,14 @@ import { SquadCategoriesDialog } from "@/components/admin-club/squad-categories-
 import { SquadExcelImportDialog } from "@/components/admin-club/squad-excel-import-dialog";
 import { SquadMemberDialog } from "@/components/admin-club/squad-member-dialog";
 import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
-import { deleteSquadMember } from "@/app/admin/club/[clubId]/planteles-actions";
+import {
+  deleteSquadMember,
+  deleteSquadMembersBatch,
+} from "@/app/admin/club/[clubId]/planteles-actions";
 import type {
   Discipline,
   DisciplineRole,
+  DisciplineRoleGroup,
   SquadCategory,
   SquadMember,
 } from "@/lib/clubs";
@@ -57,6 +61,7 @@ import { calculateAge } from "@/lib/format";
 import { getAdminClubCopy } from "@/lib/i18n/admin-club";
 import type { AppLocale } from "@/lib/i18n/types";
 import { sortSquadMembers, type MemberFilter } from "@/lib/planteles";
+import { formatSquadRoleForMember } from "@/lib/public-helpers";
 
 const PLANTELES_EXTRA: Record<
   AppLocale,
@@ -103,6 +108,13 @@ const PLANTELES_EXTRA: Record<
     deleteTitle: string;
     deleteConfirmPre: string;
     deleteConfirmPost: string;
+    selectAll: string;
+    selectedCount: (n: number) => string;
+    deselectAll: string;
+    deleteSelectedBtn: string;
+    batchDeleteTitle: (n: number) => string;
+    batchDeleteDesc: (n: number) => string;
+    batchDeletedToast: (n: number) => string;
   }
 > = {
   "es-AR": {
@@ -154,6 +166,14 @@ const PLANTELES_EXTRA: Record<
     deleteTitle: "¿Eliminar integrante?",
     deleteConfirmPre: "Se eliminará a",
     deleteConfirmPost: "y sus imágenes asociadas.",
+    selectAll: "Seleccionar todos",
+    selectedCount: (n) => `${n} ${n === 1 ? "seleccionado" : "seleccionados"}`,
+    deselectAll: "Deseleccionar",
+    deleteSelectedBtn: "Eliminar seleccionados",
+    batchDeleteTitle: (n) => `¿Eliminar ${n} integrantes?`,
+    batchDeleteDesc: (n) =>
+      `Se eliminarán ${n} integrantes seleccionados y sus imágenes asociadas. Esta acción no se puede deshacer.`,
+    batchDeletedToast: (n) => `Se eliminaron ${n} integrantes.`,
   },
   "es-ES": {
     deletedToast: "Integrante eliminado.",
@@ -204,6 +224,14 @@ const PLANTELES_EXTRA: Record<
     deleteTitle: "¿Eliminar integrante?",
     deleteConfirmPre: "Se eliminará a",
     deleteConfirmPost: "y sus imágenes asociadas.",
+    selectAll: "Seleccionar todos",
+    selectedCount: (n) => `${n} ${n === 1 ? "seleccionado" : "seleccionados"}`,
+    deselectAll: "Deseleccionar",
+    deleteSelectedBtn: "Eliminar seleccionados",
+    batchDeleteTitle: (n) => `¿Eliminar ${n} integrantes?`,
+    batchDeleteDesc: (n) =>
+      `Se eliminarán ${n} integrantes seleccionados y sus imágenes asociadas. Esta acción no se puede deshacer.`,
+    batchDeletedToast: (n) => `Se eliminaron ${n} integrantes.`,
   },
   en: {
     deletedToast: "Member deleted.",
@@ -254,6 +282,14 @@ const PLANTELES_EXTRA: Record<
     deleteTitle: "Delete member?",
     deleteConfirmPre: "This will delete",
     deleteConfirmPost: "and their associated images.",
+    selectAll: "Select all",
+    selectedCount: (n) => `${n} selected`,
+    deselectAll: "Deselect",
+    deleteSelectedBtn: "Delete selected",
+    batchDeleteTitle: (n) => `Delete ${n} members?`,
+    batchDeleteDesc: (n) =>
+      `This will permanently delete ${n} selected members and their associated images.`,
+    batchDeletedToast: (n) => `Deleted ${n} members.`,
   },
 };
 
@@ -285,6 +321,7 @@ export function PlantelesManager({
   disciplines,
   categories,
   roles,
+  roleGroups,
   members,
   activeDisciplineId,
   activeCategoryId,
@@ -298,6 +335,7 @@ export function PlantelesManager({
   disciplines: Discipline[];
   categories: SquadCategory[];
   roles: DisciplineRole[];
+  roleGroups: DisciplineRoleGroup[];
   members: SquadMember[];
   activeDisciplineId: string | null;
   activeCategoryId: string | null;
@@ -322,6 +360,8 @@ export function PlantelesManager({
   const [deletingMember, setDeletingMember] = useState<SquadMember | null>(
     null
   );
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
 
   const [filter, setFilter] = useState<MemberFilter>("all");
   const [query, setQuery] = useState("");
@@ -341,6 +381,7 @@ export function PlantelesManager({
     categoriesInDiscipline.length > maxCategoriesPerDiscipline;
 
   function navigateTo(nextDiscId: string | null, nextCatId: string | null) {
+    setSelectedIds(new Set());
     const params = new URLSearchParams(searchParams.toString());
     if (nextDiscId) params.set("discipline", nextDiscId);
     else params.delete("discipline");
@@ -370,6 +411,27 @@ export function PlantelesManager({
       }
       toast.success(result.message ?? t.deletedToast);
       setDeletingMember(null);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      router.refresh();
+    });
+  }
+
+  function confirmBatchDelete() {
+    if (selectedVisibleIds.length === 0) return;
+    const targetIds = [...selectedVisibleIds];
+    startTransition(async () => {
+      const result = await deleteSquadMembersBatch(clubId, targetIds);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(result.message ?? t.batchDeletedToast(targetIds.length));
+      setSelectedIds(new Set());
+      setBatchDeleteOpen(false);
       router.refresh();
     });
   }
@@ -390,8 +452,38 @@ export function PlantelesManager({
   });
 
   const { players, staff } = sortSquadMembers(filtered);
+  const filteredIds = filtered.map((m) => m.id);
+  const filteredIdSet = new Set(filteredIds);
+  const selectedVisibleIds = Array.from(selectedIds).filter((id) =>
+    filteredIdSet.has(id)
+  );
+  const allVisibleSelected =
+    filteredIds.length > 0 && selectedVisibleIds.length === filteredIds.length;
+
+  function toggleOne(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAllVisible() {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) {
+        for (const id of filteredIds) next.delete(id);
+      } else {
+        for (const id of filteredIds) next.add(id);
+      }
+      return next;
+    });
+  }
 
   function renderMemberCard(m: SquadMember) {
+    const isSelected = selectedIds.has(m.id);
+    const formattedRole = formatSquadRoleForMember(m.position_or_role, m.gender);
     const age = calculateAge(m.birth_date);
     const hasProDetails = Boolean(
       m.birth_city ||
@@ -408,9 +500,18 @@ export function PlantelesManager({
     return (
       <div
         key={m.id}
-        className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-3.5 shadow-2xs sm:flex-row sm:items-center"
+        className={`flex flex-col justify-between gap-3 rounded-xl border bg-card p-3.5 shadow-2xs transition-colors sm:flex-row sm:items-center ${
+          isSelected ? "border-primary bg-primary/[0.03]" : "border-border"
+        }`}
       >
         <div className="flex min-w-0 items-center gap-3">
+          <input
+            type="checkbox"
+            checked={isSelected}
+            onChange={() => toggleOne(m.id)}
+            aria-label={`${m.first_name} ${m.last_name}`}
+            className="size-4 shrink-0 cursor-pointer accent-primary"
+          />
           <MemberAvatar member={m} />
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -432,7 +533,7 @@ export function PlantelesManager({
               )}
             </div>
             <p className="truncate text-xs text-muted-foreground">
-              {m.position_or_role || t.noRole}
+              {formattedRole || t.noRole}
               {age !== null ? ` · ${age} ${t.yearsOld}` : ""}
             </p>
           </div>
@@ -719,17 +820,61 @@ export function PlantelesManager({
                 ))}
               </div>
 
-              <div className="relative sm:w-64">
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t.searchPlaceholder}
-                  className="min-h-10 pl-8 sm:min-h-9"
-                  aria-label={t.searchAria}
-                />
+              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                {filtered.length > 0 && (
+                  <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground select-none hover:bg-muted/50 sm:min-h-9">
+                    <input
+                      type="checkbox"
+                      checked={allVisibleSelected}
+                      onChange={toggleAllVisible}
+                      className="size-4 accent-primary"
+                    />
+                    <span>{t.selectAll}</span>
+                  </label>
+                )}
+                <div className="relative flex-1 sm:w-64 sm:flex-none">
+                  <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t.searchPlaceholder}
+                    className="min-h-10 pl-8 sm:min-h-9"
+                    aria-label={t.searchAria}
+                  />
+                </div>
               </div>
             </div>
+
+            {selectedVisibleIds.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3.5 py-2.5">
+                <span className="text-xs font-semibold text-foreground">
+                  {t.selectedCount(selectedVisibleIds.length)}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-9 sm:min-h-8"
+                    disabled={pending}
+                    onClick={() => setSelectedIds(new Set())}
+                  >
+                    {t.deselectAll}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    className="min-h-9 sm:min-h-8"
+                    disabled={pending}
+                    onClick={() => setBatchDeleteOpen(true)}
+                  >
+                    <Trash2 className="size-3.5" />
+                    {t.deleteSelectedBtn}
+                  </Button>
+                </div>
+              </div>
+            )}
 
             {filtered.length === 0 ? (
               members.length === 0 ? (
@@ -831,6 +976,7 @@ export function PlantelesManager({
           clubId={clubId}
           discipline={activeDiscipline}
           roles={roles}
+          roleGroups={roleGroups}
           open={rolesOpen}
           onOpenChange={setRolesOpen}
         />
@@ -896,6 +1042,34 @@ export function PlantelesManager({
             <Button
               variant="destructive"
               onClick={confirmDeleteMember}
+              disabled={pending}
+            >
+              {pending && <Loader2 className="animate-spin" />}
+              {copy.common.delete}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={batchDeleteOpen}
+        onOpenChange={(o) => !o && !pending && setBatchDeleteOpen(false)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t.batchDeleteTitle(selectedVisibleIds.length)}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t.batchDeleteDesc(selectedVisibleIds.length)}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>
+              {copy.common.cancel}
+            </AlertDialogCancel>
+            <Button
+              variant="destructive"
+              onClick={confirmBatchDelete}
               disabled={pending}
             >
               {pending && <Loader2 className="animate-spin" />}

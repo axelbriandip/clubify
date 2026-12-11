@@ -8,10 +8,12 @@ import { SquadMemberCard } from "@/components/public/squad-member-card";
 import {
   DISCIPLINE_COLUMNS,
   DISCIPLINE_ROLE_COLUMNS,
+  DISCIPLINE_ROLE_GROUP_COLUMNS,
   SQUAD_CATEGORY_COLUMNS,
   SQUAD_MEMBER_COLUMNS,
   type Discipline,
   type DisciplineRole,
+  type DisciplineRoleGroup,
   type SquadCategory,
   type SquadMember,
 } from "@/lib/clubs";
@@ -56,7 +58,7 @@ export default async function PublicPlantelesPage({
   const copy = getPublicClubCopy(effectiveLocale);
 
   const supabase = await createClient();
-  const [{ data: disciplines }, { data: categories }, { data: roles }] =
+  const [{ data: disciplines }, { data: categories }, { data: roles }, { data: roleGroups }] =
     await Promise.all([
       supabase
         .from("disciplines")
@@ -79,11 +81,19 @@ export default async function PublicPlantelesPage({
         .order("display_order", { ascending: true })
         .order("id", { ascending: true })
         .returns<DisciplineRole[]>(),
+      supabase
+        .from("discipline_role_groups")
+        .select(DISCIPLINE_ROLE_GROUP_COLUMNS)
+        .eq("club_id", club.id)
+        .order("display_order", { ascending: true })
+        .order("id", { ascending: true })
+        .returns<DisciplineRoleGroup[]>(),
     ]);
 
   const disciplineList = disciplines ?? [];
   const categoryList = categories ?? [];
   const roleList = roles ?? [];
+  const roleGroupList = roleGroups ?? [];
 
   const { activeDisciplineId, activeCategoryId } = normalizePlantelParams(
     disciplineList,
@@ -106,7 +116,8 @@ export default async function PublicPlantelesPage({
   const { playerGroups, staff } = groupSquadForPublic(
     membersList,
     roleList,
-    activeDisciplineId
+    activeDisciplineId,
+    roleGroupList
   );
 
   const isPro = PLAN_LIMITS[club.plan_type].canUseDetailedPlayerProfile;

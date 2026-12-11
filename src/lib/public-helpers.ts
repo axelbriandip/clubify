@@ -4,12 +4,16 @@ import {
   VISIBLE_SECTION_KEYS,
   type AuthorityGender,
   type ClubStatus,
+  type DefaultNewsImageMode,
   type DisciplineRole,
+  type DisciplineRoleGroup,
+  type NewsItem,
   type PlanType,
   type SectionBannerKey,
   type SectionBannerSlot,
   type SectionBanners,
   type SquadMember,
+  type SquadMemberGender,
   type VisibleSectionKey,
   type VisibleSections,
 } from "@/lib/clubs";
@@ -32,7 +36,7 @@ import { normalizeTimeZone } from "@/lib/timezones";
 import { normalizeKnownPublicRoute } from "@/lib/public-routes";
 
 export const PUBLIC_CLUB_COLUMNS =
-  "id, name, short_name, slug, plan_type, status, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, featured_category_id, section_banner_url, section_banners, locale, timezone, default_theme, logo_on_light, logo_on_dark, footer_tagline, visible_sections";
+  "id, name, short_name, slug, plan_type, status, logo_original_url, logo_white_url, logo_black_url, primary_color, secondary_color, featured_category_id, section_banner_url, section_banners, locale, timezone, default_theme, logo_on_light, logo_on_dark, footer_tagline, visible_sections, default_news_image_mode, default_news_image_url";
 
 export type PublicClub = {
   id: string;
@@ -56,6 +60,8 @@ export type PublicClub = {
   logo_on_dark?: LogoOnDarkMode;
   footer_tagline?: string | null;
   visible_sections?: VisibleSections | null;
+  default_news_image_mode?: DefaultNewsImageMode;
+  default_news_image_url?: string | null;
 };
 
 export function pickClubCrest(
@@ -249,7 +255,7 @@ export function buildNewsWhatsAppMessage(params: {
     .trim()
     .toUpperCase();
   const cleanUrl = params.url.trim();
-  const lines: string[] = [`\u{1F4F0} *${cleanTitle}*`];
+  const lines: string[] = [`*${cleanTitle}*`];
 
   const cleanExcerpt = params.excerpt?.replace(/\*/g, "").trim();
   if (cleanExcerpt) {
@@ -405,15 +411,18 @@ function compareByName(a: SquadMember, b: SquadMember): number {
 }
 
 /**
- * Agrupa jugadores por posición siguiendo el `display_order` de `discipline_roles`
- * para la disciplina activa; luego textos legacy (`role_id === null` con texto),
+ * Agrupa jugadores por grupo de posición (`discipline_role_groups` cuando `group_id` está asignado),
+ * o por posición individual siguiendo el `display_order` de `discipline_roles`;
+ * luego textos legacy (`role_id === null` con texto),
  * y al final quienes no tienen posición (`Sin posición`).
+ * Adapta los encabezados al plural según el género de los integrantes de cada grupo.
  * Ordena el Cuerpo Técnico por `display_order` de su cargo y luego apellido.
  */
 export function groupSquadForPublic(
   members: SquadMember[],
   roles: DisciplineRole[],
-  disciplineId: string | null
+  disciplineId: string | null,
+  roleGroups: DisciplineRoleGroup[] = []
 ): {
   playerGroups: SquadPlayerGroup[];
   staff: SquadMember[];
@@ -425,6 +434,13 @@ export function groupSquadForPublic(
         (!disciplineId || r.discipline_id === disciplineId)
     )
     .sort((a, b) => a.display_order - b.display_order || a.id.localeCompare(b.id));
+
+  const disciplineGroups = roleGroups
+    .filter((g) => !disciplineId || g.discipline_id === disciplineId)
+    .sort((a, b) => a.display_order - b.display_order || a.id.localeCompare(b.id));
+  const groupMap = new Map<string, DisciplineRoleGroup>(
+    disciplineGroups.map((g) => [g.id, g])
+  );
 
   const staffRolesMap = new Map<string, DisciplineRole>(
     roles
@@ -441,15 +457,23 @@ export function groupSquadForPublic(
   );
 
   const players = members.filter((m) => m.member_type === "PLAYER");
+  const byGroupId = new Map<string, SquadMember[]>();
   const byRoleId = new Map<string, SquadMember[]>();
   const byLegacyText = new Map<string, SquadMember[]>();
   const unassigned: SquadMember[] = [];
 
   for (const player of players) {
-    if (player.role_id && playerRoleMap.has(player.role_id)) {
-      const list = byRoleId.get(player.role_id) ?? [];
-      list.push(player);
-      byRoleId.set(player.role_id, list);
+    const role = player.role_id ? playerRoleMap.get(player.role_id) : undefined;
+    if (role) {
+      if (role.group_id && groupMap.has(role.group_id)) {
+        const list = byGroupId.get(role.group_id) ?? [];
+        list.push(player);
+        byGroupId.set(role.group_id, list);
+      } else {
+        const list = byRoleId.get(role.id) ?? [];
+        list.push(player);
+        byRoleId.set(role.id, list);
+      }
     } else if (player.position_or_role && player.position_or_role.trim()) {
       const label = player.position_or_role.trim();
       const key = label.toLowerCase();
@@ -463,13 +487,27 @@ export function groupSquadForPublic(
 
   const playerGroups: SquadPlayerGroup[] = [];
 
+  for (const group of disciplineGroups) {
+    const groupMembers = byGroupId.get(group.id);
+    if (groupMembers && groupMembers.length > 0) {
+      const sorted = [...groupMembers].sort(compareMembersByNumberAndName);
+      playerGroups.push({
+        key: `group:${group.id}`,
+        label: formatSquadGroupHeading(group.name, sorted),
+        members: sorted,
+      });
+    }
+  }
+
   for (const role of playerRoles) {
+    if (role.group_id && groupMap.has(role.group_id)) continue;
     const groupMembers = byRoleId.get(role.id);
     if (groupMembers && groupMembers.length > 0) {
+      const sorted = [...groupMembers].sort(compareMembersByNumberAndName);
       playerGroups.push({
         key: `role:${role.id}`,
-        label: role.name,
-        members: [...groupMembers].sort(compareMembersByNumberAndName),
+        label: formatSquadGroupHeading(role.name, sorted),
+        members: sorted,
       });
     }
   }
@@ -478,10 +516,14 @@ export function groupSquadForPublic(
     a[0].localeCompare(b[0], "es", { sensitivity: "base" })
   );
   for (const [key, groupMembers] of legacyEntries) {
+    const sorted = [...groupMembers].sort(compareMembersByNumberAndName);
     playerGroups.push({
       key: `legacy:${key}`,
-      label: groupMembers[0].position_or_role!.trim(),
-      members: [...groupMembers].sort(compareMembersByNumberAndName),
+      label: formatSquadGroupHeading(
+        sorted[0].position_or_role!.trim(),
+        sorted
+      ),
+      members: sorted,
     });
   }
 
@@ -609,4 +651,277 @@ export function formatAuthorityRole(
     result = result.replace(entry.pattern, entry.forms[g]);
   }
   return result;
+}
+
+const SQUAD_ROLE_INFLECTIONS: Array<{
+  pattern: RegExp;
+  singular: Record<SquadMemberGender, string>;
+}> = [
+  {
+    pattern: /\barquer(?:o\/a|o|a)\b/gi,
+    singular: { M: "Arquero", F: "Arquera", N: "Arquero/a" },
+  },
+  {
+    pattern: /\bporter(?:o\/a|o|a)\b/gi,
+    singular: { M: "Portero", F: "Portera", N: "Portero/a" },
+  },
+  {
+    pattern: /\bdefensor(?:\/a|a)?\b/gi,
+    singular: { M: "Defensor", F: "Defensora", N: "Defensor/a" },
+  },
+  {
+    pattern: /\bdelanter(?:o\/a|o|a)\b/gi,
+    singular: { M: "Delantero", F: "Delantera", N: "Delantero/a" },
+  },
+  {
+    pattern: /\bzaguer(?:o\/a|o|a)\b/gi,
+    singular: { M: "Zaguero", F: "Zaguera", N: "Zaguero/a" },
+  },
+  {
+    pattern: /\bcarriler(?:o\/a|o|a)\b/gi,
+    singular: { M: "Carrilero", F: "Carrilera", N: "Carrilero/a" },
+  },
+  {
+    pattern: /\bextrem(?:o\/a|o|a)\b/gi,
+    singular: { M: "Extremo", F: "Extrema", N: "Extremo/a" },
+  },
+  {
+    pattern: /\bmarcador(?:\/a|a)?\b/gi,
+    singular: { M: "Marcador", F: "Marcadora", N: "Marcador/a" },
+  },
+  {
+    pattern: /\barmador(?:\/a|a)?\b/gi,
+    singular: { M: "Armador", F: "Armadora", N: "Armador/a" },
+  },
+  {
+    pattern: /\bopuest(?:o\/a|o|a)\b/gi,
+    singular: { M: "Opuesto", F: "Opuesta", N: "Opuesto/a" },
+  },
+  {
+    pattern: /\bdirector(?:\/a|a)?\b/gi,
+    singular: { M: "Director", F: "Directora", N: "Director/a" },
+  },
+  {
+    pattern: /\bpreparador(?:\/a|a)?\b/gi,
+    singular: { M: "Preparador", F: "Preparadora", N: "Preparador/a" },
+  },
+  {
+    pattern: /\bentrenador(?:\/a|a)?\b/gi,
+    singular: { M: "Entrenador", F: "Entrenadora", N: "Entrenador/a" },
+  },
+  {
+    pattern: /\bt[eé]cnic(?:o\/a|o|a)\b/gi,
+    singular: { M: "Técnico", F: "Técnica", N: "Técnico/a" },
+  },
+  {
+    pattern: /\bf[ií]sic(?:o\/a|o|a)\b/gi,
+    singular: { M: "Físico", F: "Física", N: "Físico/a" },
+  },
+  {
+    pattern: /\bkinesi[oó]log(?:o\/a|o|a)\b/gi,
+    singular: { M: "Kinesiólogo", F: "Kinesióloga", N: "Kinesiólogo/a" },
+  },
+  {
+    pattern: /\bm[eé]dic(?:o\/a|o|a)\b/gi,
+    singular: { M: "Médico", F: "Médica", N: "Médico/a" },
+  },
+];
+
+export function formatSquadRoleForMember(
+  role: string | null | undefined,
+  gender: SquadMemberGender | null | undefined = "M"
+): string | null {
+  const trimmed = role?.trim();
+  if (!trimmed) return null;
+  const g: SquadMemberGender =
+    gender === "F" || gender === "N" ? gender : "M";
+  let result = trimmed;
+  for (const entry of SQUAD_ROLE_INFLECTIONS) {
+    result = result.replace(entry.pattern, entry.singular[g]);
+  }
+  return result;
+}
+
+type GroupPluralMode = "M" | "F" | "MIXED";
+
+const SQUAD_GROUP_PLURALS: Array<{
+  pattern: RegExp;
+  forms: Record<GroupPluralMode, string>;
+}> = [
+  {
+    pattern: /\barquer(?:os\/as|os|as|o\/a|o|a)\b/gi,
+    forms: { M: "Arqueros", F: "Arqueras", MIXED: "Arqueros/as" },
+  },
+  {
+    pattern: /\bporter(?:os\/as|os|as|o\/a|o|a)\b/gi,
+    forms: { M: "Porteros", F: "Porteras", MIXED: "Porteros/as" },
+  },
+  {
+    pattern: /\bdefensor(?:es\/as|es|as|\/a|a)?\b/gi,
+    forms: { M: "Defensores", F: "Defensoras", MIXED: "Defensores/as" },
+  },
+  {
+    pattern: /\bdefensas?\b/gi,
+    forms: { M: "Defensas", F: "Defensas", MIXED: "Defensas" },
+  },
+  {
+    pattern: /\bmediocampistas?\b/gi,
+    forms: { M: "Mediocampistas", F: "Mediocampistas", MIXED: "Mediocampistas" },
+  },
+  {
+    pattern: /\bvolantes?\b/gi,
+    forms: { M: "Volantes", F: "Volantes", MIXED: "Volantes" },
+  },
+  {
+    pattern: /\bdelanter(?:os\/as|os|as|o\/a|o|a)\b/gi,
+    forms: { M: "Delanteros", F: "Delanteras", MIXED: "Delanteros/as" },
+  },
+  {
+    pattern: /\batacantes?\b/gi,
+    forms: { M: "Atacantes", F: "Atacantes", MIXED: "Atacantes" },
+  },
+  {
+    pattern: /\blaterales\b|\blateral\b/gi,
+    forms: { M: "Laterales", F: "Laterales", MIXED: "Laterales" },
+  },
+  {
+    pattern: /\bzaguer(?:os\/as|os|as|o\/a|o|a)\b/gi,
+    forms: { M: "Zagueros", F: "Zagueras", MIXED: "Zagueros/as" },
+  },
+  {
+    pattern: /\bcarriler(?:os\/as|os|as|o\/a|o|a)\b/gi,
+    forms: { M: "Carrileros", F: "Carrileras", MIXED: "Carrileros/as" },
+  },
+  {
+    pattern: /\bextrem(?:os\/as|os|as|o\/a|o|a)\b/gi,
+    forms: { M: "Extremos", F: "Extremas", MIXED: "Extremos/as" },
+  },
+  {
+    pattern: /\bmarcador(?:es\/as|es|as|\/a|a)?\b/gi,
+    forms: { M: "Marcadores", F: "Marcadoras", MIXED: "Marcadores/as" },
+  },
+  {
+    pattern: /\bgoleador(?:es\/as|es|as|\/a|a)?\b/gi,
+    forms: { M: "Goleadores", F: "Goleadoras", MIXED: "Goleadores/as" },
+  },
+  {
+    pattern: /\bjugador(?:es\/as|es|as|\/a|a)?\b/gi,
+    forms: { M: "Jugadores", F: "Jugadoras", MIXED: "Jugadores/as" },
+  },
+  {
+    pattern: /\barmador(?:es\/as|es|as|\/a|a)?\b/gi,
+    forms: { M: "Armadores", F: "Armadoras", MIXED: "Armadores/as" },
+  },
+  {
+    pattern: /\bopuest(?:os\/as|os|as|o\/a|o|a)\b/gi,
+    forms: { M: "Opuestos", F: "Opuestas", MIXED: "Opuestos/as" },
+  },
+  {
+    pattern: /\bbases?\b/gi,
+    forms: { M: "Bases", F: "Bases", MIXED: "Bases" },
+  },
+  {
+    pattern: /\bescoltas?\b/gi,
+    forms: { M: "Escoltas", F: "Escoltas", MIXED: "Escoltas" },
+  },
+  {
+    pattern: /\baleros?\b/gi,
+    forms: { M: "Aleros", F: "Aleros", MIXED: "Aleros" },
+  },
+  {
+    pattern: /\bp[ií]vots?\b/gi,
+    forms: { M: "Pívots", F: "Pívots", MIXED: "Pívots" },
+  },
+  {
+    pattern: /\bpilares\b|\bpilar\b/gi,
+    forms: { M: "Pilares", F: "Pilares", MIXED: "Pilares" },
+  },
+  {
+    pattern: /\bl[ií]beros?\b/gi,
+    forms: { M: "Líberos", F: "Líberos", MIXED: "Líberos" },
+  },
+  {
+    pattern: /\bcentrales\b|\bcentral\b/gi,
+    forms: { M: "Centrales", F: "Centrales", MIXED: "Centrales" },
+  },
+];
+
+export function formatSquadGroupHeading(
+  baseName: string,
+  members: Pick<SquadMember, "gender">[]
+): string {
+  const trimmed = baseName.trim();
+  if (!trimmed) return "";
+
+  const genders = new Set(
+    members.map((m) => (m.gender === "F" || m.gender === "N" ? m.gender : "M"))
+  );
+  let mode: GroupPluralMode = "M";
+  if (genders.size === 1) {
+    const only = Array.from(genders)[0];
+    mode = only === "F" ? "F" : only === "N" ? "MIXED" : "M";
+  } else if (genders.size > 1) {
+    mode = "MIXED";
+  }
+
+  let matched = false;
+  let result = trimmed;
+  for (const entry of SQUAD_GROUP_PLURALS) {
+    if (entry.pattern.test(result)) {
+      matched = true;
+      entry.pattern.lastIndex = 0;
+      result = result.replace(entry.pattern, entry.forms[mode]);
+    }
+  }
+
+  if (matched) return result;
+
+  // Si es una palabra simple no listada en singular terminada en vocal átona, pluralizamos suavemente;
+  // si ya termina en 's' o es compuesta personalizada, la respetamos intacta.
+  if (!trimmed.includes(" ") && /[aeo]$/i.test(trimmed)) {
+    return `${trimmed}s`;
+  }
+  return trimmed;
+}
+
+export function resolveNewsPhotos(
+  item: Pick<NewsItem, "image_url" | "gallery_images">
+): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+
+  if (Array.isArray(item.gallery_images)) {
+    for (const raw of item.gallery_images) {
+      const safe = sanitizeExternalHttpUrl(typeof raw === "string" ? raw : null);
+      if (!safe || seen.has(safe)) continue;
+      seen.add(safe);
+      out.push(safe);
+    }
+  }
+
+  const single = sanitizeExternalHttpUrl(item.image_url);
+  if (single && !seen.has(single)) {
+    if (out.length === 0) out.push(single);
+  }
+
+  return out;
+}
+
+export type ResolvedNewsCover =
+  | { kind: "photo" | "custom_default"; url: string }
+  | { kind: "auto_default"; url: null };
+
+export function resolveNewsCover(
+  club: Pick<PublicClub, "default_news_image_mode" | "default_news_image_url">,
+  item: Pick<NewsItem, "image_url" | "gallery_images">
+): ResolvedNewsCover {
+  const photos = resolveNewsPhotos(item);
+  if (photos.length > 0) {
+    return { kind: "photo", url: photos[0] };
+  }
+  const customUrl = sanitizeExternalHttpUrl(club.default_news_image_url);
+  if (club.default_news_image_mode === "CUSTOM" && customUrl) {
+    return { kind: "custom_default", url: customUrl };
+  }
+  return { kind: "auto_default", url: null };
 }

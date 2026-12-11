@@ -27,6 +27,7 @@ import { bulkImportSquadMembers } from "@/app/admin/club/[clubId]/planteles-acti
 import { getAdminClubCopy } from "@/lib/i18n/admin-club";
 import type { AppLocale } from "@/lib/i18n/types";
 import {
+  buildSquadTemplateFileName,
   downloadSquadTemplateCsv,
   downloadSquadTemplateXlsx,
   parseSquadImportFile,
@@ -93,6 +94,7 @@ const IMPORT_COPY: Record<AppLocale, ImportCopy> = {
       errorMissingFirstName: "Falta el nombre.",
       errorMissingLastName: "Falta el apellido.",
       errorInvalidMemberType: "Tipo inválido (usá JUGADOR o STAFF).",
+      warnInvalidGender: "Género inválido (usá M, F o N); se asignó M.",
       warnInvalidJersey:
         "Número de camiseta inválido (debe ser 0 a 99); se omitió.",
       warnJerseyIgnoredForStaff: "Cuerpo técnico no lleva dorsal; se omitió.",
@@ -138,6 +140,7 @@ const IMPORT_COPY: Record<AppLocale, ImportCopy> = {
       errorMissingFirstName: "Falta el nombre.",
       errorMissingLastName: "Falta el apellido.",
       errorInvalidMemberType: "Tipo no válido (usa JUGADOR o STAFF).",
+      warnInvalidGender: "Género no válido (usa M, F o N); se asignó M.",
       warnInvalidJersey:
         "Dorsal no válido (debe ser de 0 a 99); se ha omitido.",
       warnJerseyIgnoredForStaff: "El cuerpo técnico no lleva dorsal; se ha omitido.",
@@ -183,6 +186,7 @@ const IMPORT_COPY: Record<AppLocale, ImportCopy> = {
       errorMissingFirstName: "Missing first name.",
       errorMissingLastName: "Missing last name.",
       errorInvalidMemberType: "Invalid type (use JUGADOR/PLAYER or STAFF).",
+      warnInvalidGender: "Invalid gender (use M, F, or N); defaulted to M.",
       warnInvalidJersey: "Invalid jersey number (must be 0–99); skipped.",
       warnJerseyIgnoredForStaff: "Staff members don't use jersey numbers; skipped.",
       warnInvalidBirthDate:
@@ -315,7 +319,7 @@ export function SquadExcelImportDialog({
                 className="min-h-10 sm:min-h-8"
                 onClick={() =>
                   void downloadSquadTemplateXlsx(
-                    `plantilla-plantel.xlsx`,
+                    buildSquadTemplateFileName(categoryName, "xlsx"),
                     allowProFields
                   )
                 }
@@ -330,7 +334,7 @@ export function SquadExcelImportDialog({
                 className="min-h-10 sm:min-h-8"
                 onClick={() =>
                   downloadSquadTemplateCsv(
-                    `plantilla-plantel.csv`,
+                    buildSquadTemplateFileName(categoryName, "csv"),
                     allowProFields
                   )
                 }
@@ -427,7 +431,7 @@ export function SquadExcelImportDialog({
                             {r.rawPreview.first_name} {r.rawPreview.last_name}
                           </td>
                           <td className="px-2.5 py-1.5">
-                            {r.rawPreview.member_type}
+                            {r.rawPreview.member_type} · {r.rawPreview.gender}
                           </td>
                           <td className="px-2.5 py-1.5">
                             {r.rawPreview.position_or_role}

@@ -20,6 +20,7 @@ import { PLAN_LIMITS } from "@/lib/plan-limits";
 import { DOMINANT_SIDE_LABELS } from "@/lib/planteles";
 import { getPublicClubBySlug } from "@/lib/public-club";
 import {
+  formatSquadRoleForMember,
   getBannerImageStyle,
   isSectionVisible,
   resolveSectionBanner,
@@ -243,7 +244,7 @@ export default async function PublicMemberDetailPage({
                 </h1>
                 {member.position_or_role && (
                   <p className="mt-2 text-sm font-semibold tracking-wider text-slate-300 uppercase">
-                    {member.position_or_role}
+                    {formatSquadRoleForMember(member.position_or_role, member.gender)}
                   </p>
                 )}
               </div>

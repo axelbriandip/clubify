@@ -1,12 +1,13 @@
 import readXlsxFile, { type Row } from "read-excel-file/browser";
 import writeXlsxFile, { type Row as WriteRow } from "write-excel-file/browser";
-import type { DominantSide, MemberType } from "@/lib/clubs";
+import type { DominantSide, MemberType, SquadMemberGender } from "@/lib/clubs";
 
 export type SquadImportRowPayload = {
   rowNumber: number;
   member_type: MemberType;
   first_name: string;
   last_name: string;
+  gender: SquadMemberGender;
   position_or_role: string | null;
   jersey_number: number | null;
   birth_date: string | null;
@@ -24,6 +25,7 @@ export type ParsedSquadImportRow = {
   rawPreview: {
     first_name: string;
     last_name: string;
+    gender: SquadMemberGender;
     member_type: string;
     position_or_role: string;
   };
@@ -35,6 +37,7 @@ export type SquadImportLabels = {
   errorMissingFirstName: string;
   errorMissingLastName: string;
   errorInvalidMemberType: string;
+  warnInvalidGender: string;
   warnInvalidJersey: string;
   warnJerseyIgnoredForStaff: string;
   warnInvalidBirthDate: string;
@@ -45,10 +48,11 @@ export type SquadImportLabels = {
 const DEFAULT_IMPORT_LABELS: SquadImportLabels = {
   errorEmptyFile: "El archivo no tiene filas de datos.",
   errorMissingHeaders:
-    "Faltan columnas obligatorias: 'nombre' y 'apellido' en la primera fila.",
+    "No encontramos la fila de encabezados con las columnas obligatorias ('nombre' y 'apellido').",
   errorMissingFirstName: "Falta el nombre.",
   errorMissingLastName: "Falta el apellido.",
   errorInvalidMemberType: "Tipo inválido (usá JUGADOR o STAFF).",
+  warnInvalidGender: "Género inválido (usá M, F o N); se asignó M.",
   warnInvalidJersey: "Número de camiseta inválido (debe ser 0 a 99); se omitió.",
   warnJerseyIgnoredForStaff: "Cuerpo técnico no lleva dorsal; se omitió.",
   warnInvalidBirthDate:
@@ -90,7 +94,6 @@ function parseBirthDate(raw: unknown): { value: string | null; invalid: boolean 
     return { value: `${y}-${m}-${d}`, invalid: false };
   }
   const s = String(raw).trim();
-  // YYYY-MM-DD
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
     const d = new Date(`${s}T00:00:00Z`);
     if (!Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s) {
@@ -98,7 +101,6 @@ function parseBirthDate(raw: unknown): { value: string | null; invalid: boolean 
     }
     return { value: null, invalid: true };
   }
-  // DD/MM/YYYY or DD-MM-YYYY
   const dmy = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
   if (dmy) {
     const day = Number(dmy[1]);
@@ -138,6 +140,28 @@ function parseMemberType(raw: string): { value: MemberType | null; invalid: bool
     return { value: "STAFF", invalid: false };
   }
   return { value: null, invalid: true };
+}
+
+function parseGender(raw: string): {
+  value: SquadMemberGender;
+  invalid: boolean;
+} {
+  if (!raw) return { value: "M", invalid: false };
+  const norm = raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .trim();
+  if (norm === "M" || norm === "MASCULINO" || norm === "MALE" || norm === "H") {
+    return { value: "M", invalid: false };
+  }
+  if (norm === "F" || norm === "FEMENINO" || norm === "FEMALE") {
+    return { value: "F", invalid: false };
+  }
+  if (norm === "N" || norm === "NEUTRO" || norm === "NEUTRAL" || norm === "X") {
+    return { value: "N", invalid: false };
+  }
+  return { value: "M", invalid: true };
 }
 
 function parseDominantSide(
@@ -215,6 +239,9 @@ const HEADER_ALIASES: Record<string, string> = {
   apellido: "last_name",
   last_name: "last_name",
   surname: "last_name",
+  genero: "gender",
+  gender: "gender",
+  sexo: "gender",
   posicion: "position_or_role",
   cargo: "position_or_role",
   posicion_o_cargo: "position_or_role",
@@ -242,6 +269,30 @@ const HEADER_ALIASES: Record<string, string> = {
   bio: "biography",
   biography: "biography",
 };
+
+function findHeaderRow(rawRows: (Row | string[])[]): {
+  headerIndex: number;
+  colIndex: Record<string, number>;
+} | null {
+  const limit = Math.min(rawRows.length, 30);
+  for (let r = 0; r < limit; r++) {
+    const row = rawRows[r];
+    const colIndex: Record<string, number> = {};
+    row.forEach((cell, idx) => {
+      const strVal = cellToString(cell);
+      if (strVal.length > 40) return;
+      const norm = normalizeHeader(strVal);
+      const canonical = HEADER_ALIASES[norm];
+      if (canonical && colIndex[canonical] === undefined) {
+        colIndex[canonical] = idx;
+      }
+    });
+    if (colIndex.first_name !== undefined && colIndex.last_name !== undefined) {
+      return { headerIndex: r, colIndex };
+    }
+  }
+  return null;
+}
 
 export async function parseSquadImportFile(
   file: File,
@@ -272,23 +323,15 @@ export async function parseSquadImportFile(
     return { ok: false, error: l.errorEmptyFile };
   }
 
-  const headerRow = rawRows[0];
-  const colIndex: Record<string, number> = {};
-  headerRow.forEach((cell, idx) => {
-    const norm = normalizeHeader(cell);
-    const canonical = HEADER_ALIASES[norm];
-    if (canonical && colIndex[canonical] === undefined) {
-      colIndex[canonical] = idx;
-    }
-  });
-
-  if (colIndex.first_name === undefined || colIndex.last_name === undefined) {
+  const foundHeader = findHeaderRow(rawRows);
+  if (!foundHeader) {
     return { ok: false, error: l.errorMissingHeaders };
   }
 
+  const { headerIndex, colIndex } = foundHeader;
   const parsed: ParsedSquadImportRow[] = [];
 
-  for (let i = 1; i < rawRows.length; i++) {
+  for (let i = headerIndex + 1; i < rawRows.length; i++) {
     const row = rawRows[i];
     const hasAnyValue = row.some((c) => cellToString(c) !== "");
     if (!hasAnyValue) continue;
@@ -299,6 +342,7 @@ export async function parseSquadImportFile(
     const first_name = cellToString(get("first_name"));
     const last_name = cellToString(get("last_name"));
     const rawType = cellToString(get("member_type"));
+    const rawGender = cellToString(get("gender"));
     const position_or_role = cellToString(get("position_or_role")) || null;
     const rawJersey = cellToString(get("jersey_number"));
     const rawBirthDate = get("birth_date");
@@ -318,6 +362,12 @@ export async function parseSquadImportFile(
       errors.push(l.errorInvalidMemberType);
     }
     const member_type: MemberType = typeRes.value ?? "PLAYER";
+
+    const genderRes = parseGender(rawGender);
+    if (genderRes.invalid) {
+      warnings.push(l.warnInvalidGender);
+    }
+    const gender = genderRes.value;
 
     let jersey_number: number | null = null;
     if (rawJersey !== "") {
@@ -363,8 +413,8 @@ export async function parseSquadImportFile(
     const status: ParsedSquadImportRow["status"] = isError
       ? "error"
       : warnings.length > 0
-      ? "warning"
-      : "valid";
+        ? "warning"
+        : "valid";
 
     parsed.push({
       rowNumber: i + 1,
@@ -373,6 +423,7 @@ export async function parseSquadImportFile(
       rawPreview: {
         first_name: first_name || "—",
         last_name: last_name || "—",
+        gender,
         member_type,
         position_or_role: position_or_role || "—",
       },
@@ -383,6 +434,7 @@ export async function parseSquadImportFile(
             member_type,
             first_name,
             last_name,
+            gender,
             position_or_role,
             jersey_number,
             birth_date: birthRes.value,
@@ -401,11 +453,17 @@ export async function parseSquadImportFile(
   return { ok: true, rows: parsed };
 }
 
-function getTemplateRows(allowProFields: boolean): string[][] {
+function getTemplateData(allowProFields: boolean): {
+  introRows: string[][];
+  guideRow: string[];
+  headers: string[];
+  samples: string[][];
+} {
   const baseHeaders = [
     "tipo",
     "nombre",
     "apellido",
+    "genero",
     "posicion_o_cargo",
     "numero_camiseta",
     "fecha_nacimiento",
@@ -418,49 +476,127 @@ function getTemplateRows(allowProFields: boolean): string[][] {
   ];
   const headers = allowProFields ? [...baseHeaders, ...proHeaders] : baseHeaders;
 
-  const samplePlayerBase = [
+  const baseGuide = [
+    "Obligatoria (JUGADOR o STAFF)",
+    "Obligatoria",
+    "Obligatoria",
+    "Opcional (M, F o N · default M)",
+    "Opcional (ej. Delantero / DT)",
+    "Opcional (0-99, solo JUGADOR)",
+    "Opcional (AAAA-MM-DD o DD/MM/AAAA)",
+  ];
+  const proGuide = [
+    "Opcional (Plan Club/Pro)",
+    "Opcional (Plan Club/Pro)",
+    "Opcional (DERECHO/IZQUIERDO/AMBIDIESTRO)",
+    "Opcional (Plan Club/Pro)",
+  ];
+  const guideRow = allowProFields ? [...baseGuide, ...proGuide] : baseGuide;
+
+  const introRows = [
+    ["GREX:Club — Plantilla oficial de importación de Planteles"],
+    [
+      "Instrucciones: completá una persona por fila debajo de los encabezados. No renombres ni borres la fila de encabezados (tipo, nombre, apellido...). Podés borrar las filas de ejemplo antes de subir.",
+    ],
+    [],
+  ];
+
+  const samplePlayer1 = [
     "JUGADOR",
     "Mateo",
     "Fernández",
+    "M",
     "Delantero",
     "9",
     "2001-05-14",
+    ...(allowProFields
+      ? ["Córdoba", "Argentina", "DERECHO", "Goleador surgido de las inferiores."]
+      : []),
   ];
-  const samplePlayerPro = [
-    "Córdoba",
-    "Argentina",
-    "DERECHO",
-    "Goleador surgido de las inferiores.",
+  const samplePlayer2 = [
+    "JUGADOR",
+    "Lucía",
+    "Gómez",
+    "F",
+    "Arquera",
+    "1",
+    "2002-08-22",
+    ...(allowProFields
+      ? ["Rosario", "Argentina", "DERECHO", "Arquera titular del plantel."]
+      : []),
   ];
-  const sampleStaffBase = [
+  const sampleStaff = [
     "STAFF",
     "Carlos",
-    "Gómez",
+    "Paz",
+    "M",
     "Director Técnico",
     "",
     "1978-11-02",
+    ...(allowProFields ? ["Mendoza", "Argentina", "", ""] : []),
   ];
-  const sampleStaffPro = ["Rosario", "Argentina", "", ""];
 
-  return [
+  return {
+    introRows,
+    guideRow,
     headers,
-    allowProFields ? [...samplePlayerBase, ...samplePlayerPro] : samplePlayerBase,
-    allowProFields ? [...sampleStaffBase, ...sampleStaffPro] : sampleStaffBase,
-  ];
+    samples: [samplePlayer1, samplePlayer2, sampleStaff],
+  };
+}
+
+export function buildSquadTemplateFileName(
+  categoryName?: string | null,
+  ext: "xlsx" | "csv" = "xlsx"
+): string {
+  const slug = (categoryName ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const base = slug
+    ? `plantilla-plantel-${slug}`
+    : "plantilla-plantel-grexclub";
+  return `${base}.${ext}`;
 }
 
 export async function downloadSquadTemplateXlsx(
   fileName: string,
   allowProFields: boolean
 ): Promise<void> {
-  const rows = getTemplateRows(allowProFields);
-  const sheetData: WriteRow[] = rows.map((row, rowIndex) =>
-    row.map((val) => ({
+  const { introRows, guideRow, headers, samples } =
+    getTemplateData(allowProFields);
+
+  const sheetData: WriteRow[] = [
+    ...introRows.map((row) =>
+      row.map((val, idx) => ({
+        value: val,
+        type: String,
+        fontWeight: idx === 0 && row.length === 1 ? ("bold" as const) : undefined,
+        color: "#192484",
+      }))
+    ),
+    guideRow.map((val) => ({
       value: val,
       type: String,
-      fontWeight: rowIndex === 0 ? ("bold" as const) : undefined,
-    }))
-  );
+      color: "#52525B",
+      backgroundColor: "#F4F4F5",
+    })),
+    headers.map((val) => ({
+      value: val,
+      type: String,
+      fontWeight: "bold" as const,
+      color: "#FFFFFF",
+      backgroundColor: "#192484",
+    })),
+    ...samples.map((row) =>
+      row.map((val) => ({
+        value: val,
+        type: String,
+      }))
+    ),
+  ];
+
   await writeXlsxFile(sheetData).toFile(
     fileName.endsWith(".xlsx") ? fileName : `${fileName}.xlsx`
   );
@@ -470,7 +606,8 @@ export function downloadSquadTemplateCsv(
   fileName: string,
   allowProFields: boolean
 ): void {
-  const rows = getTemplateRows(allowProFields);
+  const { headers, samples } = getTemplateData(allowProFields);
+  const rows = [headers, ...samples];
   const escapeCsv = (cell: string) => {
     if (/[",\n\r;]/.test(cell)) {
       return `"${cell.replace(/"/g, '""')}"`;

@@ -273,15 +273,21 @@ export function MembershipForm({
 
       {/* 1. Encabezado de campaña */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Megaphone className="size-4 text-muted-foreground" />
-            {t.campaignTitle}
-          </CardTitle>
-          <CardDescription>
-            {t.campaignDescPre} <strong>{t.campaignDescBold}</strong>{" "}
-            {t.campaignDescPost}
-          </CardDescription>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Megaphone className="size-4 text-muted-foreground" />
+              {t.campaignTitle}
+            </CardTitle>
+            <CardDescription>
+              {t.campaignDescPre} <strong>{t.campaignDescBold}</strong>{" "}
+              {t.campaignDescPost}
+            </CardDescription>
+          </div>
+          <Button type="submit" variant="outline" size="sm" disabled={pending}>
+            {pending && <Loader2 className="animate-spin" />}
+            {copy.common.save}
+          </Button>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
@@ -312,12 +318,18 @@ export function MembershipForm({
 
       {/* 2. Beneficios */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Sparkles className="size-4 text-muted-foreground" />
-            {copy.sociosModule.benefitsTitle}
-          </CardTitle>
-          <CardDescription>{t.benefitsDesc}</CardDescription>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Sparkles className="size-4 text-muted-foreground" />
+              {copy.sociosModule.benefitsTitle}
+            </CardTitle>
+            <CardDescription>{t.benefitsDesc}</CardDescription>
+          </div>
+          <Button type="submit" variant="outline" size="sm" disabled={pending}>
+            {pending && <Loader2 className="animate-spin" />}
+            {copy.common.save}
+          </Button>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -415,6 +427,18 @@ export function MembershipForm({
                   </div>
                 </div>
               ))}
+              <div className="pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-10 sm:min-h-9"
+                  onClick={() => setBenefits((prev) => [...prev, ""])}
+                >
+                  <Plus />
+                  {copy.sociosModule.addBenefitBtn}
+                </Button>
+              </div>
             </div>
           )}
         </CardContent>
@@ -422,12 +446,18 @@ export function MembershipForm({
 
       {/* 3. Botón de asociación (CTA) */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <MessageCircle className="size-4 text-muted-foreground" />
-            {t.ctaTitle}
-          </CardTitle>
-          <CardDescription>{t.ctaDesc}</CardDescription>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <MessageCircle className="size-4 text-muted-foreground" />
+              {t.ctaTitle}
+            </CardTitle>
+            <CardDescription>{t.ctaDesc}</CardDescription>
+          </div>
+          <Button type="submit" variant="outline" size="sm" disabled={pending}>
+            {pending && <Loader2 className="animate-spin" />}
+            {copy.common.save}
+          </Button>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-1.5">
@@ -463,15 +493,22 @@ export function MembershipForm({
               </CardTitle>
               <CardDescription>{t.faqsDesc}</CardDescription>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-10 sm:min-h-9"
-              onClick={addFaq}
-            >
-              <Plus />
-              {copy.sociosModule.addFaqBtn}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-10 sm:min-h-9"
+                onClick={addFaq}
+              >
+                <Plus />
+                {copy.sociosModule.addFaqBtn}
+              </Button>
+              <Button type="submit" variant="outline" size="sm" disabled={pending}>
+                {pending && <Loader2 className="animate-spin" />}
+                {copy.common.save}
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -581,6 +618,20 @@ export function MembershipForm({
                 </div>
               </div>
             ))
+          )}
+          {faqs.length > 0 && (
+            <div className="pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-10 sm:min-h-9"
+                onClick={addFaq}
+              >
+                <Plus />
+                {copy.sociosModule.addFaqBtn}
+              </Button>
+            </div>
           )}
         </CardContent>
       </Card>

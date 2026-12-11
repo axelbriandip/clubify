@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ImageUpload } from "@/components/admin-club/image-upload";
+import { NewsGalleryUpload } from "@/components/admin-club/news-gallery-upload";
 import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-context";
 import {
   createNews,
@@ -28,6 +29,7 @@ import {
 import type { NewsCategory, NewsItem } from "@/lib/clubs";
 import { toClubDateTimeLocal } from "@/lib/format";
 import { DEFAULT_LOCALE, getAdminClubCopy, type AppLocale } from "@/lib/i18n";
+import { resolveNewsPhotos } from "@/lib/public-helpers";
 import { DEFAULT_TIME_ZONE, getTimeZoneShortLabel } from "@/lib/timezones";
 import { removeManagedAssets } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/client";
@@ -216,6 +218,7 @@ export function NewsFormDialog({
   newsItem,
   categories,
   maxCategories,
+  maxPhotosPerNews = 1,
   canFeatureNews = true,
   canScheduleNews = true,
   canUseCategoriesAndTags = true,
@@ -228,6 +231,7 @@ export function NewsFormDialog({
   newsItem: NewsItem | null;
   categories: NewsCategory[];
   maxCategories: number | null;
+  maxPhotosPerNews?: number;
   canFeatureNews?: boolean;
   canScheduleNews?: boolean;
   canUseCategoriesAndTags?: boolean;
@@ -259,15 +263,13 @@ export function NewsFormDialog({
   const isEdit = !!newsItem;
   const [title, setTitle] = useState(newsItem?.title ?? "");
   const [slug, setSlug] = useState(newsItem?.slug ?? "");
-  const [slugManual, setSlugManual] = useState(isEdit);
 
   const [categoryId, setCategoryId] = useState(newsItem?.category_id ?? "");
   const [catInlineOpen, setCatInlineOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
 
-  const [imageUrl, setImageUrl] = useState<string | null>(
-    newsItem?.image_url ?? null
-  );
+  const savedImages = newsItem ? resolveNewsPhotos(newsItem) : [];
+  const [galleryImages, setGalleryImages] = useState<string[]>(() => savedImages);
   const [tags, setTags] = useState<string[]>(newsItem?.tags ?? []);
   const [tagInput, setTagInput] = useState("");
 
@@ -275,7 +277,6 @@ export function NewsFormDialog({
   const [isPublished, setIsPublished] = useState(
     newsItem?.is_published ?? false
   );
-  const [showSlugEditor, setShowSlugEditor] = useState(isEdit);
 
   const sessionUploadsRef = useRef<string[]>([]);
 
@@ -370,9 +371,14 @@ export function NewsFormDialog({
         </DialogHeader>
 
         <form onSubmit={onSubmit} className="space-y-5">
-          <input type="hidden" name="slug_manual" value={slugManual ? "1" : "0"} />
+          <input type="hidden" name="slug_manual" value="0" />
+          <input type="hidden" name="slug" value={slug} />
           <input type="hidden" name="tags_json" value={JSON.stringify(tags)} />
-          {!showSlugEditor && <input type="hidden" name="slug" value={slug} />}
+          <input
+            type="hidden"
+            name="gallery_images_json"
+            value={JSON.stringify(galleryImages)}
+          />
 
           {/* 1. Contenido principal */}
           <div className="space-y-4 rounded-xl border border-border bg-muted/20 p-4">
@@ -390,7 +396,7 @@ export function NewsFormDialog({
                 onChange={(e) => {
                   const v = e.target.value;
                   setTitle(v);
-                  if (!slugManual) setSlug(slugify(v));
+                  if (!isEdit) setSlug(slugify(v));
                 }}
                 placeholder={t.titlePlaceholder}
               />
@@ -499,42 +505,11 @@ export function NewsFormDialog({
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">
-                  {t.publicLinkLabel}{" "}
-                  <code className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-foreground">
-                    /noticias/{slug || t.autoUrl}
-                  </code>
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => setShowSlugEditor((v) => !v)}
-                >
-                  {showSlugEditor ? t.hideUrlBtn : t.customUrlBtn}
-                </Button>
-              </div>
-              {showSlugEditor && (
-                <div className="space-y-1">
-                  <Label htmlFor="nw-slug" className="text-xs">
-                    {t.slugLabel}
-                  </Label>
-                  <Input
-                    id="nw-slug"
-                    name="slug"
-                    required
-                    pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                    title={t.slugTitle}
-                    value={slug}
-                    onChange={(e) => {
-                      setSlugManual(true);
-                      setSlug(e.target.value.toLowerCase());
-                    }}
-                  />
-                </div>
-              )}
+            <div className="text-xs text-muted-foreground">
+              {t.publicLinkLabel}{" "}
+              <code className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-foreground">
+                /noticias/{slug || t.autoUrl}
+              </code>
             </div>
 
             <div className="space-y-1.5">
@@ -566,18 +541,36 @@ export function NewsFormDialog({
               {t.step2}
             </p>
 
-            <ImageUpload
-              clubId={clubId}
-              module="news"
-              name="image_url"
-              label={t.coverLabel}
-              value={imageUrl}
-              savedUrl={newsItem?.image_url ?? null}
-              onChange={setImageUrl}
-              onSessionUpload={(url) => sessionUploadsRef.current.push(url)}
-              aspect="wide"
-              hint={t.coverHint}
-            />
+            {maxPhotosPerNews === 1 && galleryImages.length <= 1 ? (
+              <div className="space-y-2">
+                <ImageUpload
+                  clubId={clubId}
+                  module="news"
+                  name="image_url"
+                  label={t.coverLabel}
+                  value={galleryImages[0] ?? null}
+                  savedUrl={savedImages[0] ?? null}
+                  onChange={(url) => setGalleryImages(url ? [url] : [])}
+                  onSessionUpload={(url) => sessionUploadsRef.current.push(url)}
+                  aspect="wide"
+                  hint={t.coverHint}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  {adminLocale === "en"
+                    ? "Base Plan includes 1 photo per article. Club Plan unlocks up to 10 photos and Pro Plan up to 40 photos."
+                    : "Plan Base incluye 1 foto por noticia. Plan Club habilita hasta 10 fotos y Plan Pro hasta 40 fotos por noticia."}
+                </p>
+              </div>
+            ) : (
+              <NewsGalleryUpload
+                clubId={clubId}
+                images={galleryImages}
+                savedImages={savedImages}
+                maxPhotos={maxPhotosPerNews}
+                onChange={setGalleryImages}
+                onSessionUpload={(url) => sessionUploadsRef.current.push(url)}
+              />
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="nw-tag-input">{t.tagsLabel}</Label>
