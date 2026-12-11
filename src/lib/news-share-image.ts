@@ -9,6 +9,7 @@ import { getPublicClubBySlug } from "@/lib/public-club";
 import {
   getClubTheme,
   isDarkHexColor,
+  isSectionVisible,
   pickClubCrest,
   resolveNewsPhotos,
   sanitizeExternalHttpUrl,
@@ -134,6 +135,10 @@ export async function resolvePublicNewsShareContext(
 
   if (club.status === "SUSPENDIDO") {
     return { status: "suspended", club };
+  }
+
+  if (!isSectionVisible(club, "noticias")) {
+    return { status: "not_found" };
   }
 
   const supabase = await createClient();

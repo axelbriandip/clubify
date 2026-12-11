@@ -8,7 +8,6 @@ import {
   ClubThemeToggle,
   useClubTheme,
 } from "@/components/public/club-theme-shell";
-import { PublicClubLocaleSelector } from "@/components/shared/locale-selector";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -73,13 +72,13 @@ export function PublicNavbar({
     };
   }, []);
 
-  const { theme: clubMode } = useClubTheme();
+  const { theme: clubMode, themeVars } = useClubTheme();
   const basePath = `/${club.slug}`;
   const effectiveLocale = locale ?? club.locale ?? DEFAULT_LOCALE;
   const copy = getPublicClubCopy(effectiveLocale);
   const activeLogoUrl = pickClubCrest(club, clubMode);
   const darkLogoUrl = pickClubCrest(club, "dark");
-  const displayName = club.short_name || club.name;
+  const displayName = club.name;
 
   const clubSubLinks = [
     isSectionVisible(club, "quienes_somos") && {
@@ -166,7 +165,7 @@ export function PublicNavbar({
               {getClubInitials(club)}
             </span>
           )}
-          <span className="font-club-display truncate text-xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase sm:text-2xl">
+          <span className="font-club-display truncate text-base font-extrabold tracking-tight text-[var(--club-fg)] uppercase sm:text-xl md:text-2xl">
             {displayName}
           </span>
         </Link>
@@ -205,8 +204,8 @@ export function PublicNavbar({
               {copy.nav.club}
               <ChevronDown
                 className={cn(
-                  "h-3.5 w-3.5 text-slate-400 transition-transform duration-150",
-                  openDropdown === "club" && "rotate-180 text-slate-700"
+                  "h-3.5 w-3.5 text-[var(--club-fg-subtle)] transition-transform duration-150",
+                  openDropdown === "club" && "rotate-180 text-[var(--club-fg)]"
                 )}
               />
               <ActiveIndicator active={isClubActive} />
@@ -214,7 +213,7 @@ export function PublicNavbar({
 
             {openDropdown === "club" && (
               <div className="absolute top-full left-0 z-50 w-56 pt-1">
-                <div className="rounded-xl border border-slate-200/90 bg-white p-1.5 text-slate-800 shadow-xl">
+                <div className="rounded-xl border border-[var(--club-border)] bg-[var(--club-surface)] p-1.5 text-[var(--club-fg)] shadow-xl">
                   {clubSubLinks.map((sub) => {
                     const active = pathname === sub.href;
                     return (
@@ -226,13 +225,13 @@ export function PublicNavbar({
                           "block rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                           active
                             ? "font-semibold"
-                            : "text-slate-700 hover:bg-slate-50 hover:text-slate-950"
+                            : "text-[var(--club-fg-muted)] hover:bg-[var(--club-surface-alt)] hover:text-[var(--club-fg)]"
                         )}
                         style={
                           active
                             ? {
-                                backgroundColor: "var(--club-primary-soft)",
-                                color: "var(--club-accent-ink)",
+                                backgroundColor: "var(--club-soft-active)",
+                                color: "var(--club-accent)",
                               }
                             : undefined
                         }
@@ -267,8 +266,8 @@ export function PublicNavbar({
               {copy.nav.squads}
               <ChevronDown
                 className={cn(
-                  "h-3.5 w-3.5 text-slate-400 transition-transform duration-150",
-                  openDropdown === "planteles" && "rotate-180 text-slate-700"
+                  "h-3.5 w-3.5 text-[var(--club-fg-subtle)] transition-transform duration-150",
+                  openDropdown === "planteles" && "rotate-180 text-[var(--club-fg)]"
                 )}
               />
               <ActiveIndicator active={isPlantelesActive} />
@@ -281,14 +280,14 @@ export function PublicNavbar({
                   useMultiColPlanteles ? "w-[480px]" : "w-72"
                 )}
               >
-                <div className="max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200/90 bg-white p-3 text-slate-800 shadow-xl">
+                <div className="max-h-[70vh] overflow-y-auto rounded-xl border border-[var(--club-border)] bg-[var(--club-surface)] p-3 text-[var(--club-fg)] shadow-xl">
                   <Link
                     href={`${basePath}/planteles`}
                     onClick={() => setOpenDropdown(null)}
                     className="group mb-3 flex items-center justify-between rounded-lg px-3 py-2 text-sm font-bold transition-colors hover:opacity-90"
                     style={{
-                      backgroundColor: "var(--club-primary-soft)",
-                      color: "var(--club-accent-ink)",
+                      backgroundColor: "var(--club-soft-active)",
+                      color: "var(--club-accent)",
                     }}
                   >
                     <span>{copy.nav.viewAllSquads}</span>
@@ -298,7 +297,7 @@ export function PublicNavbar({
                   {disciplines.length > 0 && (
                     <div
                       className={cn(
-                        "border-t border-slate-100 pt-3",
+                        "border-t border-[var(--club-border-subtle)] pt-3",
                         useMultiColPlanteles
                           ? "grid grid-cols-2 gap-4"
                           : "space-y-3"
@@ -311,12 +310,12 @@ export function PublicNavbar({
                         return (
                           <div
                             key={disc.id}
-                            className="rounded-lg bg-slate-50/70 p-2.5"
+                            className="rounded-lg bg-[var(--club-surface-alt)] p-2.5"
                           >
                             <Link
                               href={`${basePath}/planteles?discipline=${disc.id}`}
                               onClick={() => setOpenDropdown(null)}
-                              className="flex items-center gap-2 px-1 py-1 text-xs font-extrabold tracking-wider text-slate-900 uppercase hover:underline"
+                              className="flex items-center gap-2 px-1 py-1 text-xs font-extrabold tracking-wider text-[var(--club-fg)] uppercase hover:underline"
                             >
                               <span
                                 className="inline-block h-3.5 w-1 shrink-0 rounded-full"
@@ -332,7 +331,7 @@ export function PublicNavbar({
                               <div
                                 className="mt-1.5 ml-1.5 space-y-0.5 border-l-2 pl-2.5"
                                 style={{
-                                  borderLeftColor: "var(--club-primary-border)",
+                                  borderLeftColor: "var(--club-border-active)",
                                 }}
                               >
                                 {cats.map((cat) => (
@@ -340,7 +339,7 @@ export function PublicNavbar({
                                     key={cat.id}
                                     href={`${basePath}/planteles?discipline=${disc.id}&category=${cat.id}`}
                                     onClick={() => setOpenDropdown(null)}
-                                    className="block rounded-md px-2 py-1 text-sm text-slate-700 transition-colors hover:bg-white hover:font-medium hover:text-slate-950"
+                                    className="block rounded-md px-2 py-1 text-sm text-[var(--club-fg-muted)] transition-colors hover:bg-[var(--club-surface)] hover:font-medium hover:text-[var(--club-fg)]"
                                   >
                                     {cat.name}
                                   </Link>
@@ -383,11 +382,6 @@ export function PublicNavbar({
           )}
 
           <div className="flex items-center gap-1.5 pl-2">
-            <PublicClubLocaleSelector
-              slug={club.slug}
-              locale={effectiveLocale}
-              ariaLabel="Language"
-            />
             <ClubThemeToggle
               lightLabel={copy.nav.switchToLight}
               darkLabel={copy.nav.switchToDark}
@@ -415,7 +409,12 @@ export function PublicNavbar({
             >
               <Menu className="h-5 w-5" />
             </SheetTrigger>
-            <SheetContent side="right" className="w-80 overflow-y-auto p-0">
+            <SheetContent
+              side="right"
+              style={themeVars}
+              data-club-theme={clubMode}
+              className="club-public-root w-80 overflow-y-auto border-l border-[var(--club-border)] bg-[var(--club-surface)] p-0 text-[var(--club-fg)]"
+            >
               <SheetHeader
                 className="club-stadium-pattern border-b-4 p-5 text-white"
                 style={{
@@ -441,20 +440,11 @@ export function PublicNavbar({
                       {getClubInitials(club)}
                     </span>
                   )}
-                  <span className="font-club-display truncate text-xl font-extrabold tracking-tight uppercase">
+                  <span className="font-club-display truncate text-lg font-extrabold tracking-tight uppercase">
                     {displayName}
                   </span>
                 </SheetTitle>
               </SheetHeader>
-
-              <div className="border-b border-[var(--club-border)] px-4 py-3">
-                <PublicClubLocaleSelector
-                  slug={club.slug}
-                  locale={effectiveLocale}
-                  ariaLabel="Language"
-                  className="w-full justify-center"
-                />
-              </div>
 
               <nav className="flex flex-col gap-1 p-4" aria-label={copy.nav.mobileMenuAria}>
                 <Link
@@ -463,11 +453,19 @@ export function PublicNavbar({
                   className={cn(
                     "rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors",
                     isInicioActive
-                      ? "bg-slate-900 text-white"
-                      : "text-slate-700 hover:bg-slate-100"
+                      ? "font-bold"
+                      : "text-[var(--club-fg-muted)] hover:bg-[var(--club-surface-alt)] hover:text-[var(--club-fg)]"
                   )}
+                  style={
+                    isInicioActive
+                      ? {
+                          backgroundColor: "var(--club-soft-active)",
+                          color: "var(--club-accent)",
+                        }
+                      : undefined
+                  }
                 >
-                  Inicio
+                  {copy.nav.home}
                 </Link>
 
                 {/* Acordeón Club */}
@@ -484,11 +482,11 @@ export function PublicNavbar({
                     className={cn(
                       "flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors",
                       isClubActive
-                        ? "bg-slate-100 text-slate-950"
-                        : "text-slate-700 hover:bg-slate-100"
+                        ? "bg-[var(--club-surface-alt)] text-[var(--club-fg)]"
+                        : "text-[var(--club-fg-muted)] hover:bg-[var(--club-surface-alt)] hover:text-[var(--club-fg)]"
                     )}
                   >
-                    <span>Club</span>
+                    <span>{copy.nav.club}</span>
                     <ChevronDown
                       className={cn(
                         "h-4 w-4 transition-transform",
@@ -499,7 +497,7 @@ export function PublicNavbar({
                   {mobileSection === "club" && (
                     <div
                       className="mt-1 ml-3 flex flex-col gap-1 border-l-2 pl-3"
-                      style={{ borderLeftColor: "var(--club-primary-border)" }}
+                      style={{ borderLeftColor: "var(--club-border-active)" }}
                     >
                       {clubSubLinks.map((sub) => (
                         <Link
@@ -509,9 +507,17 @@ export function PublicNavbar({
                           className={cn(
                             "rounded-lg px-3 py-2 text-sm transition-colors",
                             pathname === sub.href
-                              ? "bg-slate-900 font-semibold text-white"
-                              : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+                              ? "font-semibold"
+                              : "text-[var(--club-fg-muted)] hover:bg-[var(--club-surface-alt)] hover:text-[var(--club-fg)]"
                           )}
+                          style={
+                            pathname === sub.href
+                              ? {
+                                  backgroundColor: "var(--club-soft-active)",
+                                  color: "var(--club-accent)",
+                                }
+                              : undefined
+                          }
                         >
                           {sub.label}
                         </Link>
@@ -535,11 +541,11 @@ export function PublicNavbar({
                     className={cn(
                       "flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors",
                       isPlantelesActive
-                        ? "bg-slate-100 text-slate-950"
-                        : "text-slate-700 hover:bg-slate-100"
+                        ? "bg-[var(--club-surface-alt)] text-[var(--club-fg)]"
+                        : "text-[var(--club-fg-muted)] hover:bg-[var(--club-surface-alt)] hover:text-[var(--club-fg)]"
                     )}
                   >
-                    <span>Planteles</span>
+                    <span>{copy.nav.squads}</span>
                     <ChevronDown
                       className={cn(
                         "h-4 w-4 transition-transform",
@@ -550,18 +556,18 @@ export function PublicNavbar({
                   {mobileSection === "planteles" && (
                     <div
                       className="mt-1 ml-3 flex flex-col gap-1.5 border-l-2 pl-3"
-                      style={{ borderLeftColor: "var(--club-primary-border)" }}
+                      style={{ borderLeftColor: "var(--club-border-active)" }}
                     >
                       <Link
                         href={`${basePath}/planteles`}
                         onClick={closeMobileMenu}
                         className="rounded-lg px-3 py-2 text-sm font-bold"
                         style={{
-                          backgroundColor: "var(--club-primary-soft)",
-                          color: "var(--club-accent-ink)",
+                          backgroundColor: "var(--club-soft-active)",
+                          color: "var(--club-accent)",
                         }}
                       >
-                        Ver todos los planteles →
+                        {copy.nav.viewAllSquads}
                       </Link>
                       {disciplines.map((disc) => {
                         const cats = categories.filter(
@@ -574,7 +580,7 @@ export function PublicNavbar({
                               key={disc.id}
                               href={`${basePath}/planteles?discipline=${disc.id}`}
                               onClick={closeMobileMenu}
-                              className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-extrabold tracking-wider text-slate-800 uppercase hover:bg-slate-100"
+                              className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-extrabold tracking-wider text-[var(--club-fg)] uppercase hover:bg-[var(--club-surface-alt)]"
                             >
                               <span
                                 className="inline-block h-3 w-1 rounded-full"
@@ -590,7 +596,7 @@ export function PublicNavbar({
                         return (
                           <div
                             key={disc.id}
-                            className="rounded-lg bg-slate-50 p-1.5"
+                            className="rounded-lg bg-[var(--club-surface-alt)] p-1.5"
                           >
                             <button
                               type="button"
@@ -600,7 +606,7 @@ export function PublicNavbar({
                                   prev === disc.id ? null : disc.id
                                 )
                               }
-                              className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-xs font-extrabold tracking-wider text-slate-900 uppercase hover:bg-white"
+                              className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-xs font-extrabold tracking-wider text-[var(--club-fg)] uppercase hover:bg-[var(--club-surface)]"
                             >
                               <span className="flex items-center gap-2">
                                 <span
@@ -623,7 +629,7 @@ export function PublicNavbar({
                               <div
                                 className="mt-1 ml-2.5 flex flex-col gap-0.5 border-l-2 pl-2.5"
                                 style={{
-                                  borderLeftColor: "var(--club-primary-border)",
+                                  borderLeftColor: "var(--club-border-active)",
                                 }}
                               >
                                 {cats.map((cat) => (
@@ -631,7 +637,7 @@ export function PublicNavbar({
                                     key={cat.id}
                                     href={`${basePath}/planteles?discipline=${disc.id}&category=${cat.id}`}
                                     onClick={closeMobileMenu}
-                                    className="rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-white hover:text-slate-950"
+                                    className="rounded-md px-2 py-1.5 text-sm text-[var(--club-fg-muted)] hover:bg-[var(--club-surface)] hover:text-[var(--club-fg)]"
                                   >
                                     {cat.name}
                                   </Link>
@@ -653,9 +659,17 @@ export function PublicNavbar({
                   className={cn(
                     "rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors",
                     isNoticiasActive
-                      ? "bg-slate-900 text-white"
-                      : "text-slate-700 hover:bg-slate-100"
+                      ? "font-bold"
+                      : "text-[var(--club-fg-muted)] hover:bg-[var(--club-surface-alt)] hover:text-[var(--club-fg)]"
                   )}
+                  style={
+                    isNoticiasActive
+                      ? {
+                          backgroundColor: "var(--club-soft-active)",
+                          color: "var(--club-accent)",
+                        }
+                      : undefined
+                  }
                 >
                   {copy.nav.news}
                 </Link>
@@ -668,9 +682,17 @@ export function PublicNavbar({
                   className={cn(
                     "rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors",
                     isSociosActive
-                      ? "bg-slate-900 text-white"
-                      : "text-slate-700 hover:bg-slate-100"
+                      ? "font-bold"
+                      : "text-[var(--club-fg-muted)] hover:bg-[var(--club-surface-alt)] hover:text-[var(--club-fg)]"
                   )}
+                  style={
+                    isSociosActive
+                      ? {
+                          backgroundColor: "var(--club-soft-active)",
+                          color: "var(--club-accent)",
+                        }
+                      : undefined
+                  }
                 >
                   {copy.nav.membership}
                 </Link>

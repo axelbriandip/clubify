@@ -5,6 +5,8 @@ import { LinkButton } from "@/components/ui/link-button";
 import { StatCard } from "@/components/superadmin/stat-card";
 import { ClubsFilters } from "@/components/superadmin/clubs-filters";
 import { ClubsTable, type ClubRow } from "@/components/superadmin/clubs-table";
+import { PlatformAnalyticsCard } from "@/components/superadmin/platform-analytics-card";
+import { getPlatformAnalyticsSummary } from "@/lib/analytics";
 import { requireSuperAdmin } from "@/lib/auth-guard";
 import { createClient } from "@/lib/supabase/server";
 import { CLUB_COLUMNS, type Club } from "@/lib/clubs";
@@ -29,6 +31,7 @@ async function ClubsOverview({ searchParams }: { searchParams: SearchParams }) {
   ]);
 
   const clubs = clubsData ?? [];
+  const analyticsSummary = await getPlatformAnalyticsSummary(supabase, clubs);
   const adminByClub = new Map(
     (admins ?? []).map((a) => [a.club_id as string, a.email as string | null])
   );
@@ -58,6 +61,8 @@ async function ClubsOverview({ searchParams }: { searchParams: SearchParams }) {
         <StatCard label="En Trial" value={stats.trial} icon={Clock} tone="amber" />
         <StatCard label="Suspendidos" value={stats.suspended} icon={PauseCircle} tone="red" />
       </div>
+
+      <PlatformAnalyticsCard summary={analyticsSummary} />
 
       <Card>
         <CardContent className="space-y-4">

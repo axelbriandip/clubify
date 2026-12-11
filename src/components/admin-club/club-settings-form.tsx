@@ -724,30 +724,32 @@ export function ClubSettingsForm({
           </div>
 
           <div className="grid gap-2.5 sm:grid-cols-2">
-            {VISIBLE_SECTION_KEYS.map((key: VisibleSectionKey) => {
-              const checked = visibleSections[key] !== false;
-              return (
-                <label
-                  key={key}
-                  className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2 text-sm transition-colors hover:bg-muted/40"
-                >
-                  <span className="font-medium text-foreground">
-                    {copy.settings.sectionLabels[key]}
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={(e) =>
-                      setVisibleSections((prev) => ({
-                        ...prev,
-                        [key]: e.target.checked,
-                      }))
-                    }
-                    className="size-4 accent-primary"
-                  />
-                </label>
-              );
-            })}
+            {VISIBLE_SECTION_KEYS.filter((key) => key !== "sponsors").map(
+              (key: VisibleSectionKey) => {
+                const checked = visibleSections[key] !== false;
+                return (
+                  <label
+                    key={key}
+                    className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2 text-sm transition-colors hover:bg-muted/40"
+                  >
+                    <span className="font-medium text-foreground">
+                      {copy.settings.sectionLabels[key]}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) =>
+                        setVisibleSections((prev) => ({
+                          ...prev,
+                          [key]: e.target.checked,
+                        }))
+                      }
+                      className="size-4 accent-primary"
+                    />
+                  </label>
+                );
+              }
+            )}
           </div>
 
           {visibleSections.quienes_somos === false &&

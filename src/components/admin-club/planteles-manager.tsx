@@ -7,8 +7,10 @@ import {
   Briefcase,
   ExternalLink,
   FileSpreadsheet,
+  FolderPlus,
   Layers,
   Loader2,
+  MoveRight,
   Pencil,
   Plus,
   Search,
@@ -38,7 +40,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { DisciplineRolesDialog } from "@/components/admin-club/discipline-roles-dialog";
 import { DisciplinesDialog } from "@/components/admin-club/disciplines-dialog";
@@ -49,6 +60,7 @@ import { useAdminClubLocale } from "@/components/admin-club/admin-club-locale-co
 import {
   deleteSquadMember,
   deleteSquadMembersBatch,
+  reassignSquadMembersCategoryBatch,
 } from "@/app/admin/club/[clubId]/planteles-actions";
 import type {
   Discipline,
@@ -115,6 +127,18 @@ const PLANTELES_EXTRA: Record<
     batchDeleteTitle: (n: number) => string;
     batchDeleteDesc: (n: number) => string;
     batchDeletedToast: (n: number) => string;
+    multiCatBadge: (n: number) => string;
+    moveBatchBtn: string;
+    addBatchBtn: string;
+    batchMoveTitle: (n: number) => string;
+    batchAddTitle: (n: number) => string;
+    batchMoveDesc: string;
+    batchAddDesc: string;
+    targetCategoryLabel: string;
+    applyActionBtn: string;
+    removeFromCatBtn: string;
+    deleteFromClubBtn: string;
+    deleteMultiCatDesc: (n: number) => string;
   }
 > = {
   "es-AR": {
@@ -174,6 +198,21 @@ const PLANTELES_EXTRA: Record<
     batchDeleteDesc: (n) =>
       `Se eliminarán ${n} integrantes seleccionados y sus imágenes asociadas. Esta acción no se puede deshacer.`,
     batchDeletedToast: (n) => `Se eliminaron ${n} integrantes.`,
+    multiCatBadge: (n) => `${n} categorías`,
+    moveBatchBtn: "Mover a categoría",
+    addBatchBtn: "Sumar a categoría",
+    batchMoveTitle: (n) => `Mover ${n} ${n === 1 ? "integrante" : "integrantes"}`,
+    batchAddTitle: (n) => `Sumar ${n} ${n === 1 ? "integrante" : "integrantes"} a otra categoría`,
+    batchMoveDesc:
+      "Se quitarán de la categoría actual y quedarán asignados a la categoría destino.",
+    batchAddDesc:
+      "Mantendrán su lugar en la categoría actual y además aparecerán en la categoría destino.",
+    targetCategoryLabel: "Categoría destino",
+    applyActionBtn: "Confirmar",
+    removeFromCatBtn: "Quitar solo de esta categoría",
+    deleteFromClubBtn: "Eliminar definitivamente del club",
+    deleteMultiCatDesc: (n) =>
+      `Este integrante figura en ${n} categorías. Podés quitarlo solo de la categoría actual o eliminarlo por completo del club.`,
   },
   "es-ES": {
     deletedToast: "Integrante eliminado.",
@@ -232,6 +271,21 @@ const PLANTELES_EXTRA: Record<
     batchDeleteDesc: (n) =>
       `Se eliminarán ${n} integrantes seleccionados y sus imágenes asociadas. Esta acción no se puede deshacer.`,
     batchDeletedToast: (n) => `Se eliminaron ${n} integrantes.`,
+    multiCatBadge: (n) => `${n} categorías`,
+    moveBatchBtn: "Mover a categoría",
+    addBatchBtn: "Añadir a categoría",
+    batchMoveTitle: (n) => `Mover ${n} ${n === 1 ? "integrante" : "integrantes"}`,
+    batchAddTitle: (n) => `Añadir ${n} ${n === 1 ? "integrante" : "integrantes"} a otra categoría`,
+    batchMoveDesc:
+      "Se quitarán de la categoría actual y quedarán asignados a la categoría destino.",
+    batchAddDesc:
+      "Mantendrán su lugar en la categoría actual y además aparecerán en la categoría destino.",
+    targetCategoryLabel: "Categoría destino",
+    applyActionBtn: "Confirmar",
+    removeFromCatBtn: "Quitar solo de esta categoría",
+    deleteFromClubBtn: "Eliminar definitivamente del club",
+    deleteMultiCatDesc: (n) =>
+      `Este integrante figura en ${n} categorías. Puedes quitarlo solo de la categoría actual o eliminarlo por completo del club.`,
   },
   en: {
     deletedToast: "Member deleted.",
@@ -290,6 +344,21 @@ const PLANTELES_EXTRA: Record<
     batchDeleteDesc: (n) =>
       `This will permanently delete ${n} selected members and their associated images.`,
     batchDeletedToast: (n) => `Deleted ${n} members.`,
+    multiCatBadge: (n) => `${n} categories`,
+    moveBatchBtn: "Move to category",
+    addBatchBtn: "Add to category",
+    batchMoveTitle: (n) => `Move ${n} ${n === 1 ? "member" : "members"}`,
+    batchAddTitle: (n) => `Add ${n} ${n === 1 ? "member" : "members"} to another category`,
+    batchMoveDesc:
+      "They will be removed from the current category and assigned to the target category.",
+    batchAddDesc:
+      "They will stay in the current category and also appear in the target category.",
+    targetCategoryLabel: "Target category",
+    applyActionBtn: "Confirm",
+    removeFromCatBtn: "Remove from this category only",
+    deleteFromClubBtn: "Delete permanently from club",
+    deleteMultiCatDesc: (n) =>
+      `This member appears in ${n} categories. You can remove them from this category only or delete them permanently from the club.`,
   },
 };
 
@@ -323,6 +392,7 @@ export function PlantelesManager({
   roles,
   roleGroups,
   members,
+  memberCategoryIdsMap,
   activeDisciplineId,
   activeCategoryId,
   maxDisciplines,
@@ -337,6 +407,7 @@ export function PlantelesManager({
   roles: DisciplineRole[];
   roleGroups: DisciplineRoleGroup[];
   members: SquadMember[];
+  memberCategoryIdsMap: Record<string, string[]>;
   activeDisciplineId: string | null;
   activeCategoryId: string | null;
   maxDisciplines: number | null;
@@ -362,6 +433,10 @@ export function PlantelesManager({
   );
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
+  const [batchReassignMode, setBatchReassignMode] = useState<"move" | "add" | null>(
+    null
+  );
+  const [targetCategoryId, setTargetCategoryId] = useState("");
 
   const [filter, setFilter] = useState<MemberFilter>("all");
   const [query, setQuery] = useState("");
@@ -400,11 +475,16 @@ export function PlantelesManager({
     navigateTo(activeDiscipline?.id ?? null, id);
   }
 
-  function confirmDeleteMember() {
+  function confirmDeleteMember(scope: "category" | "club") {
     if (!deletingMember) return;
     const id = deletingMember.id;
     startTransition(async () => {
-      const result = await deleteSquadMember(clubId, id);
+      const result = await deleteSquadMember(
+        clubId,
+        id,
+        activeCategory?.id ?? null,
+        scope
+      );
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -416,6 +496,39 @@ export function PlantelesManager({
         next.delete(id);
         return next;
       });
+      router.refresh();
+    });
+  }
+
+  function openBatchReassign(mode: "move" | "add") {
+    const firstOther =
+      categories.find((c) => c.id !== activeCategory?.id)?.id ??
+      activeCategory?.id ??
+      "";
+    setTargetCategoryId(firstOther);
+    setBatchReassignMode(mode);
+  }
+
+  function confirmBatchReassign() {
+    if (!batchReassignMode || !activeCategory || !targetCategoryId) return;
+    if (selectedVisibleIds.length === 0) return;
+    const targetIds = [...selectedVisibleIds];
+    const mode = batchReassignMode;
+    startTransition(async () => {
+      const result = await reassignSquadMembersCategoryBatch(
+        clubId,
+        targetIds,
+        activeCategory.id,
+        targetCategoryId,
+        mode
+      );
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(result.message ?? t.deletedToast);
+      setSelectedIds(new Set());
+      setBatchReassignMode(null);
       router.refresh();
     });
   }
@@ -529,6 +642,11 @@ export function PlantelesManager({
                   className="border-violet-200 bg-violet-50 text-[10px] text-violet-700 dark:border-violet-800/60 dark:bg-violet-950/50 dark:text-violet-300"
                 >
                   {t.proBadge}
+                </Badge>
+              )}
+              {(memberCategoryIdsMap[m.id]?.length ?? 1) > 1 && (
+                <Badge variant="outline" className="text-[10px]">
+                  {t.multiCatBadge(memberCategoryIdsMap[m.id].length)}
                 </Badge>
               )}
             </div>
@@ -861,6 +979,32 @@ export function PlantelesManager({
                   >
                     {t.deselectAll}
                   </Button>
+                  {categories.length > 1 && (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="min-h-9 sm:min-h-8"
+                        disabled={pending}
+                        onClick={() => openBatchReassign("move")}
+                      >
+                        <MoveRight className="size-3.5" />
+                        {t.moveBatchBtn}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="min-h-9 sm:min-h-8"
+                        disabled={pending}
+                        onClick={() => openBatchReassign("add")}
+                      >
+                        <FolderPlus className="size-3.5" />
+                        {t.addBatchBtn}
+                      </Button>
+                    </>
+                  )}
                   <Button
                     type="button"
                     variant="destructive"
@@ -1003,6 +1147,11 @@ export function PlantelesManager({
           categories={categories}
           roles={roles}
           defaultCategoryId={activeCategory.id}
+          memberCategoryIds={
+            memberDialog === "new"
+              ? [activeCategory.id]
+              : (memberCategoryIdsMap[memberDialog.id] ?? [memberDialog.category_id])
+          }
           member={memberDialog === "new" ? null : memberDialog}
           open
           onOpenChange={(o) => !o && setMemberDialog(null)}
@@ -1025,31 +1174,125 @@ export function PlantelesManager({
         onOpenChange={(o) => !o && setDeletingMember(null)}
       >
         <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t.deleteTitle}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t.deleteConfirmPre}{" "}
-              <strong className="text-foreground">
-                {deletingMember?.first_name} {deletingMember?.last_name}
-              </strong>{" "}
-              {t.deleteConfirmPost}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>
-              {copy.common.cancel}
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              onClick={confirmDeleteMember}
-              disabled={pending}
-            >
-              {pending && <Loader2 className="animate-spin" />}
-              {copy.common.delete}
-            </Button>
-          </AlertDialogFooter>
+          {(() => {
+            const catCount = deletingMember
+              ? (memberCategoryIdsMap[deletingMember.id]?.length ?? 1)
+              : 1;
+            const isMultiCat = catCount > 1;
+            return (
+              <>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t.deleteTitle}</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {isMultiCat ? (
+                      t.deleteMultiCatDesc(catCount)
+                    ) : (
+                      <>
+                        {t.deleteConfirmPre}{" "}
+                        <strong className="text-foreground">
+                          {deletingMember?.first_name}{" "}
+                          {deletingMember?.last_name}
+                        </strong>{" "}
+                        {t.deleteConfirmPost}
+                      </>
+                    )}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="flex-col gap-2 sm:flex-row">
+                  <AlertDialogCancel disabled={pending}>
+                    {copy.common.cancel}
+                  </AlertDialogCancel>
+                  {isMultiCat ? (
+                    <>
+                      <Button
+                        variant="outline"
+                        onClick={() => confirmDeleteMember("category")}
+                        disabled={pending}
+                      >
+                        {pending && <Loader2 className="animate-spin" />}
+                        {t.removeFromCatBtn}
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        onClick={() => confirmDeleteMember("club")}
+                        disabled={pending}
+                      >
+                        {pending && <Loader2 className="animate-spin" />}
+                        {t.deleteFromClubBtn}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      variant="destructive"
+                      onClick={() => confirmDeleteMember("club")}
+                      disabled={pending}
+                    >
+                      {pending && <Loader2 className="animate-spin" />}
+                      {copy.common.delete}
+                    </Button>
+                  )}
+                </AlertDialogFooter>
+              </>
+            );
+          })()}
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog
+        open={!!batchReassignMode}
+        onOpenChange={(o) => !o && !pending && setBatchReassignMode(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {batchReassignMode === "move"
+                ? t.batchMoveTitle(selectedVisibleIds.length)
+                : t.batchAddTitle(selectedVisibleIds.length)}
+            </DialogTitle>
+            <DialogDescription>
+              {batchReassignMode === "move" ? t.batchMoveDesc : t.batchAddDesc}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="batch-target-cat">{t.targetCategoryLabel}</Label>
+            <NativeSelect
+              id="batch-target-cat"
+              value={targetCategoryId}
+              onChange={(e) => setTargetCategoryId(e.target.value)}
+            >
+              {categories
+                .filter((c) => c.id !== activeCategory?.id)
+                .map((c) => {
+                  const discName =
+                    disciplines.find((d) => d.id === c.discipline_id)?.name ?? "";
+                  return (
+                    <option key={c.id} value={c.id}>
+                      {discName ? `${discName} — ${c.name}` : c.name}
+                    </option>
+                  );
+                })}
+            </NativeSelect>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={() => setBatchReassignMode(null)}
+            >
+              {copy.common.cancel}
+            </Button>
+            <Button
+              type="button"
+              disabled={pending || !targetCategoryId || targetCategoryId === activeCategory?.id}
+              onClick={confirmBatchReassign}
+            >
+              {pending && <Loader2 className="animate-spin" />}
+              {t.applyActionBtn}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <AlertDialog
         open={batchDeleteOpen}
         onOpenChange={(o) => !o && !pending && setBatchDeleteOpen(false)}

@@ -178,6 +178,7 @@ export function ContactMessageForm({
               onChange={(e) => setName(e.target.value)}
               placeholder={copy.namePlaceholder}
               disabled={pending}
+              className="border-[var(--club-border)] bg-[var(--club-surface-alt)]/50 text-[var(--club-fg)] placeholder:text-[var(--club-fg-subtle)]"
             />
           </div>
 
@@ -193,6 +194,7 @@ export function ContactMessageForm({
               onChange={(e) => setSenderEmail(e.target.value)}
               placeholder={copy.emailPlaceholder}
               disabled={pending}
+              className="border-[var(--club-border)] bg-[var(--club-surface-alt)]/50 text-[var(--club-fg)] placeholder:text-[var(--club-fg-subtle)]"
             />
           </div>
         </div>
@@ -206,6 +208,7 @@ export function ContactMessageForm({
             onChange={(e) => setSubject(e.target.value)}
             placeholder={copy.subjectPlaceholder}
             disabled={pending}
+            className="border-[var(--club-border)] bg-[var(--club-surface-alt)]/50 text-[var(--club-fg)] placeholder:text-[var(--club-fg-subtle)]"
           />
         </div>
 
@@ -219,7 +222,7 @@ export function ContactMessageForm({
             onChange={(e) => setMessage(e.target.value)}
             placeholder={copy.messagePlaceholder}
             disabled={pending}
-            className="min-h-[160px] flex-1 resize-none overflow-y-auto"
+            className="min-h-[160px] flex-1 resize-none overflow-y-auto border-[var(--club-border)] bg-[var(--club-surface-alt)]/50 text-[var(--club-fg)] placeholder:text-[var(--club-fg-subtle)]"
           />
         </div>
 

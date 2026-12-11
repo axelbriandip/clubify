@@ -369,8 +369,8 @@ export async function deleteSquadCategory(
   if (!existing) return { ok: false, error: "La categoría no existe." };
 
   const { count } = await ctx.supabase
-    .from("squad_members")
-    .select("id", { count: "exact", head: true })
+    .from("squad_member_categories")
+    .select("member_id", { count: "exact", head: true })
     .eq("club_id", clubId)
     .eq("category_id", categoryId);
 
@@ -1032,18 +1032,24 @@ export async function createSquadMember(
   });
   if (!parsed.ok) return parsed;
 
-  const { data: category } = await ctx.supabase
+  const { data: validCategories } = await ctx.supabase
     .from("categories")
     .select("id, discipline_id")
-    .eq("id", parsed.data.category_id)
+    .in("id", parsed.data.category_ids)
     .eq("club_id", clubId)
-    .maybeSingle<{ id: string; discipline_id: string }>();
-  if (!category) {
+    .returns<{ id: string; discipline_id: string }[]>();
+
+  const validCatMap = new Map((validCategories ?? []).map((c) => [c.id, c]));
+  const orderedCategoryIds = parsed.data.category_ids.filter((id) =>
+    validCatMap.has(id)
+  );
+  if (orderedCategoryIds.length !== parsed.data.category_ids.length) {
     return {
       ok: false,
-      error: "La categoría seleccionada no pertenece a este club.",
+      error: "Alguna de las categorías seleccionadas no pertenece a este club.",
     };
   }
+  const category = validCatMap.get(orderedCategoryIds[0])!;
 
   const roleRes = await resolveMemberRole(
     ctx,
@@ -1054,23 +1060,47 @@ export async function createSquadMember(
   );
   if (!roleRes.ok) return roleRes;
 
-  const { proFields, role: _ignoredRole, ...base } = parsed.data;
+  const {
+    proFields,
+    role: _ignoredRole,
+    category_ids: _ignoredCatIds,
+    ...base
+  } = parsed.data;
   void _ignoredRole;
+  void _ignoredCatIds;
 
-  const { error } = await ctx.supabase.from("squad_members").insert({
-    club_id: clubId,
-    ...base,
-    role_id: roleRes.role_id,
-    position_or_role: roleRes.position_or_role,
-    ...(proFields ?? {
-      birth_city: null,
-      birth_country: null,
-      dominant_side: null,
-      biography: null,
-      career_history: [],
-    }),
-  });
-  if (error) return { ok: false, error: translateError(error) };
+  const { data: insertedMember, error } = await ctx.supabase
+    .from("squad_members")
+    .insert({
+      club_id: clubId,
+      ...base,
+      category_id: category.id,
+      role_id: roleRes.role_id,
+      position_or_role: roleRes.position_or_role,
+      ...(proFields ?? {
+        birth_city: null,
+        birth_country: null,
+        dominant_side: null,
+        biography: null,
+        career_history: [],
+      }),
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (error || !insertedMember) {
+    return { ok: false, error: translateError(error) };
+  }
+
+  const { error: linkError } = await ctx.supabase
+    .from("squad_member_categories")
+    .insert(
+      orderedCategoryIds.map((cid) => ({
+        member_id: insertedMember.id,
+        category_id: cid,
+        club_id: clubId,
+      }))
+    );
+  if (linkError) return { ok: false, error: translateError(linkError) };
 
   refreshPlanteles(clubId);
   return { ok: true, message: "Integrante agregado." };
@@ -1114,13 +1144,13 @@ export async function updateSquadMember(
     }>();
   if (!existing) return { ok: false, error: "El integrante no existe." };
 
-  const [{ data: category }, { data: prevCategory }] = await Promise.all([
+  const [{ data: validCategories }, { data: prevCategory }] = await Promise.all([
     ctx.supabase
       .from("categories")
       .select("id, discipline_id")
-      .eq("id", parsed.data.category_id)
+      .in("id", parsed.data.category_ids)
       .eq("club_id", clubId)
-      .maybeSingle<{ id: string; discipline_id: string }>(),
+      .returns<{ id: string; discipline_id: string }[]>(),
     ctx.supabase
       .from("categories")
       .select("discipline_id")
@@ -1129,12 +1159,17 @@ export async function updateSquadMember(
       .maybeSingle<{ discipline_id: string }>(),
   ]);
 
-  if (!category) {
+  const validCatMap = new Map((validCategories ?? []).map((c) => [c.id, c]));
+  const orderedCategoryIds = parsed.data.category_ids.filter((id) =>
+    validCatMap.has(id)
+  );
+  if (orderedCategoryIds.length !== parsed.data.category_ids.length) {
     return {
       ok: false,
-      error: "La categoría seleccionada no pertenece a este club.",
+      error: "Alguna de las categorías seleccionadas no pertenece a este club.",
     };
   }
+  const category = validCatMap.get(orderedCategoryIds[0])!;
 
   const sameDisciplineAndType =
     prevCategory?.discipline_id === category.discipline_id &&
@@ -1153,12 +1188,19 @@ export async function updateSquadMember(
   );
   if (!roleRes.ok) return roleRes;
 
-  const { proFields, role: _ignoredRole, ...base } = parsed.data;
+  const {
+    proFields,
+    role: _ignoredRole,
+    category_ids: _ignoredCatIds,
+    ...base
+  } = parsed.data;
   void _ignoredRole;
+  void _ignoredCatIds;
 
   // En BASICO (`proFields === undefined`) omitimos columnas PRO para no borrar datos históricos.
   const baseWithRole = {
     ...base,
+    category_id: category.id,
     role_id: roleRes.role_id,
     position_or_role: roleRes.position_or_role,
   };
@@ -1172,6 +1214,38 @@ export async function updateSquadMember(
     .eq("id", memberId)
     .eq("club_id", clubId);
   if (error) return { ok: false, error: translateError(error) };
+
+  const { data: currentLinks } = await ctx.supabase
+    .from("squad_member_categories")
+    .select("category_id")
+    .eq("member_id", memberId)
+    .eq("club_id", clubId)
+    .returns<{ category_id: string }[]>();
+
+  const targetSet = new Set(orderedCategoryIds);
+  const toDelete = (currentLinks ?? [])
+    .map((l) => l.category_id)
+    .filter((cid) => !targetSet.has(cid));
+  if (toDelete.length > 0) {
+    await ctx.supabase
+      .from("squad_member_categories")
+      .delete()
+      .eq("member_id", memberId)
+      .eq("club_id", clubId)
+      .in("category_id", toDelete);
+  }
+
+  const { error: upsertLinkError } = await ctx.supabase
+    .from("squad_member_categories")
+    .upsert(
+      orderedCategoryIds.map((cid) => ({
+        member_id: memberId,
+        category_id: cid,
+        club_id: clubId,
+      })),
+      { onConflict: "member_id,category_id", ignoreDuplicates: true }
+    );
+  if (upsertLinkError) return { ok: false, error: translateError(upsertLinkError) };
 
   if (existing.photo_url && existing.photo_url !== base.photo_url) {
     await removeManagedAssets(
@@ -1209,7 +1283,9 @@ export async function updateSquadMember(
 
 export async function deleteSquadMember(
   clubId: string,
-  memberId: string
+  memberId: string,
+  categoryId?: string | null,
+  scope: "category" | "club" = "club"
 ): Promise<ActionResult> {
   const access = await getWritableClubContext(clubId);
   if (!access.ok) return access;
@@ -1221,15 +1297,50 @@ export async function deleteSquadMember(
 
   const { data: existing } = await ctx.supabase
     .from("squad_members")
-    .select("id, photo_url, career_history")
+    .select("id, category_id, photo_url, career_history")
     .eq("id", memberId)
     .eq("club_id", clubId)
     .maybeSingle<{
       id: string;
+      category_id: string;
       photo_url: string | null;
       career_history: CareerHistoryItem[];
     }>();
   if (!existing) return { ok: false, error: "El integrante no existe." };
+
+  if (scope === "category" && categoryId && isValidUuid(categoryId)) {
+    const { data: links } = await ctx.supabase
+      .from("squad_member_categories")
+      .select("category_id")
+      .eq("member_id", memberId)
+      .eq("club_id", clubId)
+      .returns<{ category_id: string }[]>();
+
+    const remaining = (links ?? [])
+      .map((l) => l.category_id)
+      .filter((cid) => cid !== categoryId);
+
+    if (remaining.length > 0) {
+      const { error: unlinkErr } = await ctx.supabase
+        .from("squad_member_categories")
+        .delete()
+        .eq("member_id", memberId)
+        .eq("category_id", categoryId)
+        .eq("club_id", clubId);
+      if (unlinkErr) return { ok: false, error: translateError(unlinkErr) };
+
+      if (existing.category_id === categoryId) {
+        await ctx.supabase
+          .from("squad_members")
+          .update({ category_id: remaining[0] })
+          .eq("id", memberId)
+          .eq("club_id", clubId);
+      }
+
+      refreshPlanteles(clubId);
+      return { ok: true, message: "Integrante quitado de esta categoría." };
+    }
+  }
 
   const { error } = await ctx.supabase
     .from("squad_members")
@@ -1420,8 +1531,22 @@ export async function bulkImportSquadMembers(
     return { ok: false, error: "No hubo filas válidas para importar." };
   }
 
-  const { error } = await ctx.supabase.from("squad_members").insert(inserts);
+  const { data: insertedRows, error } = await ctx.supabase
+    .from("squad_members")
+    .insert(inserts)
+    .select("id")
+    .returns<{ id: string }[]>();
   if (error) return { ok: false, error: translateError(error) };
+
+  if (insertedRows && insertedRows.length > 0) {
+    await ctx.supabase.from("squad_member_categories").insert(
+      insertedRows.map((row) => ({
+        member_id: row.id,
+        category_id: categoryId,
+        club_id: clubId,
+      }))
+    );
+  }
 
   refreshPlanteles(clubId);
   return {
@@ -1504,5 +1629,112 @@ export async function deleteSquadMembersBatch(
     ok: true,
     data: { deleted: targetIds.length },
     message: `Se eliminaron ${targetIds.length} integrantes.`,
+  };
+}
+
+export async function reassignSquadMembersCategoryBatch(
+  clubId: string,
+  memberIds: string[],
+  sourceCategoryId: string,
+  targetCategoryId: string,
+  mode: "move" | "add"
+): Promise<ActionResult<{ updated: number }>> {
+  const access = await getWritableClubContext(clubId);
+  if (!access.ok) return access;
+  const { ctx } = access;
+
+  if (!isValidUuid(sourceCategoryId) || !isValidUuid(targetCategoryId)) {
+    return { ok: false, error: "Identificador de categoría inválido." };
+  }
+  if (!Array.isArray(memberIds) || memberIds.length === 0) {
+    return { ok: false, error: "Seleccioná al menos un integrante." };
+  }
+
+  const cleanIds = Array.from(
+    new Set(memberIds.filter((id) => typeof id === "string" && isValidUuid(id)))
+  );
+  if (cleanIds.length === 0) {
+    return { ok: false, error: "Identificadores de integrantes inválidos." };
+  }
+  if (cleanIds.length > 500) {
+    return {
+      ok: false,
+      error: "Podés actualizar hasta 500 integrantes por lote.",
+    };
+  }
+
+  const [{ data: targetCategory }, { data: validMembers }] = await Promise.all([
+    ctx.supabase
+      .from("categories")
+      .select("id")
+      .eq("id", targetCategoryId)
+      .eq("club_id", clubId)
+      .maybeSingle<{ id: string }>(),
+    ctx.supabase
+      .from("squad_members")
+      .select("id, category_id")
+      .eq("club_id", clubId)
+      .in("id", cleanIds)
+      .returns<{ id: string; category_id: string }[]>(),
+  ]);
+
+  if (!targetCategory) {
+    return {
+      ok: false,
+      error: "La categoría destino no pertenece a este club.",
+    };
+  }
+
+  const rows = validMembers ?? [];
+  if (rows.length === 0) {
+    return {
+      ok: false,
+      error: "No se encontraron integrantes válidos para actualizar.",
+    };
+  }
+
+  const targetIds = rows.map((r) => r.id);
+
+  const { error: upsertErr } = await ctx.supabase
+    .from("squad_member_categories")
+    .upsert(
+      targetIds.map((id) => ({
+        member_id: id,
+        category_id: targetCategoryId,
+        club_id: clubId,
+      })),
+      { onConflict: "member_id,category_id", ignoreDuplicates: true }
+    );
+  if (upsertErr) return { ok: false, error: translateError(upsertErr) };
+
+  if (mode === "move" && sourceCategoryId !== targetCategoryId) {
+    const { error: delErr } = await ctx.supabase
+      .from("squad_member_categories")
+      .delete()
+      .eq("club_id", clubId)
+      .eq("category_id", sourceCategoryId)
+      .in("member_id", targetIds);
+    if (delErr) return { ok: false, error: translateError(delErr) };
+
+    const primaryToMove = rows
+      .filter((r) => r.category_id === sourceCategoryId)
+      .map((r) => r.id);
+    if (primaryToMove.length > 0) {
+      await ctx.supabase
+        .from("squad_members")
+        .update({ category_id: targetCategoryId })
+        .eq("club_id", clubId)
+        .in("id", primaryToMove);
+    }
+  }
+
+  refreshPlanteles(clubId);
+  return {
+    ok: true,
+    data: { updated: targetIds.length },
+    message:
+      mode === "move"
+        ? `Se movieron ${targetIds.length} integrantes a la nueva categoría.`
+        : `Se sumaron ${targetIds.length} integrantes a la categoría seleccionada.`,
   };
 }

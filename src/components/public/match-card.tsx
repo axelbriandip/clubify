@@ -1,11 +1,16 @@
 import { Calendar, Shield } from "lucide-react";
+import { ShareTrigger } from "@/components/public/share-trigger";
 import type { MatchSlot } from "@/lib/clubs";
 import { formatClubDateTime, toClubDateTimeLocal } from "@/lib/format";
 import { DEFAULT_LOCALE, getPublicClubCopy, type AppLocale } from "@/lib/i18n";
+import { buildMatchWhatsAppMessage } from "@/lib/public-helpers";
 import { DEFAULT_TIME_ZONE, getTimeZoneShortLabel } from "@/lib/timezones";
 
 type MatchCardProps = {
   match: MatchSlot;
+  slug?: string;
+  clubId?: string;
+  clubName?: string;
   locale?: AppLocale;
   timezone?: string;
 };
@@ -23,7 +28,7 @@ function TeamCrest({
 
   return (
     <div className="flex flex-1 flex-col items-center gap-2 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 p-2 transition-transform duration-300 group-hover:scale-105 sm:h-16 sm:w-16">
+      <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-[var(--club-border)] bg-[var(--club-surface-alt)] p-2 transition-transform duration-300 group-hover:scale-105 sm:h-16 sm:w-16">
         {logoUrl ? (
           <img
             src={logoUrl}
@@ -31,7 +36,7 @@ function TeamCrest({
             className="h-full w-full object-contain"
           />
         ) : (
-          <Shield className="h-7 w-7 text-slate-300" aria-hidden="true" />
+          <Shield className="h-7 w-7 text-[var(--club-fg-subtle)]" aria-hidden="true" />
         )}
       </div>
       <span className="line-clamp-2 min-h-[2.25rem] text-xs leading-tight font-semibold text-[var(--club-fg)] sm:text-sm">
@@ -43,6 +48,9 @@ function TeamCrest({
 
 export function MatchCard({
   match,
+  slug,
+  clubId,
+  clubName,
   locale = DEFAULT_LOCALE,
   timezone = DEFAULT_TIME_ZONE,
 }: MatchCardProps) {
@@ -83,17 +91,46 @@ export function MatchCard({
           </span>
         </div>
 
-        {match.category_name && (
-          <span
-            className="truncate rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase"
-            style={{
-              backgroundColor: "var(--club-soft-active)",
-              color: "var(--club-accent)",
-            }}
-          >
-            {match.category_name}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {match.category_name && (
+            <span
+              className="truncate rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase"
+              style={{
+                backgroundColor: "var(--club-soft-active)",
+                color: "var(--club-accent)",
+              }}
+            >
+              {match.category_name}
+            </span>
+          )}
+          {slug && (
+            <ShareTrigger
+              pathWithHash={`/${slug}#partidos`}
+              shareTitle={`${match.home_name?.trim() || copy.tbd} vs ${match.away_name?.trim() || copy.tbd}`}
+              locale={locale}
+              clubId={clubId}
+              analyticsSection="inicio"
+              timeZone={timezone}
+              buttonClassName="h-7 w-7"
+              buildWhatsAppText={(url) =>
+                buildMatchWhatsAppMessage({
+                  clubName: clubName || slug,
+                  isResult,
+                  categoryName: match.category_name,
+                  homeName: match.home_name?.trim() || copy.tbd,
+                  awayName: match.away_name?.trim() || copy.tbd,
+                  homeGoals: match.home_goals,
+                  awayGoals: match.away_goals,
+                  dateLabel: match.match_date
+                    ? formatClubDateTime(match.match_date, timezone, locale)
+                    : copy.dateTbd,
+                  url,
+                  locale,
+                })
+              }
+            />
+          )}
+        </div>
       </div>
 
       <div className="p-5">
@@ -121,16 +158,16 @@ export function MatchCard({
                 <span>{match.away_goals}</span>
               </div>
             ) : !isResult && timePart ? (
-              <div className="flex flex-col items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
-                <span className="font-club-display text-xl leading-none font-extrabold text-slate-900 tabular-nums">
+              <div className="flex flex-col items-center rounded-xl border border-[var(--club-border)] bg-[var(--club-surface-alt)] px-3 py-1.5">
+                <span className="font-club-display text-xl leading-none font-extrabold text-[var(--club-fg)] tabular-nums">
                   {timePart} {copy.timeSuffix}
                 </span>
-                <span className="mt-0.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                <span className="mt-0.5 text-[10px] font-bold tracking-wider text-[var(--club-fg-subtle)] uppercase">
                   {tzShort}
                 </span>
               </div>
             ) : (
-              <span className="font-club-display rounded-lg bg-slate-100 px-3 py-1 text-base font-extrabold tracking-wider text-slate-500 uppercase">
+              <span className="font-club-display rounded-lg bg-[var(--club-surface-alt)] px-3 py-1 text-base font-extrabold tracking-wider text-[var(--club-fg-muted)] uppercase">
                 {copy.vs}
               </span>
             )}

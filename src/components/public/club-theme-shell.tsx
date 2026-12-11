@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 type ClubThemeContextValue = {
   theme: ClubThemeMode;
   toggleTheme: () => void;
+  themeVars?: CSSProperties;
 };
 
 const ClubThemeContext = createContext<ClubThemeContextValue>({
@@ -71,7 +72,7 @@ export function ClubThemeProvider({
   }, [slug]);
 
   return (
-    <ClubThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ClubThemeContext.Provider value={{ theme, toggleTheme, themeVars }}>
       <div
         style={themeVars}
         data-club-theme={theme}

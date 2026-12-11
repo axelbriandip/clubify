@@ -15,7 +15,7 @@ export function FaqsAccordion({ faqs }: FaqsAccordionProps) {
   if (faqs.length === 0) return null;
 
   return (
-    <div className="divide-y divide-slate-200/80 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+    <div className="divide-y divide-[var(--club-border-subtle)] overflow-hidden rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] shadow-xs">
       {faqs.map((faq, idx) => {
         const isOpen = openIndex === idx;
         const panelId = `faq-panel-${idx}`;
@@ -29,19 +29,19 @@ export function FaqsAccordion({ faqs }: FaqsAccordionProps) {
               aria-expanded={isOpen}
               aria-controls={panelId}
               onClick={() => setOpenIndex(isOpen ? null : idx)}
-              className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-slate-900 transition-colors hover:bg-slate-50 sm:px-6"
+              className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-[var(--club-fg)] transition-colors hover:bg-[var(--club-surface-alt)] sm:px-6"
             >
               <span className="text-sm sm:text-base">{faq.question}</span>
               <span
                 className={cn(
                   "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors",
-                  isOpen ? "text-slate-900" : "bg-slate-100 text-slate-500"
+                  !isOpen && "bg-[var(--club-surface-alt)] text-[var(--club-fg-subtle)]"
                 )}
                 style={
                   isOpen
                     ? {
-                        backgroundColor: "var(--club-primary-soft)",
-                        color: "var(--club-accent-ink)",
+                        backgroundColor: "var(--club-soft-active)",
+                        color: "var(--club-accent)",
                       }
                     : undefined
                 }
@@ -60,7 +60,7 @@ export function FaqsAccordion({ faqs }: FaqsAccordionProps) {
                 id={panelId}
                 role="region"
                 aria-labelledby={buttonId}
-                className="border-t border-slate-100 bg-slate-50/70 px-5 py-4 text-sm leading-relaxed whitespace-pre-line text-slate-600 sm:px-6"
+                className="border-t border-[var(--club-border-subtle)] bg-[var(--club-surface-alt)]/60 px-5 py-4 text-sm leading-relaxed whitespace-pre-line text-[var(--club-fg-muted)] sm:px-6"
               >
                 {faq.answer}
               </div>

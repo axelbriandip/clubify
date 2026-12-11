@@ -52,6 +52,7 @@ export function PlantelSelectors({
           <NativeSelect
             id="mobile-discipline-select"
             value={activeDisciplineId ?? ""}
+            className="border-[var(--club-border)] bg-[var(--club-surface-alt)]/60 text-[var(--club-fg)]"
             onChange={(e) => {
               const nextDisc = e.target.value;
               const firstCat =
@@ -60,7 +61,7 @@ export function PlantelSelectors({
             }}
           >
             {disciplines.map((d) => (
-              <option key={d.id} value={d.id}>
+              <option key={d.id} value={d.id} className="bg-[var(--club-surface)] text-[var(--club-fg)]">
                 {d.name}
               </option>
             ))}
@@ -78,13 +79,14 @@ export function PlantelSelectors({
             <NativeSelect
               id="mobile-category-select"
               value={activeCategoryId ?? ""}
+              className="border-[var(--club-border)] bg-[var(--club-surface-alt)]/60 text-[var(--club-fg)]"
               onChange={(e) => {
                 if (!activeDisciplineId) return;
                 router.push(buildUrl(activeDisciplineId, e.target.value));
               }}
             >
               {categoriesForActive.map((c) => (
-                <option key={c.id} value={c.id}>
+                <option key={c.id} value={c.id} className="bg-[var(--club-surface)] text-[var(--club-fg)]">
                   {c.name}
                 </option>
               ))}
@@ -96,7 +98,7 @@ export function PlantelSelectors({
       {/* Desktop: Barra de navegación deportiva oficial en dos bandas integradas */}
       <div className="hidden sm:block">
         {/* Banda superior: Disciplinas */}
-        <div className="flex flex-wrap items-center gap-1 border-b border-slate-200/80 px-4">
+        <div className="flex flex-wrap items-center gap-1 border-b border-[var(--club-border)] px-4">
           {disciplines.map((d) => {
             const active = d.id === activeDisciplineId;
             const catList = categories.filter((c) => c.discipline_id === d.id);
@@ -110,8 +112,8 @@ export function PlantelSelectors({
                   "relative inline-flex items-center gap-2 px-4 py-3.5 text-lg font-extrabold tracking-tight uppercase transition-colors",
                   "font-club-display",
                   active
-                    ? "text-slate-950"
-                    : "text-slate-500 hover:text-slate-900"
+                    ? "text-[var(--club-fg)]"
+                    : "text-[var(--club-fg-muted)] hover:text-[var(--club-fg)]"
                 )}
               >
                 <span>{d.name}</span>
@@ -119,15 +121,13 @@ export function PlantelSelectors({
                   <span
                     className={cn(
                       "rounded-full px-2 py-0.5 font-sans text-[11px] font-bold tabular-nums transition-colors",
-                      active
-                        ? "text-slate-900"
-                        : "bg-slate-100 text-slate-500"
+                      !active && "bg-[var(--club-surface-alt)] text-[var(--club-fg-muted)]"
                     )}
                     style={
                       active
                         ? {
-                            backgroundColor: "var(--club-primary-soft)",
-                            color: "var(--club-accent-ink)",
+                            backgroundColor: "var(--club-soft-active)",
+                            color: "var(--club-accent)",
                           }
                         : undefined
                     }
@@ -151,13 +151,13 @@ export function PlantelSelectors({
         {categoriesForActive.length > 0 && activeDisciplineId && (
           <div
             className="flex flex-wrap items-center gap-2 px-5 py-3"
-            style={{ backgroundColor: "var(--club-primary-soft)" }}
+            style={{ backgroundColor: "var(--club-soft-active)" }}
           >
             <span
               className="mr-1 text-[11px] font-bold tracking-[0.14em] uppercase"
-              style={{ color: "var(--club-accent-ink)" }}
+              style={{ color: "var(--club-accent)" }}
             >
-              Categoría:
+              {copy.categoryLabel}:
             </span>
             {categoriesForActive.map((c) => {
               const active = c.id === activeCategoryId;
@@ -169,7 +169,7 @@ export function PlantelSelectors({
                     "rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-all duration-200",
                     active
                       ? "shadow-xs"
-                      : "border border-slate-200/80 bg-white/90 text-slate-700 hover:bg-white hover:text-slate-950"
+                      : "border border-[var(--club-border)] bg-[var(--club-surface)] text-[var(--club-fg-muted)] hover:text-[var(--club-fg)]"
                   )}
                   style={
                     active

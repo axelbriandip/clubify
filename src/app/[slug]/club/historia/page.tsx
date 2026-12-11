@@ -4,6 +4,7 @@ import { History } from "lucide-react";
 import { PublicEmptyState } from "@/components/public/public-empty-state";
 import { PublicPageHeader } from "@/components/public/public-page-header";
 import { SafeParagraphs } from "@/components/public/safe-paragraphs";
+import { ShareTrigger } from "@/components/public/share-trigger";
 import {
   CLUB_HISTORY_COLUMNS,
   type ClubHistoryMilestone,
@@ -11,7 +12,12 @@ import {
 import { getPublicClubCopy } from "@/lib/i18n";
 import { resolvePublicClubLocale } from "@/lib/i18n/server-prefs";
 import { getPublicClubBySlug } from "@/lib/public-club";
-import { isSectionVisible, resolveSectionBanner } from "@/lib/public-helpers";
+import {
+  buildMilestoneWhatsAppMessage,
+  isSectionVisible,
+  resolveSectionBanner,
+  truncateAtWordBoundary,
+} from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -120,33 +126,56 @@ export default async function PublicClubHistoriaPage({
                     />
 
                     <article
+                      id={`hito-${item.id}`}
                       className={cn(
-                        "group club-card-hover rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md",
+                        "group club-card-hover scroll-mt-24 rounded-2xl border border-[var(--club-border)] bg-[var(--club-surface)] p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md",
                         isRight ? "md:col-start-2" : "md:col-start-1"
                       )}
                     >
-                      <span
-                        className="font-club-display inline-block rounded-lg px-3 py-0.5 text-lg leading-none font-extrabold tracking-wide uppercase"
-                        style={{
-                          backgroundColor: "var(--club-soft-active)",
-                          color: "var(--club-accent)",
-                        }}
-                      >
-                        {item.date_label}
-                      </span>
+                      <div className="flex items-start justify-between gap-3">
+                        <span
+                          className="font-club-display inline-block rounded-lg px-3 py-0.5 text-lg leading-none font-extrabold tracking-wide uppercase"
+                          style={{
+                            backgroundColor: "var(--club-soft-active)",
+                            color: "var(--club-accent)",
+                          }}
+                        >
+                          {item.date_label}
+                        </span>
 
-                      <h2 className="font-club-display mt-3 text-2xl font-extrabold tracking-tight text-slate-900 uppercase">
+                        <ShareTrigger
+                          pathWithHash={`/${club.slug}/club/historia#hito-${item.id}`}
+                          shareTitle={`${item.date_label} — ${item.title}`}
+                          locale={effectiveLocale}
+                          clubId={club.id}
+                          analyticsSection="club"
+                          timeZone={club.timezone}
+                          buildWhatsAppText={(url) =>
+                            buildMilestoneWhatsAppMessage({
+                              clubName: club.short_name || club.name,
+                              dateLabel: item.date_label,
+                              title: item.title,
+                              excerpt: item.content
+                                ? truncateAtWordBoundary(item.content, 130)
+                                : item.subtitle,
+                              url,
+                            })
+                          }
+                        />
+                      </div>
+
+                      <h2 className="font-club-display mt-3 text-2xl font-extrabold tracking-tight text-[var(--club-fg)] uppercase">
                         {item.title}
                       </h2>
 
                       {item.subtitle && (
-                        <p className="mt-0.5 text-sm font-semibold text-slate-500">
+                        <p className="mt-0.5 text-sm font-semibold text-[var(--club-fg-muted)]">
                           {item.subtitle}
                         </p>
                       )}
 
                       {item.image_url && (
-                        <div className="mt-4 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100">
+                        <div className="mt-4 overflow-hidden rounded-xl border border-[var(--club-border)] bg-[var(--club-surface-alt)]">
                           <img
                             src={item.image_url}
                             alt={item.title}
@@ -158,7 +187,7 @@ export default async function PublicClubHistoriaPage({
                       <SafeParagraphs
                         text={item.content}
                         className="mt-4"
-                        paragraphClassName="text-sm leading-relaxed text-slate-600 sm:text-base"
+                        paragraphClassName="text-sm leading-relaxed text-[var(--club-fg-muted)] sm:text-base"
                       />
                     </article>
                   </div>

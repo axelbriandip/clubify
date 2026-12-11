@@ -68,6 +68,7 @@ export default async function PublicClubHomePage({
     { data: newsCategories },
     navData,
     { data: allPlayers },
+    { data: playerCategoryLinks },
     { data: membershipInfo },
   ] = await Promise.all([
     supabase
@@ -97,6 +98,11 @@ export default async function PublicClubHomePage({
       .eq("club_id", club.id)
       .eq("member_type", "PLAYER")
       .returns<SquadMember[]>(),
+    supabase
+      .from("squad_member_categories")
+      .select("member_id, category_id")
+      .eq("club_id", club.id)
+      .returns<{ member_id: string; category_id: string }[]>(),
     supabase
       .from("membership_info")
       .select(MEMBERSHIP_INFO_COLUMNS)
@@ -133,11 +139,29 @@ export default async function PublicClubHomePage({
 
   // Plantel Destacado: featured_category_id o fallback a primera categoría con jugadores
   const playersList = allPlayers ?? [];
+  const playerMap = new Map(playersList.map((p) => [p.id, p]));
   const playersByCat = new Map<string, SquadMember[]>();
+  const seenInCat = new Map<string, Set<string>>();
+
+  const addPlayerToCat = (catId: string, player: SquadMember) => {
+    let seen = seenInCat.get(catId);
+    if (!seen) {
+      seen = new Set<string>();
+      seenInCat.set(catId, seen);
+    }
+    if (seen.has(player.id)) return;
+    seen.add(player.id);
+    const arr = playersByCat.get(catId) ?? [];
+    arr.push(player);
+    playersByCat.set(catId, arr);
+  };
+
+  for (const link of playerCategoryLinks ?? []) {
+    const player = playerMap.get(link.member_id);
+    if (player) addPlayerToCat(link.category_id, player);
+  }
   for (const p of playersList) {
-    const arr = playersByCat.get(p.category_id) ?? [];
-    arr.push(p);
-    playersByCat.set(p.category_id, arr);
+    addPlayerToCat(p.category_id, p);
   }
 
   let featuredCat =
@@ -201,7 +225,8 @@ export default async function PublicClubHomePage({
       {/* 2. Match Center (hasta 3 partidos) */}
       {matchList.length > 0 && (
         <section
-          className="border-b border-[var(--club-border)] bg-[var(--club-canvas)] py-14"
+          id="partidos"
+          className="scroll-mt-20 border-b border-[var(--club-border)] bg-[var(--club-canvas)] py-14"
           aria-labelledby="matches-heading"
         >
           <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
@@ -217,6 +242,9 @@ export default async function PublicClubHomePage({
                 <MatchCard
                   key={match.id}
                   match={match}
+                  slug={club.slug}
+                  clubId={club.id}
+                  clubName={club.short_name || club.name}
                   locale={effectiveLocale}
                   timezone={club.timezone}
                 />
@@ -353,6 +381,8 @@ export default async function PublicClubHomePage({
         featuredPlayers.length > 0 && (
           <FeaturedSquadCarousel
             slug={club.slug}
+            clubId={club.id}
+            clubName={club.short_name || club.name}
             disciplineId={featuredDisc.id}
             categoryId={featuredCat.id}
             disciplineName={featuredDisc.name}
@@ -376,12 +406,12 @@ export default async function PublicClubHomePage({
               : null;
 
         if (!showSocios && !firstClubSubHref) return null;
-        if (hasMembershipCampaign && !showSocios) return null;
+        const showCampaignBanner = hasMembershipCampaign && showSocios;
 
         return (
       <section className="border-t border-[var(--club-border)] bg-[var(--club-surface)] py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          {hasMembershipCampaign ? (
+          {showCampaignBanner ? (
             <div
               className="club-stadium-pattern relative overflow-hidden rounded-3xl border-b-4 p-8 text-white shadow-lg sm:p-10"
               style={{

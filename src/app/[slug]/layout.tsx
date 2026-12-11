@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Barlow_Condensed, Plus_Jakarta_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import { ClubThemeProvider } from "@/components/public/club-theme-shell";
+import { PublicAnalyticsTracker } from "@/components/public/public-analytics-tracker";
 import { PublicFooter } from "@/components/public/public-footer";
 import { PublicNavbar } from "@/components/public/public-navbar";
 import { SponsorsSection } from "@/components/public/sponsors-section";
@@ -18,7 +19,6 @@ import {
 } from "@/lib/public-club";
 import {
   getClubTheme,
-  isSectionVisible,
   pickClubIconUrl,
 } from "@/lib/public-helpers";
 
@@ -136,14 +136,17 @@ export default async function PublicClubLayout({
         categories={navData.categories}
         locale={effectiveLocale}
       />
+      <PublicAnalyticsTracker
+        clubId={club.id}
+        slug={club.slug}
+        timeZone={club.timezone}
+      />
       <main className="flex-1">{children}</main>
-      {isSectionVisible(club, "sponsors") && (
-        <SponsorsSection
-          categories={categories}
-          sponsors={sponsors}
-          locale={effectiveLocale}
-        />
-      )}
+      <SponsorsSection
+        categories={categories}
+        sponsors={sponsors}
+        locale={effectiveLocale}
+      />
       <PublicFooter
         club={club}
         contact={contact}

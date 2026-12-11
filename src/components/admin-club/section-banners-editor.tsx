@@ -103,6 +103,7 @@ const BANNERS_EXTRA: Record<
     uploadingLabel: string;
     previewAltPrefix: string;
     noBannerInSlot: string;
+    dropFileHint: string;
     resetBtn: string;
   }
 > = {
@@ -127,6 +128,7 @@ const BANNERS_EXTRA: Record<
     uploadingLabel: "Subiendo…",
     previewAltPrefix: "Vista previa",
     noBannerInSlot: "Sin portada cargada en esta sección",
+    dropFileHint: "Arrastrá y soltá una imagen acá o usá el botón Subir portada",
     resetBtn: "Centrar / Restablecer",
   },
   "es-ES": {
@@ -150,6 +152,7 @@ const BANNERS_EXTRA: Record<
     uploadingLabel: "Subiendo…",
     previewAltPrefix: "Vista previa",
     noBannerInSlot: "Sin portada cargada en esta sección",
+    dropFileHint: "Arrastra y suelta una imagen aquí o usa el botón Subir portada",
     resetBtn: "Centrar / Restablecer",
   },
   en: {
@@ -173,6 +176,7 @@ const BANNERS_EXTRA: Record<
     uploadingLabel: "Uploading…",
     previewAltPrefix: "Preview",
     noBannerInSlot: "No banner uploaded for this section",
+    dropFileHint: "Drag and drop an image here or use the Upload banner button",
     resetBtn: "Center / Reset",
   },
 };
@@ -205,6 +209,7 @@ export function SectionBannersEditor({
   const [uploadStage, setUploadStage] = useState<
     "idle" | "optimizing" | "uploading"
   >("idle");
+  const [fileDragging, setFileDragging] = useState(false);
   const uploading = uploadStage !== "idle";
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -537,17 +542,33 @@ export function SectionBannersEditor({
             </div>
           </div>
 
-          {/* Marco panorámico real de PublicPageHeader (pan & zoom) */}
+          {/* Marco panorámico real de PublicPageHeader (pan & zoom + Drag & Drop) */}
           <div
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
+            onDragOver={(e) => {
+              if (uploading) return;
+              if (e.dataTransfer?.types?.includes("Files")) {
+                e.preventDefault();
+                setFileDragging(true);
+              }
+            }}
+            onDragLeave={() => setFileDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setFileDragging(false);
+              if (uploading) return;
+              const dropped = e.dataTransfer.files?.[0];
+              if (dropped) void handleFileChange(dropped);
+            }}
             className={cn(
-              "relative h-48 sm:h-56 w-full overflow-hidden rounded-xl border border-slate-800 select-none",
+              "relative h-48 sm:h-56 w-full overflow-hidden rounded-xl border border-slate-800 select-none transition-all",
               activeSlot
                 ? "cursor-grab active:cursor-grabbing touch-none"
-                : "cursor-default"
+                : "cursor-default",
+              fileDragging && "ring-2 ring-primary ring-offset-2 border-primary"
             )}
             style={{ backgroundColor: theme.surfaceDark }}
           >
@@ -599,9 +620,17 @@ export function SectionBannersEditor({
                 </div>
               </>
             ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-center text-xs text-slate-300">
+              <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 px-4 text-center text-xs text-slate-300">
                 <ImagePlus className="size-6 text-slate-400" />
-                <span>{t.noBannerInSlot}</span>
+                <span className="font-medium">{t.noBannerInSlot}</span>
+                <span className="text-[11px] text-slate-400">{t.dropFileHint}</span>
+              </div>
+            )}
+
+            {fileDragging && (
+              <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black/65 text-sm font-semibold text-white backdrop-blur-[2px]">
+                <Upload className="size-6" />
+                <span>{t.dropFileHint}</span>
               </div>
             )}
           </div>

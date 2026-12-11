@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, MapPin, Shield, Trophy } from "lucide-react";
 import { SafeParagraphs } from "@/components/public/safe-paragraphs";
+import { ShareMemberButtons } from "@/components/public/share-member-buttons";
 import { isValidUuid } from "@/lib/auth-guard";
 import {
   DISCIPLINE_COLUMNS,
@@ -22,8 +23,12 @@ import { getPublicClubBySlug } from "@/lib/public-club";
 import {
   formatSquadRoleForMember,
   getBannerImageStyle,
+  getSiteBaseUrlFromEnv,
   isSectionVisible,
+  pickClubIconUrl,
   resolveSectionBanner,
+  sanitizeExternalHttpUrl,
+  truncateAtWordBoundary,
 } from "@/lib/public-helpers";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -37,6 +42,7 @@ export async function generateMetadata({
   const club = await getPublicClubBySlug(slug);
   if (
     !club ||
+    !isSectionVisible(club, "planteles") ||
     !PLAN_LIMITS[club.plan_type].canUseDetailedPlayerProfile ||
     !isValidUuid(memberId)
   ) {
@@ -46,14 +52,45 @@ export async function generateMetadata({
   const supabase = await createClient();
   const { data: member } = await supabase
     .from("squad_members")
-    .select("first_name, last_name")
+    .select("first_name, last_name, position_or_role, gender, photo_url, biography")
     .eq("id", memberId)
     .eq("club_id", club.id)
-    .maybeSingle<{ first_name: string; last_name: string }>();
+    .maybeSingle<{
+      first_name: string;
+      last_name: string;
+      position_or_role: string | null;
+      gender: "M" | "F" | "N";
+      photo_url: string | null;
+      biography: string | null;
+    }>();
 
   if (!member) return { title: "Planteles" };
+  const fullName = `${member.first_name} ${member.last_name}`.trim();
+  const roleLabel = member.position_or_role
+    ? formatSquadRoleForMember(member.position_or_role, member.gender)
+    : null;
+  const title = roleLabel ? `${fullName} — ${roleLabel}` : fullName;
+  const description = member.biography
+    ? truncateAtWordBoundary(member.biography, 150)
+    : `${fullName}${roleLabel ? ` · ${roleLabel}` : ""} · ${club.name}`;
+  const ogImage =
+    sanitizeExternalHttpUrl(member.photo_url) ?? pickClubIconUrl(club);
+
   return {
-    title: `${member.first_name} ${member.last_name}`,
+    title,
+    description,
+    openGraph: {
+      title: `${title} | ${club.short_name || club.name}`,
+      description,
+      type: "profile",
+      images: ogImage ? [{ url: ogImage, alt: fullName }] : undefined,
+    },
+    twitter: {
+      card: ogImage ? "summary_large_image" : "summary",
+      title: `${title} | ${club.short_name || club.name}`,
+      description,
+      images: ogImage ? [ogImage] : undefined,
+    },
   };
 }
 
@@ -88,12 +125,36 @@ export default async function PublicMemberDetailPage({
 
   if (!member) notFound();
 
-  const { data: category } = await supabase
+  const { data: memberLinks } = await supabase
+    .from("squad_member_categories")
+    .select("category_id")
+    .eq("member_id", member.id)
+    .eq("club_id", club.id)
+    .returns<{ category_id: string }[]>();
+  const origin = getSiteBaseUrlFromEnv();
+
+  const assignedCatIds = Array.from(
+    new Set([
+      ...(memberLinks ?? []).map((l) => l.category_id),
+      member.category_id,
+    ])
+  );
+  const { data: assignedCategories } = await supabase
     .from("categories")
     .select(SQUAD_CATEGORY_COLUMNS)
-    .eq("id", member.category_id)
+    .in("id", assignedCatIds)
     .eq("club_id", club.id)
-    .maybeSingle<SquadCategory>();
+    .returns<SquadCategory[]>();
+
+  const categoriesList = assignedCategories ?? [];
+  const preferredCategoryId =
+    query.category && categoriesList.some((c) => c.id === query.category)
+      ? query.category
+      : member.category_id;
+  const category =
+    categoriesList.find((c) => c.id === preferredCategoryId) ??
+    categoriesList[0] ??
+    null;
 
   const { data: discipline } = category
     ? await supabase
@@ -228,10 +289,21 @@ export default async function PublicMemberDetailPage({
                     {discipline.name}
                   </span>
                 )}
-                {category && (
-                  <span className="rounded-md border border-white/15 bg-white/8 px-2.5 py-1 text-[11px] font-semibold text-slate-200">
-                    {category.name}
-                  </span>
+                {categoriesList.length > 0 ? (
+                  categoriesList.map((cat) => (
+                    <span
+                      key={cat.id}
+                      className="rounded-md border border-white/15 bg-white/8 px-2.5 py-1 text-[11px] font-semibold text-slate-200"
+                    >
+                      {cat.name}
+                    </span>
+                  ))
+                ) : (
+                  category && (
+                    <span className="rounded-md border border-white/15 bg-white/8 px-2.5 py-1 text-[11px] font-semibold text-slate-200">
+                      {category.name}
+                    </span>
+                  )
                 )}
               </div>
 
@@ -285,6 +357,24 @@ export default async function PublicMemberDetailPage({
                   </div>
                 )}
               </dl>
+
+              <ShareMemberButtons
+                clubId={club.id}
+                clubName={club.short_name || club.name}
+                fullName={`${member.first_name} ${member.last_name}`.trim()}
+                role={
+                  member.position_or_role
+                    ? formatSquadRoleForMember(
+                        member.position_or_role,
+                        member.gender
+                      )
+                    : null
+                }
+                jerseyNumber={showJersey ? member.jersey_number : null}
+                shareUrl={`${origin}/${club.slug}/planteles/${member.id}${backParams.toString() ? `?${backParams.toString()}` : ""}`}
+                locale={effectiveLocale}
+                timeZone={club.timezone}
+              />
             </div>
           </div>
         </div>

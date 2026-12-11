@@ -7,6 +7,8 @@ import { DEFAULT_TIME_ZONE } from "@/lib/timezones";
 
 type FeaturedSquadCarouselProps = {
   slug: string;
+  clubId?: string;
+  clubName?: string;
   disciplineId: string;
   categoryId: string;
   disciplineName: string;
@@ -19,6 +21,8 @@ type FeaturedSquadCarouselProps = {
 
 export function FeaturedSquadCarousel({
   slug,
+  clubId,
+  clubName,
   disciplineId,
   categoryId,
   disciplineName,
@@ -68,6 +72,8 @@ export function FeaturedSquadCarousel({
                   key={`a-${player.id}-${idx}`}
                   member={player}
                   slug={slug}
+                  clubId={clubId}
+                  clubName={clubName}
                   disciplineId={disciplineId}
                   categoryId={categoryId}
                   isPro={isPro}
@@ -86,6 +92,8 @@ export function FeaturedSquadCarousel({
                   key={`b-${player.id}-${idx}`}
                   member={player}
                   slug={slug}
+                  clubId={clubId}
+                  clubName={clubName}
                   disciplineId={disciplineId}
                   categoryId={categoryId}
                   isPro={isPro}

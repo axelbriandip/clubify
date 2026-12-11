@@ -104,12 +104,34 @@ export default async function PublicPlantelesPage({
 
   let membersList: SquadMember[] = [];
   if (activeCategoryId) {
-    const { data: members } = await supabase
-      .from("squad_members")
-      .select(SQUAD_MEMBER_COLUMNS)
+    const { data: catLinks } = await supabase
+      .from("squad_member_categories")
+      .select("member_id")
       .eq("club_id", club.id)
       .eq("category_id", activeCategoryId)
-      .returns<SquadMember[]>();
+      .returns<{ member_id: string }[]>();
+
+    const linkedIds = Array.from(
+      new Set((catLinks ?? []).map((l) => l.member_id))
+    );
+
+    const { data: members } =
+      linkedIds.length > 0
+        ? await supabase
+            .from("squad_members")
+            .select(SQUAD_MEMBER_COLUMNS)
+            .eq("club_id", club.id)
+            .or(
+              `category_id.eq.${activeCategoryId},id.in.(${linkedIds.join(",")})`
+            )
+            .returns<SquadMember[]>()
+        : await supabase
+            .from("squad_members")
+            .select(SQUAD_MEMBER_COLUMNS)
+            .eq("club_id", club.id)
+            .eq("category_id", activeCategoryId)
+            .returns<SquadMember[]>();
+
     membersList = members ?? [];
   }
 
@@ -217,6 +239,8 @@ export default async function PublicPlantelesPage({
                                 key={member.id}
                                 member={member}
                                 slug={club.slug}
+                                clubId={club.id}
+                                clubName={club.short_name || club.name}
                                 disciplineId={activeDisciplineId}
                                 categoryId={activeCategoryId}
                                 isPro={isPro}
@@ -253,6 +277,8 @@ export default async function PublicPlantelesPage({
                             key={member.id}
                             member={member}
                             slug={club.slug}
+                            clubId={club.id}
+                            clubName={club.short_name || club.name}
                             disciplineId={activeDisciplineId}
                             categoryId={activeCategoryId}
                             isPro={isPro}

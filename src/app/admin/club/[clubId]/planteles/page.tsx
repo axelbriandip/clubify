@@ -10,12 +10,14 @@ import {
   DISCIPLINE_ROLE_COLUMNS,
   DISCIPLINE_ROLE_GROUP_COLUMNS,
   SQUAD_CATEGORY_COLUMNS,
+  SQUAD_MEMBER_CATEGORY_COLUMNS,
   SQUAD_MEMBER_COLUMNS,
   type Discipline,
   type DisciplineRole,
   type DisciplineRoleGroup,
   type SquadCategory,
   type SquadMember,
+  type SquadMemberCategory,
 } from "@/lib/clubs";
 import { getAdminClubCopy } from "@/lib/i18n/admin-club";
 import { resolveAdminClubLocale } from "@/lib/i18n/server-prefs";
@@ -44,37 +46,47 @@ export default async function ClubPlantelesPage({
   const adminLocale = await resolveAdminClubLocale(club.locale);
   const copy = getAdminClubCopy(adminLocale);
 
-  const [{ data: disciplines }, { data: categories }, { data: roles }, { data: roleGroups }] =
-    await Promise.all([
-      supabase
-        .from("disciplines")
-        .select(DISCIPLINE_COLUMNS)
-        .eq("club_id", clubId)
-        .order("display_order", { ascending: true })
-        .order("id", { ascending: true })
-        .returns<Discipline[]>(),
-      supabase
-        .from("categories")
-        .select(SQUAD_CATEGORY_COLUMNS)
-        .eq("club_id", clubId)
-        .order("display_order", { ascending: true })
-        .order("id", { ascending: true })
-        .returns<SquadCategory[]>(),
-      supabase
-        .from("discipline_roles")
-        .select(DISCIPLINE_ROLE_COLUMNS)
-        .eq("club_id", clubId)
-        .order("display_order", { ascending: true })
-        .order("id", { ascending: true })
-        .returns<DisciplineRole[]>(),
-      supabase
-        .from("discipline_role_groups")
-        .select(DISCIPLINE_ROLE_GROUP_COLUMNS)
-        .eq("club_id", clubId)
-        .order("display_order", { ascending: true })
-        .order("id", { ascending: true })
-        .returns<DisciplineRoleGroup[]>(),
-    ]);
+  const [
+    { data: disciplines },
+    { data: categories },
+    { data: roles },
+    { data: roleGroups },
+    { data: memberLinks },
+  ] = await Promise.all([
+    supabase
+      .from("disciplines")
+      .select(DISCIPLINE_COLUMNS)
+      .eq("club_id", clubId)
+      .order("display_order", { ascending: true })
+      .order("id", { ascending: true })
+      .returns<Discipline[]>(),
+    supabase
+      .from("categories")
+      .select(SQUAD_CATEGORY_COLUMNS)
+      .eq("club_id", clubId)
+      .order("display_order", { ascending: true })
+      .order("id", { ascending: true })
+      .returns<SquadCategory[]>(),
+    supabase
+      .from("discipline_roles")
+      .select(DISCIPLINE_ROLE_COLUMNS)
+      .eq("club_id", clubId)
+      .order("display_order", { ascending: true })
+      .order("id", { ascending: true })
+      .returns<DisciplineRole[]>(),
+    supabase
+      .from("discipline_role_groups")
+      .select(DISCIPLINE_ROLE_GROUP_COLUMNS)
+      .eq("club_id", clubId)
+      .order("display_order", { ascending: true })
+      .order("id", { ascending: true })
+      .returns<DisciplineRoleGroup[]>(),
+    supabase
+      .from("squad_member_categories")
+      .select(SQUAD_MEMBER_CATEGORY_COLUMNS)
+      .eq("club_id", clubId)
+      .returns<SquadMemberCategory[]>(),
+  ]);
 
   const disciplineList = disciplines ?? [];
   const categoryList = categories ?? [];
@@ -85,15 +97,45 @@ export default async function ClubPlantelesPage({
     category
   );
 
+  const memberCategoryIdsMap: Record<string, string[]> = {};
+  const memberIdsInActiveCategory = new Set<string>();
+  for (const link of memberLinks ?? []) {
+    const arr = memberCategoryIdsMap[link.member_id] ?? [];
+    if (!arr.includes(link.category_id)) arr.push(link.category_id);
+    memberCategoryIdsMap[link.member_id] = arr;
+    if (activeCategoryId && link.category_id === activeCategoryId) {
+      memberIdsInActiveCategory.add(link.member_id);
+    }
+  }
+
   let members: SquadMember[] = [];
   if (activeCategoryId) {
-    const { data } = await supabase
-      .from("squad_members")
-      .select(SQUAD_MEMBER_COLUMNS)
-      .eq("club_id", clubId)
-      .eq("category_id", activeCategoryId)
-      .returns<SquadMember[]>();
+    const idsList = Array.from(memberIdsInActiveCategory);
+    const { data } =
+      idsList.length > 0
+        ? await supabase
+            .from("squad_members")
+            .select(SQUAD_MEMBER_COLUMNS)
+            .eq("club_id", clubId)
+            .or(
+              `category_id.eq.${activeCategoryId},id.in.(${idsList.join(",")})`
+            )
+            .returns<SquadMember[]>()
+        : await supabase
+            .from("squad_members")
+            .select(SQUAD_MEMBER_COLUMNS)
+            .eq("club_id", clubId)
+            .eq("category_id", activeCategoryId)
+            .returns<SquadMember[]>();
+
     members = data ?? [];
+    for (const m of members) {
+      const arr = memberCategoryIdsMap[m.id] ?? [];
+      if (!arr.includes(m.category_id)) {
+        arr.unshift(m.category_id);
+        memberCategoryIdsMap[m.id] = arr;
+      }
+    }
   }
 
   const limits = PLAN_LIMITS[club.plan_type];
@@ -146,6 +188,7 @@ export default async function ClubPlantelesPage({
         roles={roles ?? []}
         roleGroups={roleGroups ?? []}
         members={members}
+        memberCategoryIdsMap={memberCategoryIdsMap}
         activeDisciplineId={activeDisciplineId}
         activeCategoryId={activeCategoryId}
         maxDisciplines={limits.disciplines}

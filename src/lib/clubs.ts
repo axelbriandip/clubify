@@ -359,6 +359,39 @@ export type SquadMember = {
   created_at: string;
 };
 
+export type SquadMemberCategory = {
+  member_id: string;
+  category_id: string;
+  club_id: string;
+};
+
+export const ANALYTICS_SECTIONS = [
+  "inicio",
+  "club",
+  "planteles",
+  "noticias",
+  "socios",
+] as const;
+export type AnalyticsSection = (typeof ANALYTICS_SECTIONS)[number];
+
+export const ANALYTICS_METRICS = [
+  "visits",
+  "whatsapp_clicks",
+  "share_clicks",
+  "membership_clicks",
+] as const;
+export type AnalyticsMetric = (typeof ANALYTICS_METRICS)[number];
+
+export type ClubAnalyticsDaily = {
+  club_id: string;
+  day: string;
+  section: AnalyticsSection;
+  visits: number;
+  whatsapp_clicks: number;
+  share_clicks: number;
+  membership_clicks: number;
+};
+
 export type NewsCategory = {
   id: string;
   club_id: string;
@@ -397,6 +430,12 @@ export const DISCIPLINE_ROLE_COLUMNS =
 
 export const SQUAD_MEMBER_COLUMNS =
   "id, club_id, category_id, member_type, first_name, last_name, gender, birth_date, role_id, position_or_role, jersey_number, photo_url, birth_city, birth_country, dominant_side, biography, career_history, created_at";
+
+export const SQUAD_MEMBER_CATEGORY_COLUMNS =
+  "member_id, category_id, club_id";
+
+export const CLUB_ANALYTICS_DAILY_COLUMNS =
+  "club_id, day, section, visits, whatsapp_clicks, share_clicks, membership_clicks";
 
 export const NEWS_CATEGORY_COLUMNS = "id, club_id, name, slug";
 

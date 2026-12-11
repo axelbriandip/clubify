@@ -55,17 +55,10 @@ export async function getLandingPreferences(searchParams?: {
 }
 
 export async function resolvePublicClubLocale(
-  slug: string,
+  _slug: string,
   defaultLocale?: unknown
 ): Promise<AppLocale> {
-  const fallback = normalizeLocale(defaultLocale);
-  try {
-    const cookieStore = await cookies();
-    const raw = cookieStore.get(getPublicClubLocaleCookieName(slug))?.value;
-    return isAppLocale(raw) ? raw : fallback;
-  } catch {
-    return fallback;
-  }
+  return normalizeLocale(defaultLocale);
 }
 
 export async function resolveAdminClubLocale(

@@ -65,7 +65,7 @@ export function NewsFilters({
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
               placeholder={copy.searchPlaceholder}
-              className="pl-9"
+              className="border-[var(--club-border)] bg-[var(--club-surface-alt)]/60 pl-9 text-[var(--club-fg)] placeholder:text-[var(--club-fg-subtle)]"
               aria-label={copy.searchAria}
             />
           </div>
@@ -85,6 +85,7 @@ export function NewsFilters({
             <NativeSelect
               aria-label={copy.filterCategoryAria}
               value={activeCategorySlug}
+              className="border-[var(--club-border)] bg-[var(--club-surface-alt)]/60 text-[var(--club-fg)]"
               onChange={(e) =>
                 pushFilters({
                   q: searchValue,
@@ -93,9 +94,15 @@ export function NewsFilters({
                 })
               }
             >
-              <option value="">{copy.allCategories}</option>
+              <option value="" className="bg-[var(--club-surface)] text-[var(--club-fg)]">
+                {copy.allCategories}
+              </option>
               {categories.map((cat) => (
-                <option key={cat.id} value={cat.slug}>
+                <option
+                  key={cat.id}
+                  value={cat.slug}
+                  className="bg-[var(--club-surface)] text-[var(--club-fg)]"
+                >
                   {cat.name}
                 </option>
               ))}

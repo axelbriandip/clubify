@@ -63,6 +63,7 @@ import {
 } from "@/app/admin/club/[clubId]/phase4-actions";
 import type { PlanType, Sponsor, SponsorCategory } from "@/lib/clubs";
 import { getAdminClubCopy } from "@/lib/i18n/admin-club";
+import { cn } from "@/lib/utils";
 import type { AppLocale } from "@/lib/i18n/types";
 import { sanitizeExternalHttpUrl } from "@/lib/public-helpers";
 import { removeManagedAssets } from "@/lib/storage";
@@ -107,6 +108,7 @@ const SPONSORS_EXTRA: Record<
     catSingular: string;
     catPlural: string;
     newCatBtnLabel: string;
+    categoriesBtnLabel: (n: number) => string;
     overLimitPre: string;
     overLimitCats: (c: number, m: number) => string;
     overLimitSponsors: (c: number, m: number) => string;
@@ -175,6 +177,7 @@ const SPONSORS_EXTRA: Record<
     catSingular: "categoría",
     catPlural: "categorías",
     newCatBtnLabel: "Nueva categoría",
+    categoriesBtnLabel: (n) => `Categorías (${n})`,
     overLimitPre: "Tu club supera los límites del plan actual (",
     overLimitCats: (c, m) => `Categorías: ${c}/${m}`,
     overLimitSponsors: (c, m) => `Sponsors: ${c}/${m}`,
@@ -251,6 +254,7 @@ const SPONSORS_EXTRA: Record<
     catSingular: "categoría",
     catPlural: "categorías",
     newCatBtnLabel: "Nueva categoría",
+    categoriesBtnLabel: (n) => `Categorías (${n})`,
     overLimitPre: "Tu club supera los límites del plan actual (",
     overLimitCats: (c, m) => `Categorías: ${c}/${m}`,
     overLimitSponsors: (c, m) => `Patrocinadores: ${c}/${m}`,
@@ -327,6 +331,7 @@ const SPONSORS_EXTRA: Record<
     catSingular: "category",
     catPlural: "categories",
     newCatBtnLabel: "New category",
+    categoriesBtnLabel: (n) => `Categories (${n})`,
     overLimitPre: "Your club exceeds current plan limits (",
     overLimitCats: (c, m) => `Categories: ${c}/${m}`,
     overLimitSponsors: (c, m) => `Sponsors: ${c}/${m}`,
@@ -733,6 +738,7 @@ export function SponsorsManager({
   const [catDialog, setCatDialog] = useState<
     { mode: "new"; suggested?: string } | { mode: "edit"; category: SponsorCategory } | null
   >(null);
+  const [categoriesModalOpen, setCategoriesModalOpen] = useState(false);
   const [deletingCat, setDeletingCat] = useState<SponsorCategory | null>(null);
   const [sponsorDialog, setSponsorDialog] = useState<Sponsor | "new" | null>(
     null
@@ -830,7 +836,14 @@ export function SponsorsManager({
         className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-2xs"
       >
         <div className="space-y-3">
-          <div className="flex h-28 w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-4 dark:border-zinc-300/60 dark:bg-zinc-100">
+          <div
+            className={cn(
+              "flex h-28 w-full items-center justify-center overflow-hidden rounded-lg border p-4",
+              s.logo_url
+                ? "border-border bg-white dark:border-zinc-300/60 dark:bg-zinc-100"
+                : "border-dashed border-border bg-muted/40 dark:border-zinc-700/70 dark:bg-zinc-900/60"
+            )}
+          >
             {s.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -839,7 +852,7 @@ export function SponsorsManager({
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <span className="text-xs font-medium text-zinc-500">
+              <span className="text-xs font-medium text-muted-foreground">
                 {t.noLogo}
               </span>
             )}
@@ -949,11 +962,11 @@ export function SponsorsManager({
             type="button"
             variant="outline"
             className="min-h-11 flex-1 sm:min-h-9 sm:flex-none"
-            onClick={() => setCatDialog({ mode: "new" })}
-            disabled={catAtLimit || pending}
+            onClick={() => setCategoriesModalOpen(true)}
+            disabled={pending}
           >
             <Tag />
-            {t.newCatBtnLabel}
+            {t.categoriesBtnLabel(catCount)}
           </Button>
           <Button
             type="button"
@@ -1001,149 +1014,6 @@ export function SponsorsManager({
         </div>
       ) : null}
 
-      {/* Categorías */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <CardTitle>{t.levelsTitle}</CardTitle>
-                <Badge variant={catAtLimit ? "outline" : "secondary"}>
-                  {catCount} / {maxCategories}
-                </Badge>
-              </div>
-              <CardDescription>{t.levelsDesc}</CardDescription>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-10 sm:min-h-9"
-              onClick={() => setCatDialog({ mode: "new" })}
-              disabled={catAtLimit || pending}
-            >
-              <Plus />
-              {t.newCatBtnLabel}
-            </Button>
-          </div>
-        </CardHeader>
-
-        <CardContent>
-          {catCount === 0 ? (
-            <AdminEmptyState
-              icon={Tag}
-              title={t.emptyCatsTitle}
-              description={t.emptyCatsDesc}
-              action={
-                <>
-                  {planType === "BASICO" && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="min-h-11 sm:min-h-9"
-                      disabled={pending}
-                      onClick={handleQuickCreateBasico}
-                    >
-                      <Sparkles />
-                      {t.quickCreateBtn}
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    className="min-h-11 sm:min-h-9"
-                    onClick={() =>
-                      setCatDialog({
-                        mode: "new",
-                        suggested:
-                          planType === "BASICO"
-                            ? t.officialSponsorsName
-                            : "Main Sponsor",
-                      })
-                    }
-                  >
-                    <Plus />
-                    {t.createCatBtn}
-                  </Button>
-                </>
-              }
-            />
-          ) : (
-            <div className="space-y-2">
-              {categories.map((cat, idx) => {
-                const countInCat = (sponsorsByCategory.get(cat.id) ?? []).length;
-                return (
-                  <div
-                    key={cat.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3"
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <Badge variant="outline">#{idx + 1}</Badge>
-                      <span className="truncate font-medium text-foreground">
-                        {cat.name}
-                      </span>
-                      <Badge variant="secondary" className="shrink-0 text-xs">
-                        {countInCat}{" "}
-                        {countInCat === 1 ? "sponsor" : "sponsors"}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon-sm"
-                        className="size-10 sm:size-8"
-                        disabled={idx === 0 || pending}
-                        onClick={() => onMoveCat(cat.id, "up")}
-                        title={t.moveUp}
-                        aria-label={t.moveUp}
-                      >
-                        <ArrowUp />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon-sm"
-                        className="size-10 sm:size-8"
-                        disabled={idx === catCount - 1 || pending}
-                        onClick={() => onMoveCat(cat.id, "down")}
-                        title={t.moveDown}
-                        aria-label={t.moveDown}
-                      >
-                        <ArrowDown />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="min-h-10 sm:min-h-8"
-                        onClick={() =>
-                          setCatDialog({ mode: "edit", category: cat })
-                        }
-                      >
-                        <Pencil />
-                        {copy.common.edit}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className="size-10 text-destructive sm:size-8"
-                        disabled={pending}
-                        onClick={() => setDeletingCat(cat)}
-                        title={copy.common.delete}
-                        aria-label={copy.common.delete}
-                      >
-                        <Trash2 />
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
       {/* Sponsors agrupados */}
       <Card>
         <CardHeader>
@@ -1152,7 +1022,7 @@ export function SponsorsManager({
               <div className="flex items-center gap-2">
                 <CardTitle>{copy.nav.sponsors}</CardTitle>
                 <Badge variant={spAtLimit ? "outline" : "secondary"}>
-                  {spCount} / {maxSponsors}
+                  {maxSponsors !== null ? `${spCount} / ${maxSponsors}` : spCount}
                 </Badge>
               </div>
               <CardDescription>{t.sponsorsCardDesc}</CardDescription>
@@ -1178,15 +1048,29 @@ export function SponsorsManager({
                 catCount === 0 ? t.emptySpNoCatDesc : t.emptySpWithCatDesc
               }
               action={
-                <Button
-                  type="button"
-                  className="min-h-11 sm:min-h-9"
-                  disabled={spAtLimit || pending}
-                  onClick={() => setSponsorDialog("new")}
-                >
-                  <Plus />
-                  {t.addFirstSpBtn}
-                </Button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {catCount === 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 sm:min-h-9"
+                      disabled={pending}
+                      onClick={() => setCategoriesModalOpen(true)}
+                    >
+                      <Tag />
+                      {t.categoriesBtnLabel(catCount)}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    className="min-h-11 sm:min-h-9"
+                    disabled={spAtLimit || pending}
+                    onClick={() => setSponsorDialog("new")}
+                  >
+                    <Plus />
+                    {t.addFirstSpBtn}
+                  </Button>
+                </div>
               }
             />
           ) : (
@@ -1233,6 +1117,146 @@ export function SponsorsManager({
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={categoriesModalOpen} onOpenChange={setCategoriesModalOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+          <DialogHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+              <div className="flex items-center gap-2">
+                <DialogTitle>{t.levelsTitle}</DialogTitle>
+                <Badge variant={catAtLimit ? "outline" : "secondary"}>
+                  {maxCategories !== null ? `${catCount} / ${maxCategories}` : catCount}
+                </Badge>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-9"
+                onClick={() => setCatDialog({ mode: "new" })}
+                disabled={catAtLimit || pending}
+              >
+                <Plus />
+                {t.newCatBtnLabel}
+              </Button>
+            </div>
+            <DialogDescription>{t.levelsDesc}</DialogDescription>
+          </DialogHeader>
+
+          {catCount === 0 ? (
+            <AdminEmptyState
+              icon={Tag}
+              title={t.emptyCatsTitle}
+              description={t.emptyCatsDesc}
+              action={
+                <>
+                  {planType === "BASICO" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-10 sm:min-h-9"
+                      disabled={pending}
+                      onClick={handleQuickCreateBasico}
+                    >
+                      <Sparkles />
+                      {t.quickCreateBtn}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    className="min-h-10 sm:min-h-9"
+                    onClick={() =>
+                      setCatDialog({
+                        mode: "new",
+                        suggested:
+                          planType === "BASICO"
+                            ? t.officialSponsorsName
+                            : "Main Sponsor",
+                      })
+                    }
+                  >
+                    <Plus />
+                    {t.createCatBtn}
+                  </Button>
+                </>
+              }
+            />
+          ) : (
+            <div className="space-y-2">
+              {categories.map((cat, idx) => {
+                const countInCat = (sponsorsByCategory.get(cat.id) ?? []).length;
+                return (
+                  <div
+                    key={cat.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Badge variant="outline">#{idx + 1}</Badge>
+                      <span className="truncate font-medium text-foreground">
+                        {cat.name}
+                      </span>
+                      <Badge variant="secondary" className="shrink-0 text-xs">
+                        {countInCat}{" "}
+                        {countInCat === 1 ? "sponsor" : "sponsors"}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        className="size-9 sm:size-8"
+                        disabled={idx === 0 || pending}
+                        onClick={() => onMoveCat(cat.id, "up")}
+                        title={t.moveUp}
+                        aria-label={t.moveUp}
+                      >
+                        <ArrowUp />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        className="size-9 sm:size-8"
+                        disabled={idx === catCount - 1 || pending}
+                        onClick={() => onMoveCat(cat.id, "down")}
+                        title={t.moveDown}
+                        aria-label={t.moveDown}
+                      >
+                        <ArrowDown />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="min-h-9 sm:min-h-8"
+                        onClick={() =>
+                          setCatDialog({ mode: "edit", category: cat })
+                        }
+                      >
+                        <Pencil />
+                        {copy.common.edit}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-9 text-destructive sm:size-8"
+                        disabled={pending}
+                        onClick={() => setDeletingCat(cat)}
+                        title={copy.common.delete}
+                        aria-label={copy.common.delete}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {catDialog && (
         <CategoryDialog

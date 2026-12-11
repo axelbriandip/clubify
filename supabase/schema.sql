@@ -271,6 +271,27 @@ create table if not exists public.squad_members (
   constraint squad_staff_no_jersey check (member_type = 'PLAYER' or jersey_number is null)
 );
 
+create table if not exists public.squad_member_categories (
+  member_id   uuid not null references public.squad_members(id) on delete cascade,
+  category_id uuid not null references public.categories(id) on delete cascade,
+  club_id     uuid not null references public.clubs(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  primary key (member_id, category_id)
+);
+
+create table if not exists public.club_analytics_daily (
+  club_id            uuid not null references public.clubs(id) on delete cascade,
+  day                date not null,
+  section            text not null
+                       check (section in ('inicio', 'club', 'planteles', 'noticias', 'socios')),
+  visits             int not null default 0 check (visits >= 0),
+  whatsapp_clicks    int not null default 0 check (whatsapp_clicks >= 0),
+  share_clicks       int not null default 0 check (share_clicks >= 0),
+  membership_clicks  int not null default 0 check (membership_clicks >= 0),
+  updated_at         timestamptz not null default now(),
+  primary key (club_id, day, section)
+);
+
 create table if not exists public.news_categories (
   id       uuid primary key default gen_random_uuid(),
   club_id  uuid not null references public.clubs(id) on delete cascade,
@@ -549,7 +570,7 @@ declare
     'hero_slides','club_rivals','match_categories','matches',
     'club_authorities','club_about_blocks',
     'club_history_milestones','club_contact','disciplines','categories',
-    'discipline_roles','squad_members','news_categories','membership_info',
+    'discipline_roles','squad_members','squad_member_categories','news_categories','membership_info',
     'sponsor_categories','sponsors'
   ];
 begin
@@ -580,6 +601,75 @@ create policy news_write on public.news
   for all to authenticated
   using (public.can_write_club(club_id))
   with check (public.can_write_club(club_id));
+
+alter table public.club_analytics_daily enable row level security;
+
+drop policy if exists club_analytics_daily_select on public.club_analytics_daily;
+create policy club_analytics_daily_select on public.club_analytics_daily
+  for select to authenticated
+  using (public.can_read_club(club_id));
+
+create or replace function public.increment_club_analytics(
+  p_club_id uuid,
+  p_day     date,
+  p_section text,
+  p_metric  text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_club_id is null or p_day is null then
+    return;
+  end if;
+
+  if p_section not in ('inicio', 'club', 'planteles', 'noticias', 'socios') then
+    return;
+  end if;
+
+  if p_metric not in ('visits', 'whatsapp_clicks', 'share_clicks', 'membership_clicks') then
+    return;
+  end if;
+
+  if p_day < (current_date - interval '1 day')::date
+     or p_day > (current_date + interval '1 day')::date then
+    return;
+  end if;
+
+  if not exists (
+    select 1 from public.clubs
+    where id = p_club_id and status <> 'SUSPENDIDO'
+  ) then
+    return;
+  end if;
+
+  insert into public.club_analytics_daily (
+    club_id, day, section,
+    visits, whatsapp_clicks, share_clicks, membership_clicks, updated_at
+  )
+  values (
+    p_club_id,
+    p_day,
+    p_section,
+    case when p_metric = 'visits' then 1 else 0 end,
+    case when p_metric = 'whatsapp_clicks' then 1 else 0 end,
+    case when p_metric = 'share_clicks' then 1 else 0 end,
+    case when p_metric = 'membership_clicks' then 1 else 0 end,
+    now()
+  )
+  on conflict (club_id, day, section) do update set
+    visits = club_analytics_daily.visits + (case when p_metric = 'visits' then 1 else 0 end),
+    whatsapp_clicks = club_analytics_daily.whatsapp_clicks + (case when p_metric = 'whatsapp_clicks' then 1 else 0 end),
+    share_clicks = club_analytics_daily.share_clicks + (case when p_metric = 'share_clicks' then 1 else 0 end),
+    membership_clicks = club_analytics_daily.membership_clicks + (case when p_metric = 'membership_clicks' then 1 else 0 end),
+    updated_at = now();
+end;
+$$;
+
+revoke all on function public.increment_club_analytics(uuid, date, text, text) from public;
+grant execute on function public.increment_club_analytics(uuid, date, text, text) to anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------
 -- Storage: bucket público `club-assets` (/{club_id}/{module}/{filename})

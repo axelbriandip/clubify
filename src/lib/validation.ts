@@ -1294,6 +1294,7 @@ export type SquadMemberProFields = {
 
 export type SquadMemberInput = {
   category_id: string;
+  category_ids: string[];
   member_type: MemberType;
   first_name: string;
   last_name: string;
@@ -1310,10 +1311,35 @@ export function parseSquadMemberForm(
   formData: FormData,
   options: { allowProFields: boolean; isUpdate: boolean }
 ): Parsed<SquadMemberInput> {
-  const category_id = str(formData, "category_id");
-  if (!category_id || !UUID_REGEX.test(category_id)) {
-    return { ok: false, error: "Seleccioná una categoría válida." };
+  const categoryIds: string[] = [];
+  const rawCategoryIds = str(formData, "category_ids_json");
+  if (rawCategoryIds) {
+    try {
+      const parsed = JSON.parse(rawCategoryIds);
+      if (Array.isArray(parsed)) {
+        const seen = new Set<string>();
+        for (const item of parsed) {
+          const cid = typeof item === "string" ? item.trim() : "";
+          if (cid && UUID_REGEX.test(cid) && !seen.has(cid)) {
+            seen.add(cid);
+            categoryIds.push(cid);
+          }
+        }
+      }
+    } catch {
+      return { ok: false, error: "Las categorías seleccionadas no son válidas." };
+    }
   }
+
+  const singleCategoryId = str(formData, "category_id");
+  if (singleCategoryId && UUID_REGEX.test(singleCategoryId) && !categoryIds.includes(singleCategoryId)) {
+    categoryIds.unshift(singleCategoryId);
+  }
+
+  if (categoryIds.length === 0) {
+    return { ok: false, error: "Seleccioná al menos una categoría válida." };
+  }
+  const category_id = categoryIds[0];
 
   const member_type = str(formData, "member_type") as MemberType | null;
   if (member_type !== "PLAYER" && member_type !== "STAFF") {
@@ -1405,6 +1431,7 @@ export function parseSquadMemberForm(
     ok: true,
     data: {
       category_id,
+      category_ids: categoryIds,
       member_type,
       first_name,
       last_name,

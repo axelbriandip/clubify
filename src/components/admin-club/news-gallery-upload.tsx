@@ -265,7 +265,7 @@ export function NewsGalleryUpload({
           void handleFiles(e.dataTransfer.files);
         }}
         className={cn(
-          "flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background/70 p-4 text-center transition-colors",
+          "flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/30 p-4 text-center transition-colors dark:border-zinc-700/70 dark:bg-zinc-900/60",
           images.length === 0 && "aspect-video",
           dragging && "border-primary bg-primary/10 ring-2 ring-primary/30",
           atOrOverLimit && "opacity-65"

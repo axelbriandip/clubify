@@ -133,6 +133,11 @@ export async function updateClubSettings(
   if (!parsed.ok) return parsed;
 
   const payload = parsed.data;
+  const nextVisibleSections = {
+    ...(payload.visible_sections ?? {}),
+  };
+  delete nextVisibleSections.sponsors;
+
   const updateData: Record<string, unknown> = {
     name: payload.name,
     short_name: payload.short_name,
@@ -149,6 +154,7 @@ export async function updateClubSettings(
     logo_on_light: payload.logo_on_light,
     logo_on_dark: payload.logo_on_dark,
     footer_tagline: payload.footer_tagline,
+    visible_sections: nextVisibleSections,
   };
   // Crítico por `trg_protect_club_columns`: solo SUPERADMIN envía `slug`.
   if (ctx.isSuperAdmin && payload.slug !== undefined) {

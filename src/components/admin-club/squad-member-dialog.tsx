@@ -64,6 +64,8 @@ const MEMBER_EXTRA: Record<
     playerOpt: string;
     staffOpt: string;
     categoryLabel: string;
+    categoriesHint: string;
+    atLeastOneCat: string;
     firstNameLabel: string;
     lastNameLabel: string;
     genderLabel: string;
@@ -119,7 +121,10 @@ const MEMBER_EXTRA: Record<
     typeLabel: "Tipo *",
     playerOpt: "Jugador",
     staffOpt: "Cuerpo Técnico",
-    categoryLabel: "Categoría *",
+    categoryLabel: "Categorías asignadas *",
+    categoriesHint:
+      "Podés marcar más de una categoría si este integrante participa en varios planteles.",
+    atLeastOneCat: "Seleccioná al menos una categoría.",
     firstNameLabel: "Nombre *",
     lastNameLabel: "Apellido *",
     genderLabel: "Género",
@@ -177,7 +182,10 @@ const MEMBER_EXTRA: Record<
     typeLabel: "Tipo *",
     playerOpt: "Jugador",
     staffOpt: "Cuerpo Técnico",
-    categoryLabel: "Categoría *",
+    categoryLabel: "Categorías asignadas *",
+    categoriesHint:
+      "Puedes marcar más de una categoría si este integrante participa en varias plantillas.",
+    atLeastOneCat: "Selecciona al menos una categoría.",
     firstNameLabel: "Nombre *",
     lastNameLabel: "Apellidos *",
     genderLabel: "Género",
@@ -234,7 +242,10 @@ const MEMBER_EXTRA: Record<
     typeLabel: "Type *",
     playerOpt: "Player",
     staffOpt: "Coaching Staff",
-    categoryLabel: "Category *",
+    categoryLabel: "Assigned categories *",
+    categoriesHint:
+      "You can check more than one category if this member belongs to multiple squads.",
+    atLeastOneCat: "Select at least one category.",
     firstNameLabel: "First name *",
     lastNameLabel: "Last name *",
     genderLabel: "Gender",
@@ -301,6 +312,7 @@ export function SquadMemberDialog({
   categories,
   roles,
   defaultCategoryId,
+  memberCategoryIds,
   member,
   open,
   onOpenChange,
@@ -311,6 +323,7 @@ export function SquadMemberDialog({
   categories: SquadCategory[];
   roles: DisciplineRole[];
   defaultCategoryId: string;
+  memberCategoryIds?: string[];
   member: SquadMember | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -338,9 +351,14 @@ export function SquadMemberDialog({
   const [memberType, setMemberType] = useState<MemberType>(
     member?.member_type ?? "PLAYER"
   );
-  const [categoryId, setCategoryId] = useState(
-    member?.category_id ?? defaultCategoryId
-  );
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(() => {
+    const base =
+      memberCategoryIds && memberCategoryIds.length > 0
+        ? memberCategoryIds
+        : [member?.category_id ?? defaultCategoryId];
+    return Array.from(new Set(base.filter(Boolean)));
+  });
+  const primaryCategoryId = selectedCategoryIds[0] ?? defaultCategoryId;
 
   const initialRoleSelection = member?.role_id
     ? member.role_id
@@ -372,9 +390,27 @@ export function SquadMemberDialog({
   const squadUploadsRef = useRef<string[]>([]);
   const careerUploadsRef = useRef<string[]>([]);
 
-  const disciplineNameById = new Map(disciplines.map((d) => [d.id, d.name]));
   const categoryById = new Map(categories.map((c) => [c.id, c]));
-  const activeDisciplineId = categoryById.get(categoryId)?.discipline_id ?? null;
+  const activeDisciplineId =
+    categoryById.get(primaryCategoryId)?.discipline_id ?? null;
+
+  function toggleCategorySelection(catId: string) {
+    setSelectedCategoryIds((prev) => {
+      const exists = prev.includes(catId);
+      const next = exists ? prev.filter((id) => id !== catId) : [...prev, catId];
+      if (next.length === 0) {
+        toast.error(t.atLeastOneCat);
+        return prev;
+      }
+      const nextDisc = categoryById.get(next[0])?.discipline_id ?? null;
+      if (nextDisc !== activeDisciplineId) {
+        setRoleSelection("");
+        setRoleInlineOpen(false);
+        setNewRoleName("");
+      }
+      return next;
+    });
+  }
 
   const availableRoles = localRoles.filter(
     (r) =>
@@ -515,9 +551,20 @@ export function SquadMemberDialog({
             />
           )}
 
-          {/* Tipo y Categoría */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
+          <input
+            type="hidden"
+            name="category_id"
+            value={primaryCategoryId}
+          />
+          <input
+            type="hidden"
+            name="category_ids_json"
+            value={JSON.stringify(selectedCategoryIds)}
+          />
+
+          {/* Tipo y Categorías asignadas */}
+          <div className="space-y-4">
+            <div className="space-y-1.5 sm:max-w-xs">
               <Label htmlFor="sm-type">{t.typeLabel}</Label>
               <NativeSelect
                 id="sm-type"
@@ -536,33 +583,47 @@ export function SquadMemberDialog({
                 <option value="STAFF">{t.staffOpt}</option>
               </NativeSelect>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sm-category">{t.categoryLabel}</Label>
-              <NativeSelect
-                id="sm-category"
-                name="category_id"
-                required
-                value={categoryId}
-                onChange={(e) => {
-                  const nextCatId = e.target.value;
-                  const nextDisciplineId =
-                    categoryById.get(nextCatId)?.discipline_id ?? null;
-                  setCategoryId(nextCatId);
-                  if (nextDisciplineId !== activeDisciplineId) {
-                    setRoleSelection("");
-                    setRoleInlineOpen(false);
-                    setNewRoleName("");
-                  }
-                }}
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {disciplineNameById.get(c.discipline_id)
-                      ? `${disciplineNameById.get(c.discipline_id)} — ${c.name}`
-                      : c.name}
-                  </option>
-                ))}
-              </NativeSelect>
+
+            <div className="space-y-2 rounded-xl border border-border bg-muted/20 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label>{t.categoryLabel}</Label>
+                <Badge variant="secondary">{selectedCategoryIds.length}</Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">{t.categoriesHint}</p>
+              <div className="max-h-48 space-y-3 overflow-y-auto pr-1">
+                {disciplines.map((disc) => {
+                  const discCats = categories.filter(
+                    (c) => c.discipline_id === disc.id
+                  );
+                  if (discCats.length === 0) return null;
+                  return (
+                    <div key={disc.id} className="space-y-1.5">
+                      <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                        {disc.name}
+                      </p>
+                      <div className="grid gap-1.5 sm:grid-cols-2">
+                        {discCats.map((cat) => {
+                          const checked = selectedCategoryIds.includes(cat.id);
+                          return (
+                            <label
+                              key={cat.id}
+                              className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/40"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleCategorySelection(cat.id)}
+                                className="size-4 accent-primary"
+                              />
+                              <span className="truncate">{cat.name}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
 

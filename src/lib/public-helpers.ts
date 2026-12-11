@@ -925,3 +925,83 @@ export function resolveNewsCover(
   }
   return { kind: "auto_default", url: null };
 }
+
+export function buildMatchWhatsAppMessage(params: {
+  clubName: string;
+  isResult: boolean;
+  categoryName?: string | null;
+  homeName: string;
+  awayName: string;
+  homeGoals?: number | null;
+  awayGoals?: number | null;
+  dateLabel?: string | null;
+  url: string;
+  locale?: AppLocale;
+}): string {
+  const header =
+    params.locale === "en"
+      ? params.isResult
+        ? "*MATCH RESULT*"
+        : "*UPCOMING MATCH*"
+      : params.isResult
+        ? "*RESULTADO*"
+        : "*PRÓXIMO PARTIDO*";
+
+  const hasScore =
+    params.isResult &&
+    params.homeGoals !== null &&
+    params.homeGoals !== undefined &&
+    params.awayGoals !== null &&
+    params.awayGoals !== undefined;
+
+  const matchup = hasScore
+    ? `${params.homeName} ${params.homeGoals} - ${params.awayGoals} ${params.awayName}`
+    : `${params.homeName} vs ${params.awayName}`;
+
+  const lines = [header];
+  if (params.categoryName?.trim()) {
+    lines.push(params.categoryName.trim().toUpperCase());
+  }
+  lines.push("", `*${matchup}*`);
+  if (params.dateLabel?.trim()) {
+    lines.push(params.dateLabel.trim());
+  }
+  lines.push("", `\u2014 ${params.clubName.trim()}`, "", params.url.trim());
+  return lines.join("\n");
+}
+
+export function buildMemberWhatsAppMessage(params: {
+  clubName: string;
+  fullName: string;
+  role?: string | null;
+  jerseyNumber?: number | null;
+  url: string;
+}): string {
+  const titleParts = [params.fullName.trim().toUpperCase()];
+  if (params.jerseyNumber !== null && params.jerseyNumber !== undefined) {
+    titleParts.push(`#${params.jerseyNumber}`);
+  }
+  const lines = [`*${titleParts.join(" · ")}*`];
+  if (params.role?.trim()) {
+    lines.push(params.role.trim());
+  }
+  lines.push("", `\u2014 ${params.clubName.trim()}`, "", params.url.trim());
+  return lines.join("\n");
+}
+
+export function buildMilestoneWhatsAppMessage(params: {
+  clubName: string;
+  dateLabel: string;
+  title: string;
+  excerpt?: string | null;
+  url: string;
+}): string {
+  const lines = [
+    `*${params.dateLabel.trim().toUpperCase()} — ${params.title.trim().toUpperCase()}*`,
+  ];
+  if (params.excerpt?.trim()) {
+    lines.push("", params.excerpt.trim());
+  }
+  lines.push("", `\u2014 ${params.clubName.trim()}`, "", params.url.trim());
+  return lines.join("\n");
+}

@@ -254,7 +254,9 @@ export function ImageUpload({
         }}
         className={cn(
           "relative flex items-center justify-center overflow-hidden rounded-lg border border-dashed transition-colors",
-          TONE_CLASSES[previewTone],
+          currentUrl
+            ? TONE_CLASSES[previewTone]
+            : "border-border bg-muted/40 dark:border-zinc-700/70 dark:bg-zinc-900/60",
           aspect === "wide" ? "aspect-video w-full" : "h-32 w-full p-3",
           aspect === "wide" && !currentUrl && "p-3",
           dragging && "border-primary bg-primary/10 ring-2 ring-primary/30"
@@ -282,16 +284,7 @@ export function ImageUpload({
             )}
           />
         ) : (
-          <div
-            className={cn(
-              "flex flex-col items-center gap-1 text-center text-xs",
-              previewTone === "dark"
-                ? "text-zinc-400"
-                : previewTone === "light"
-                  ? "text-zinc-500"
-                  : "text-muted-foreground"
-            )}
-          >
+          <div className="flex flex-col items-center gap-1 text-center text-xs text-muted-foreground">
             <ImagePlus className="size-5" />
             <span className="font-medium">{t.emptyLabel}</span>
             <span className="text-[11px] opacity-80">{t.dropHint}</span>

@@ -205,25 +205,25 @@ export default async function PublicClubContactoPage({
                               return (
                                 <div
                                   key={idx}
-                                  className="flex min-w-0 flex-col gap-3 rounded-xl bg-slate-50 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                                  className="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--club-border-subtle)] bg-[var(--club-surface-alt)] p-3.5 sm:flex-row sm:items-center sm:justify-between"
                                 >
                                   <div className="flex min-w-0 items-center gap-3">
                                     <span
                                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                                       style={{
                                         backgroundColor:
-                                          "var(--club-primary-soft)",
-                                        color: "var(--club-accent-ink)",
+                                          "var(--club-soft-active)",
+                                        color: "var(--club-accent)",
                                       }}
                                     >
                                       <Phone className="h-4 w-4" />
                                     </span>
                                     <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                      <p className="truncate font-semibold text-slate-900">
+                                      <p className="truncate font-semibold text-[var(--club-fg)]">
                                         {item.phone}
                                       </p>
                                       {item.role && (
-                                        <span className="inline-block max-w-full truncate rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
+                                        <span className="inline-block max-w-full truncate rounded-md bg-[var(--club-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--club-fg-muted)] ring-1 ring-[var(--club-border)]">
                                           {item.role}
                                         </span>
                                       )}
@@ -234,7 +234,7 @@ export default async function PublicClubContactoPage({
                                       href={item.wa}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:underline"
+                                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--club-border)] bg-[var(--club-surface)] px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:opacity-85 [[data-club-theme=dark]_&]:text-emerald-400"
                                     >
                                       <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                                       <span>{copy.clubPages.writeWhatsapp}</span>
@@ -247,33 +247,33 @@ export default async function PublicClubContactoPage({
                             return (
                               <div
                                 key={idx}
-                                className="flex min-w-0 items-start gap-3 rounded-xl bg-slate-50 p-3.5"
+                                className="flex min-w-0 items-start gap-3 rounded-xl border border-[var(--club-border-subtle)] bg-[var(--club-surface-alt)] p-3.5"
                               >
                                 <span
                                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                                   style={{
-                                    backgroundColor: "var(--club-primary-soft)",
-                                    color: "var(--club-accent-ink)",
+                                    backgroundColor: "var(--club-soft-active)",
+                                    color: "var(--club-accent)",
                                   }}
                                 >
                                   <Phone className="h-4 w-4" />
                                 </span>
                                 <div className="min-w-0 space-y-1">
-                                  <p className="truncate font-semibold text-slate-900">
+                                  <p className="truncate font-semibold text-[var(--club-fg)]">
                                     {item.phone}
                                   </p>
                                   {item.role && (
-                                    <span className="inline-block max-w-full truncate rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
+                                    <span className="inline-block max-w-full truncate rounded-md bg-[var(--club-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--club-fg-muted)] ring-1 ring-[var(--club-border)]">
                                       {item.role}
                                     </span>
                                   )}
                                   {item.wa && (
-                                    <div>
+                                    <div className="pt-0.5">
                                       <a
                                         href={item.wa}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
+                                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--club-border)] bg-[var(--club-surface)] px-2.5 py-1 text-xs font-semibold text-emerald-700 transition-colors hover:opacity-85 [[data-club-theme=dark]_&]:text-emerald-400"
                                       >
                                         <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                                         <span>
@@ -290,19 +290,19 @@ export default async function PublicClubContactoPage({
                     )}
 
                     {contact?.email && (
-                      <div className="flex items-center gap-3.5 rounded-xl bg-slate-50 p-4">
+                      <div className="flex items-center gap-3.5 rounded-xl border border-[var(--club-border-subtle)] bg-[var(--club-surface-alt)] p-4">
                         <span
                           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
                           style={{
-                            backgroundColor: "var(--club-primary-soft)",
-                            color: "var(--club-accent-ink)",
+                            backgroundColor: "var(--club-soft-active)",
+                            color: "var(--club-accent)",
                           }}
                         >
                           <Mail className="h-4 w-4" />
                         </span>
                         <a
                           href={`mailto:${contact.email}`}
-                          className="truncate font-semibold text-slate-900 hover:underline"
+                          className="truncate font-semibold text-[var(--club-fg)] hover:underline"
                         >
                           {contact.email}
                         </a>
